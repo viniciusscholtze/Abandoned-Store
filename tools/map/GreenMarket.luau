@@ -104,21 +104,21 @@ local function buildLights(root)
 	local lights = Kit.folder(root, "Lights")
 	for _, x in { -52, -37.5, -22.5, -7.5, 7.5, 22.5, 38 } do
 		for _, z in { -11, -33, -55 } do
-			Kit.ceilingLight(lights, "Sales", x, z)
+			Kit.ceilingLight(lights, "Sales", x, z, { Brightness = 0.45 })
 		end
 	end
 	for _, x in { -45, -15, 15, 45 } do
-		Kit.ceilingLight(lights, "Corridor", x, -77, { SizeX = 6, SizeZ = 1, Range = 18, Brightness = 0.8 })
+		Kit.ceilingLight(lights, "Corridor", x, -77, { SizeX = 6, SizeZ = 1, Range = 20, Brightness = 0.5 })
 	end
 	for _, x in { -45, -15 } do
 		for _, z in { -90, -103 } do
-			Kit.ceilingLight(lights, "Storage", x, z, { SizeX = 6, SizeZ = 1, Range = 20, Brightness = 0.8 })
+			Kit.ceilingLight(lights, "Storage", x, z, { SizeX = 6, SizeZ = 1, Range = 22, Brightness = 0.5 })
 		end
 	end
-	Kit.ceilingLight(lights, "ColdRoom", 10, -97, { Color = Color3.fromRGB(206, 230, 244), Brightness = 0.9 })
+	Kit.ceilingLight(lights, "ColdRoom", 10, -97, { Color = Color3.fromRGB(206, 230, 244), Brightness = 0.5 })
 	Kit.ceilingLight(lights, "StaffRoom", 30, -97, { SizeZ = 5 })
 	Kit.ceilingLight(lights, "Office", 50, -97, { SizeZ = 5, Color = Color3.fromRGB(255, 232, 196) })
-	Kit.ceilingLight(lights, "Security", 52, -10, { SizeZ = 4, Range = 18, Brightness = 0.6 })
+	Kit.ceilingLight(lights, "Security", 52, -10, { SizeZ = 4, Range = 18, Brightness = 0.3 })
 	Kit.ceilingLight(lights, "BathroomA", 52, -29, { SizeZ = 4, Range = 18 })
 	Kit.ceilingLight(lights, "BathroomB", 52, -47, { SizeZ = 4, Range = 18 })
 
@@ -286,7 +286,7 @@ local function buildExterior(root)
 		Vector3.new(12, 0.15, 1),
 		CFrame.new(-36, 9.5, 4),
 		Color3.fromRGB(248, 250, 240),
-		{ Class = "SurfaceLight", Range = 20, Brightness = 1.2 }
+		{ Class = "PointLight", Range = 22, Brightness = 1 }
 	)
 	local sign = Kit.box(exterior, "StoreSign", -24, 24, 11.5, 17.5, 0.5, 1.1, Styles.Green)
 	Kit.label(sign, { Enum.NormalId.Back }, "GREEN MARKET", {

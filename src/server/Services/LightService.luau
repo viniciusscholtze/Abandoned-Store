@@ -29,9 +29,9 @@ local function applyToFixture(fixture: Instance, isOn: boolean)
 	end
 	fixture.Material = if isOn then Enum.Material.Neon else Enum.Material.SmoothPlastic
 	fixture.Color = if isOn then litColor :: Color3 else UNLIT_COLOR
-	for _, child in fixture:GetChildren() do
-		if child:IsA("Light") then
-			child.Enabled = isOn
+	for _, descendant in fixture:GetDescendants() do
+		if descendant:IsA("Light") then
+			descendant.Enabled = isOn
 		end
 	end
 end

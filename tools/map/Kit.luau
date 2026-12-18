@@ -26,7 +26,14 @@ Kit.Styles = {
 	Black = { Material = Material.SmoothPlastic, Color = Color3.fromRGB(28, 30, 30) },
 	White = { Material = Material.SmoothPlastic, Color = Color3.fromRGB(236, 238, 234) },
 	PriceStrip = { Material = Material.SmoothPlastic, Color = Color3.fromRGB(244, 222, 120) },
-	Glass = { Material = Material.Glass, Color = Color3.fromRGB(190, 214, 210), Transparency = 0.72 },
+	-- Não usa Material.Glass: ele esconde textos e outras transparências que estejam atrás.
+	Glass = {
+		Material = Material.SmoothPlastic,
+		Color = Color3.fromRGB(190, 214, 210),
+		Transparency = 0.84,
+		Reflectance = 0.08,
+		CastShadow = false,
+	},
 	Wood = { Material = Material.WoodPlanks, Color = Color3.fromRGB(134, 100, 68) },
 	Cardboard = { Material = Material.Cardboard, Color = Color3.fromRGB(176, 136, 92) },
 	Screen = { Material = Material.Neon, Color = Color3.fromRGB(70, 104, 110) },
@@ -159,13 +166,22 @@ function Kit.fixture(parent, zone, size, cframe, color, light)
 	part:SetAttribute("Zone", zone)
 	part:AddTag(Tags.LightFixture)
 	local source = Instance.new(light.Class)
-	source.Face = Enum.NormalId.Bottom
 	source.Range = light.Range
-	source.Angle = light.Angle or 130
 	source.Brightness = light.Brightness
 	source.Color = color
 	source.Shadows = light.Shadows == true
-	source.Parent = part
+	if light.Class == "PointLight" then
+		-- Abaixo da luminária, para a luz alcançar também o teto.
+		local attachment = Instance.new("Attachment")
+		attachment.Name = "LightPoint"
+		attachment.CFrame = CFrame.new(0, -3, 0)
+		attachment.Parent = part
+		source.Parent = attachment
+	else
+		source.Face = Enum.NormalId.Bottom
+		source.Angle = light.Angle
+		source.Parent = part
+	end
 	return part
 end
 
@@ -177,7 +193,8 @@ function Kit.ceilingLight(parent, zone, x, z, options)
 		Vector3.new(options.SizeX or 2, 0.2, options.SizeZ or 8),
 		CFrame.new(x, Kit.WALL_HEIGHT - 0.1, z),
 		options.Color or Color3.fromRGB(248, 250, 240),
-		{ Class = "SurfaceLight", Range = options.Range or 24, Brightness = options.Brightness or 1.1 }
+		-- PointLight também ilumina teto e superfícies verticais, que a SurfaceLight deixa pretos.
+		{ Class = "PointLight", Range = options.Range or 24, Brightness = options.Brightness or 0.5 }
 	)
 end
 
