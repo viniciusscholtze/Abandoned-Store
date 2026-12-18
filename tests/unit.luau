@@ -5,13 +5,14 @@ local process = require("@lune/process")
 local luau = require("@lune/luau")
 local fs = require("@lune/fs")
 
-local MODULES = "src/shared/Modules/"
-
-local function load(name)
-	local source = fs.readFile(MODULES .. name .. ".luau")
+local function load(name, folder)
+	local source = fs.readFile((folder or "src/shared/Modules/") .. name .. ".luau")
 	return luau.load(source, { debugName = name, environment = { task = task }, injectGlobals = true })()
 end
 
+local CheckoutOrder = load("CheckoutOrder", "src/server/Data/")
+local StockLedger = load("StockLedger", "src/server/Data/")
+local Products = load("Products", "src/shared/Configs/")
 local Format = load("Format")
 local InteractionRules = load("InteractionRules")
 local Lifecycle = load("Lifecycle")
@@ -159,6 +160,93 @@ test("Lifecycle roda todos os Init antes dos Start e propaga erro de Init", func
 	})
 	equal(ok, false)
 	equal(string.find(tostring(err), "Quebrado", 1, true) ~= nil, true)
+end)
+
+local function newLedger()
+	return StockLedger.new({ Milk = { InitialStorage = 20, InitialShelf = 4, ShelfCapacity = 10 } })
+end
+
+test("StockLedger leva do depósito à venda e devolve o que moveu", function()
+	local ledger = newLedger()
+	local milk = ledger:Get("Milk")
+	equal(ledger:TakeFromStorage("Milk", 12), 12)
+	equal(ledger:PlaceOnShelf("Milk", 12), 6) -- só cabem 6
+	equal(milk.InTransit, 6)
+	equal(ledger:ReturnToStorage("Milk", 6), 6)
+	equal(ledger:Reserve("Milk", 2), 2)
+	equal(ledger:Sell("Milk", 2), 2)
+	equal(milk.Storage, 14)
+	equal(milk.Shelf, 8)
+	equal(milk.Sold, 2)
+end)
+
+test("StockLedger limita ao que existe e conta o que faltou", function()
+	local ledger = newLedger()
+	equal(ledger:TakeFromStorage("Milk", 50), 20)
+	equal(ledger:TakeFromStorage("Milk", 1), 0)
+	equal(ledger:Reserve("Milk", 6), 4)
+	equal(ledger:Get("Milk").Missing, 2)
+	equal(ledger:Sell("Milk", 9), 4)
+end)
+
+test("StockLedger manda a desistência para o depósito se a prateleira encheu", function()
+	local ledger = newLedger()
+	ledger:Reserve("Milk", 4)
+	ledger:TakeFromStorage("Milk", 8)
+	ledger:PlaceOnShelf("Milk", 8)
+	ledger:Release("Milk", 4)
+	equal(ledger:Get("Milk").Shelf, 10)
+	equal(ledger:Get("Milk").Storage, 14)
+	equal(ledger:Get("Milk").Reserved, 0)
+end)
+
+test("StockLedger recusa quantidade negativa, fracionada e produto inexistente", function()
+	local ledger = newLedger()
+	equal(pcall(ledger.TakeFromStorage, ledger, "Milk", -1), false)
+	equal(pcall(ledger.TakeFromStorage, ledger, "Milk", 1.5), false)
+	equal(pcall(ledger.TakeFromStorage, ledger, "Nada", 1), false)
+end)
+
+test("StockLedger nunca cria nem perde unidades em 5000 operações aleatórias", function()
+	local ledger = newLedger()
+	local milk = ledger:Get("Milk")
+	local operations =
+		{ "TakeFromStorage", "ReturnToStorage", "PlaceOnShelf", "Reserve", "Release", "Sell" }
+	for _ = 1, 5000 do
+		ledger[operations[math.random(#operations)]](ledger, "Milk", math.random(0, 5))
+		equal(milk.Storage + milk.InTransit + milk.Shelf + milk.Reserved + milk.Sold, 24)
+		assert(milk.Shelf <= milk.ShelfCapacity, "prateleira acima da capacidade")
+		for _, value in milk do
+			assert(value >= 0, "quantidade negativa")
+		end
+	end
+end)
+
+test("CheckoutOrder registra um a um e soma o total", function()
+	local order = CheckoutOrder.new({ Milk = 2, Bread = 1 }, { Milk = 5, Bread = 4 })
+	equal(#order.Units, 3)
+	equal(order:Scan(), true)
+	equal(order.Subtotal, 4)
+	equal(order:IsFullyScanned(), false)
+	order:Scan()
+	order:Scan()
+	equal(order:IsFullyScanned(), true)
+	equal(order.Subtotal, 14)
+	equal(order:Scan(), false)
+	equal(order.Subtotal, 14)
+	equal(pcall(CheckoutOrder.new, {}, {}), false)
+end)
+
+test("o catálogo tem de 10 a 15 produtos coerentes", function()
+	local count = 0
+	for id, product in Products do
+		count += 1
+		assert(product.Price > 0 and product.Price % 1 == 0, `{id}: preço`)
+		assert(product.InitialShelf <= product.ShelfCapacity, `{id}: prateleira inicial`)
+		assert(product.BoxSize <= product.ShelfCapacity, `{id}: a caixa não cabe na prateleira`)
+		assert(product.Visual.Height <= 1.45, `{id}: alto demais para a prateleira`)
+	end
+	assert(count >= 10 and count <= 15, `{count} produtos`)
 end)
 
 print(`\n{total - failures}/{total} testes passaram`)

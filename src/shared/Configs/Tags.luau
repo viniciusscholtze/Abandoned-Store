@@ -4,6 +4,11 @@ local Tags = {
 	Interactable = "Interactable",
 	Door = "Door",
 	LightFixture = "LightFixture",
+	ProductShelf = "ProductShelf",
+	StockCrate = "StockCrate",
+	Checkout = "Checkout",
+	CustomerSpawn = "CustomerSpawn",
+	CustomerEntrance = "CustomerEntrance",
 }
 
 return table.freeze(Tags)

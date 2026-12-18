@@ -16,6 +16,10 @@ local Texts: { [string]: string } = {
 	["action.lightOn"] = "Acender",
 	["action.lightOff"] = "Apagar",
 	["action.read"] = "Ler",
+	["action.takeBox"] = "Pegar caixa",
+	["action.restock"] = "Repor",
+	["action.scan"] = "Registrar item ({scanned}/{total})",
+	["action.charge"] = "Receber {total}",
 
 	["object.entrance"] = "Entrada",
 	["object.staffDoor"] = "Acesso de funcionários",
@@ -30,6 +34,9 @@ local Texts: { [string]: string } = {
 	["object.lightSwitch"] = "Luzes: {zone}",
 	["object.notice"] = "Aviso",
 	["object.memo"] = "Memorando",
+	["object.crate"] = "{product}: {quantity} no estoque",
+	["object.shelf"] = "{product}: {quantity} de {capacity}",
+	["object.checkout"] = "Caixa {number}",
 
 	["zone.Sales"] = "área de vendas",
 	["zone.Corridor"] = "corredor",
@@ -42,6 +49,23 @@ local Texts: { [string]: string } = {
 	["zone.BathroomB"] = "banheiro B",
 
 	["notify.doorLocked"] = "Trancada. A fechadura é nova, e o resto da porta não.",
+
+	["notify.handsFull"] = "Você já está com uma caixa de {product}.",
+	["notify.boxReturned"] = "Caixa de {product} devolvida ao estoque.",
+	["notify.storageEmpty"] = "Acabou o estoque de {product}.",
+	["notify.needBox"] = "Pegue uma caixa de {product} no depósito.",
+	["notify.wrongShelf"] = "Esta prateleira é de {product}.",
+	["notify.shelfFull"] = "A prateleira de {product} já está cheia.",
+
+	["carry.label"] = "{product} × {quantity}",
+	["carry.hint"] = "Leve até a prateleira ou devolva no depósito",
+
+	["shelf.tag"] = "{product}   {price}",
+	["crate.tag"] = "{product}\n{quantity}",
+
+	["checkout.closed"] = "FECHADO",
+	["checkout.idle"] = "LIVRE",
+	["checkout.progress"] = "{scanned} de {total} itens",
 
 	["document.close"] = "Fechar",
 	["kick.storeFull"] = "Este supermercado já está com a equipe completa.",

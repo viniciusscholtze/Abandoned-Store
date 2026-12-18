@@ -1,0 +1,31 @@
+--!strict
+-- Ritmo e comportamento dos clientes. Tempos em segundos, distâncias em studs.
+local CustomerConfig = {
+	Enabled = true,
+
+	-- Clientes simultâneos: BaseActive + PerPlayer por jogador, até MaxActive.
+	BaseActive = 2,
+	PerPlayer = 1,
+	MaxActive = 8,
+
+	FirstSpawnDelay = 8,
+	SpawnInterval = { Min = 9, Max = 18 },
+
+	WalkSpeed = 8,
+	BrowseTime = { Min = 1.5, Max = 3 },
+	DistinctProducts = { Min = 1, Max = 4 },
+	UnitsPerProduct = { Min = 1, Max = 2 },
+
+	-- Tempo parado na fila ou no caixa até desistir da compra.
+	Patience = 150,
+
+	-- Um caixa aberto para cada tantos jogadores, para ninguém precisar cobrir vários sozinho.
+	PlayersPerCheckout = 2,
+
+	-- Cores de pele, camisa e calça sorteadas ao criar cada corpo.
+	SkinColors = { "F2D3B8", "E0AC86", "C58C62", "8D5B3C", "5C3A28" },
+	ShirtColors = { "3E5C76", "7A3B3B", "556B4A", "8A7A5C", "4B4453", "A0683C", "5A6670" },
+	PantsColors = { "2B2F3A", "3B3A36", "4A4F5C", "52463A" },
+}
+
+return table.freeze(CustomerConfig)
