@@ -9,17 +9,37 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local InteractionConfig = require(ReplicatedStorage.Configs.InteractionConfig)
 local Tags = require(ReplicatedStorage.Configs.Tags)
+local CollisionGroups = require(script.Parent.Parent.GameManager.CollisionGroups)
 local DoorMotion = require(ReplicatedStorage.Modules.DoorMotion)
 local Text = require(ReplicatedStorage.Modules.Text)
 local InteractionService = require(script.Parent.InteractionService)
 
 local DoorService = {}
 
+local CLOSE_CHECK_INTERVAL = 1.5
+local CLEAR_DISTANCE = 9
+
 local moving: { [Instance]: boolean } = {}
+local closing: { [Instance]: boolean } = {}
+
+local function isSomeoneNear(door: Instance): boolean
+	local anchor = door:FindFirstChild("PromptAnchor") :: BasePart
+	for _, part in workspace:GetPartBoundsInRadius(anchor.Position, CLEAR_DISTANCE) do
+		if part.CollisionGroup == CollisionGroups.Players or part.CollisionGroup == CollisionGroups.Customers then
+			return true
+		end
+	end
+	return false
+end
 
 local function setup(door: Instance)
 	for _, leaf in DoorMotion.getLeaves(door) do
 		leaf:SetAttribute("ClosedPivot", leaf:GetPivot())
+		for _, part in leaf:GetDescendants() do
+			if part:IsA("BasePart") then
+				part.CollisionGroup = CollisionGroups.Doors
+			end
+		end
 	end
 end
 
@@ -39,6 +59,29 @@ function DoorService.SetOpen(door: Instance, isOpen: boolean): boolean
 		end
 	end)
 	return true
+end
+
+-- Espera até a porta estar aberta, abrindo-a se preciso. Cede a execução.
+function DoorService.EnsureOpen(door: Instance)
+	while door:GetAttribute("Open") ~= true or moving[door] do
+		DoorService.SetOpen(door, true)
+		task.wait(0.1)
+	end
+end
+
+-- Fecha a porta depois que todos se afastarem dela.
+function DoorService.CloseWhenClear(door: Instance)
+	if closing[door] then
+		return
+	end
+	closing[door] = true
+	task.spawn(function()
+		repeat
+			task.wait(CLOSE_CHECK_INTERVAL)
+		until not isSomeoneNear(door)
+		closing[door] = nil
+		DoorService.SetOpen(door, false)
+	end)
 end
 
 function DoorService.Init()
