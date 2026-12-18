@@ -1,0 +1,234 @@
+--[[
+	Verifica o arquivo montado pelo Rojo, sem abrir o Studio.
+	Uso: lune run tests/place   (depois de rojo build -o build/AbandonedStore.rbxl)
+
+	Cobre os contratos entre mapa e código (tags, atributos, textos, documentos) e a
+	circulação: um personagem precisa conseguir andar do spawn até cada área.
+]]
+local fs = require("@lune/fs")
+local process = require("@lune/process")
+local roblox = require("@lune/roblox")
+
+local Documents = require("../src/shared/Configs/Documents")
+local GameConfig = require("../src/shared/Configs/GameConfig")
+local InteractionConfig = require("../src/shared/Configs/InteractionConfig")
+local Tags = require("../src/shared/Configs/Tags")
+local Texts = require("../src/shared/Configs/Texts")
+
+local game = roblox.deserializePlace(fs.readFile("build/AbandonedStore.rbxl"))
+local map = game:GetService("Workspace"):FindFirstChild("Map"):FindFirstChild("GreenMarket")
+local descendants = map:GetDescendants()
+
+local failures, total = 0, 0
+
+local function test(name, body)
+	total += 1
+	local ok, err = pcall(body)
+	if not ok then
+		failures += 1
+	end
+	print(if ok then `ok    {name}` else `FALHA {name}\n      {err}`)
+end
+
+local function tagged(tag)
+	local result = {}
+	for _, instance in descendants do
+		if instance:HasTag(tag) then
+			table.insert(result, instance)
+		end
+	end
+	return result
+end
+
+test("a estrutura de pastas do projeto existe", function()
+	for _, path in
+		{
+			"ReplicatedStorage/Modules",
+			"ReplicatedStorage/Configs",
+			"ReplicatedStorage/Remotes/Notify",
+			"ReplicatedStorage/Remotes/ShowDocument",
+			"ReplicatedStorage/SessionState",
+			"ServerScriptService/ServerMain",
+			"ServerScriptService/Services/InteractionService",
+			"ServerScriptService/GameManager/GameService",
+			"StarterPlayer/StarterPlayerScripts/ClientController",
+			"StarterGui/MainHUD",
+			"StarterGui/TaskUI",
+			"StarterGui/InteractionUI",
+			"StarterGui/InvestigationUI",
+		}
+	do
+		local current = game
+		for name in string.gmatch(path, "[^/]+") do
+			current = current:FindFirstChild(name)
+			assert(current, `faltando: {path}`)
+		end
+	end
+end)
+
+test("primeira pessoa e streaming estão configurados", function()
+	assert(game:GetService("StarterPlayer").CameraMode == roblox.Enum.CameraMode.LockFirstPerson)
+	assert(game:GetService("Workspace").StreamingEnabled == true)
+end)
+
+test("todas as peças do mapa estão ancoradas", function()
+	for _, instance in descendants do
+		if instance:IsA("BasePart") then
+			assert(instance.Anchored, instance:GetFullName())
+		end
+	end
+end)
+
+test("cada interativo tem tipo, âncora, rótulo e dados válidos", function()
+	local zones = {}
+	for _, fixture in tagged(Tags.LightFixture) do
+		zones[fixture:GetAttribute("Zone")] = true
+	end
+	local interactables = tagged(Tags.Interactable)
+	assert(#interactables == 22, `esperados 22 interativos, há {#interactables}`)
+	for _, target in interactables do
+		local name = target:GetFullName()
+		local kind = target:GetAttribute("InteractionType")
+		assert(InteractionConfig.Types[kind], `{name}: tipo {kind}`)
+		assert(target:IsA("BasePart") or target:FindFirstChild("PromptAnchor"), `{name}: sem âncora`)
+		if kind == "LightSwitch" then
+			local zone = target:GetAttribute("Zone")
+			assert(zones[zone], `{name}: zona {zone} sem luminárias`)
+			assert(Texts["zone." .. zone], `{name}: zona {zone} sem texto`)
+		else
+			assert(Texts[target:GetAttribute("LabelKey")], `{name}: LabelKey sem texto`)
+		end
+		if kind == "Document" then
+			assert(Documents[target:GetAttribute("DocumentId")], `{name}: documento inexistente`)
+		end
+	end
+end)
+
+test("cada porta tem folhas com eixo e ângulo", function()
+	local doors = tagged(Tags.Door)
+	assert(#doors == 10, `esperadas 10 portas, há {#doors}`)
+	for _, door in doors do
+		local leaves = 0
+		for _, child in door:GetChildren() do
+			if child.Name == "Leaf" then
+				leaves += 1
+				assert(child.PrimaryPart and child.PrimaryPart.Name == "Hinge", `{door.Name}: folha sem eixo`)
+				assert(math.abs(child:GetAttribute("OpenAngle")) == 90, `{door.Name}: ângulo`)
+			end
+		end
+		assert(leaves > 0, `{door.Name}: sem folhas`)
+	end
+end)
+
+test("há um ponto de entrada por jogador", function()
+	local count = 0
+	for _, instance in descendants do
+		if instance:IsA("SpawnLocation") then
+			count += 1
+		end
+	end
+	assert(count >= GameConfig.MaxPlayers, `{count} pontos`)
+end)
+
+test("o total de peças cabe no orçamento de performance", function()
+	local parts = 0
+	for _, instance in descendants do
+		if instance:IsA("BasePart") then
+			parts += 1
+		end
+	end
+	assert(parts <= 1500, `{parts} peças`)
+end)
+
+--[[
+	Circulação: marca as células ocupadas por peças sólidas na altura do corpo e expande
+	a partir do spawn. Com as portas abertas, toda área destrancada deve ser alcançada.
+]]
+local CELL = 0.5
+local BODY_RADIUS = 1
+local BODY_LOW, BODY_HIGH = 1, 5
+
+local function cellKey(cx, cz)
+	return cx * 100000 + cz
+end
+
+local function buildObstacles()
+	local blocked = {}
+	for _, part in descendants do
+		if not (part:IsA("BasePart") and part.CanCollide) then
+			continue
+		end
+		local door = part:FindFirstAncestor("Leaf")
+		if door and not door.Parent:GetAttribute("Locked") then
+			continue
+		end
+		local size, position = part.Size, part.CFrame.Position
+		local right, up, look = part.CFrame.RightVector, part.CFrame.UpVector, part.CFrame.LookVector
+		local function extent(axis)
+			return (math.abs(right[axis]) * size.X + math.abs(up[axis]) * size.Y + math.abs(look[axis]) * size.Z) / 2
+		end
+		local halfY = extent("Y")
+		if position.Y + halfY <= BODY_LOW or position.Y - halfY >= BODY_HIGH then
+			continue
+		end
+		local halfX, halfZ = extent("X") + BODY_RADIUS, extent("Z") + BODY_RADIUS
+		for cx = math.ceil((position.X - halfX) / CELL), math.floor((position.X + halfX) / CELL) do
+			for cz = math.ceil((position.Z - halfZ) / CELL), math.floor((position.Z + halfZ) / CELL) do
+				blocked[cellKey(cx, cz)] = true
+			end
+		end
+	end
+	return blocked
+end
+
+local function flood(blocked, x, z)
+	local reached = {}
+	local queue = { { x / CELL, z / CELL } }
+	reached[cellKey(queue[1][1], queue[1][2])] = true
+	local head = 1
+	while queue[head] do
+		local cx, cz = queue[head][1], queue[head][2]
+		head += 1
+		for _, step in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
+			local nx, nz = cx + step[1], cz + step[2]
+			local key = cellKey(nx, nz)
+			if not blocked[key] and not reached[key] then
+				assert(math.abs(nx * CELL) < 95 and nz * CELL < 90, "é possível sair do mapa")
+				reached[key] = true
+				table.insert(queue, { nx, nz })
+			end
+		end
+	end
+	return reached
+end
+
+test("todas as áreas são alcançáveis a pé e a sala lacrada não é", function()
+	local reached = flood(buildObstacles(), -36, 22)
+	local function isReached(x, z)
+		return reached[cellKey(x / CELL, z / CELL)] == true
+	end
+	for name, point in
+		{
+			["entrada"] = { -36, -10 },
+			["corredor de produtos 1"] = { -37, -40 },
+			["corredor de produtos 6"] = { 37, -40 },
+			["operador do caixa 1"] = { -8, -14 },
+			["operador do caixa 3"] = { 24, -14 },
+			["fundo da área de vendas"] = { 0, -65 },
+			["corredor técnico"] = { -50, -77 },
+			["depósito"] = { -30, -94 },
+			["câmara fria"] = { 14, -100 },
+			["funcionários"] = { 36, -92 },
+			["escritório"] = { 50, -94 },
+			["segurança"] = { 50, -8 },
+			["banheiro A"] = { 50, -28 },
+			["banheiro B"] = { 50, -46 },
+		}
+	do
+		assert(isReached(point[1], point[2]), `inalcançável: {name}`)
+	end
+	assert(not isReached(50, -60), "a sala lacrada está acessível")
+end)
+
+print(`\n{total - failures}/{total} verificações passaram`)
+process.exit(if failures == 0 then 0 else 1)
