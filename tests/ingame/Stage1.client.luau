@@ -1,5 +1,5 @@
 --[[
-	Teste da Etapa 1 dentro do jogo. tools/build-test.luau coloca este script em uma cópia
+	Teste da Etapa 1 dentro do jogo. tools/build-variant.luau coloca este script em uma cópia
 	do arquivo do jogo; ele nunca entra no arquivo principal.
 
 	Leva o personagem até cada interativo, aciona o prompt como um jogador faria e confere

@@ -22,6 +22,18 @@ O andamento por etapa está em [docs/PROGRESSO.md](docs/PROGRESSO.md).
 | Correr | Shift | L3 | Botão CORRER |
 | Interagir / fechar documento | E | X | Tocar no aviso / botão Fechar |
 
+### Por acesso remoto (AnyDesk e parecidos)
+
+A câmera normal não gira com o mouse, porque o acesso remoto só envia a posição do cursor. Use a cópia feita para isso: monte o jogo, rode o comando abaixo, abra `build/AbandonedStoreRemoto.rbxl` e aperte F5.
+
+```powershell
+.tools\lune\lune.exe run tools/build-variant remote
+```
+
+Mover o cursor gira a câmera, e encostá-lo na borda da tela continua girando. A sensibilidade fica no começo de `tools/remote/RemoteLook.client.luau`. **Não publique essa cópia.**
+
+### Onde editar
+
 O código-fonte é a pasta `src`. **Alterações feitas nos scripts dentro do Studio se perdem** na próxima montagem.
 
 ## Estrutura
@@ -72,7 +84,7 @@ Monta o jogo, checa tipos e roda os testes de unidade e os do arquivo montado (c
 Para testar dentro do jogo, rode depois o comando abaixo, abra `build/AbandonedStoreTest.rbxl` e aperte F5. O relatório sai no Output com o prefixo `[TESTE]`.
 
 ```powershell
-.tools\lune\lune.exe run tools/build-test
+.tools\lune\lune.exe run tools/build-variant test
 ```
 
 ## Ferramentas

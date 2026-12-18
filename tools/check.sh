@@ -14,7 +14,7 @@ mkdir -p build
 
 echo "== Tipos e lint"
 "$luau_lsp" analyze --platform=roblox --sourcemap=sourcemap.json \
-	--definitions=.tools/types/globalTypes.d.luau src
+	--definitions=.tools/types/globalTypes.d.luau src tools/remote
 
 echo "== Unidade"
 "$lune" run tests/unit
