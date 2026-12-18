@@ -17,8 +17,8 @@
       "ServerMain": { "$path": "src/server/ServerMain.server.luau" },
       "Services": { "$path": "src/server/Services" },
       "GameManager": { "$path": "src/server/GameManager" },
-      "Data": { "$className": "Folder" },
-      "AI": { "$className": "Folder" }
+      "Data": { "$path": "src/server/Data" },
+      "AI": { "$path": "src/server/AI" }
     },
     "ServerStorage": {
       "NPCs": { "$className": "Folder" },

@@ -5,18 +5,31 @@
 	O estado é publicado em atributos, que o Roblox replica sozinho, inclusive para
 	quem entra no meio da partida:
 	  ReplicatedStorage.SessionState: StoreId, Night, ClockMinutes, TeamMoney
-	  Player: Money, State
+	  Player: Money, State, CarriedProduct, CarriedQuantity
 	Só o servidor escreve nesses atributos; mudanças feitas por um cliente não replicam.
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local CollisionGroups = require(script.Parent.CollisionGroups)
 local GameConfig = require(ReplicatedStorage.Configs.GameConfig)
 local Text = require(ReplicatedStorage.Modules.Text)
 
 local sessionState = ReplicatedStorage.SessionState
 
 local GameService = {}
+
+local function onCharacterAdded(character: Model)
+	local function assign(instance: Instance)
+		if instance:IsA("BasePart") then
+			instance.CollisionGroup = CollisionGroups.Players
+		end
+	end
+	character.DescendantAdded:Connect(assign)
+	for _, descendant in character:GetDescendants() do
+		assign(descendant)
+	end
+end
 
 local function onPlayerAdded(player: Player)
 	if #Players:GetPlayers() > GameConfig.MaxPlayers then
@@ -25,9 +38,14 @@ local function onPlayerAdded(player: Player)
 	end
 	player:SetAttribute("Money", 0)
 	player:SetAttribute("State", "Active")
+	player.CharacterAdded:Connect(onCharacterAdded)
+	if player.Character then
+		onCharacterAdded(player.Character)
+	end
 end
 
 function GameService.Init()
+	CollisionGroups.register()
 	sessionState:SetAttribute("StoreId", GameConfig.StoreId)
 	sessionState:SetAttribute("Night", GameConfig.InitialNight)
 	sessionState:SetAttribute("ClockMinutes", GameConfig.InitialClockMinutes)

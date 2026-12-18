@@ -6,7 +6,8 @@
 	ProximityPrompt criado aqui. O acionamento é validado (vida, distância, frequência)
 	e repassado ao serviço que registrou aquele tipo.
 
-	O prompt fica no filho "PromptAnchor" quando existir, ou no próprio objeto.
+	O prompt fica nos filhos "PromptAnchor" quando existirem (um objeto comprido pode ter
+	vários), ou no próprio objeto.
 ]]
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -21,12 +22,13 @@ local RateLimiter = require(ReplicatedStorage.Modules.RateLimiter)
 export type Handler = {
 	GetActionText: (target: Instance) -> string,
 	GetObjectText: (target: Instance) -> string,
+	-- Sem esta função, o objeto está sempre disponível.
+	IsAvailable: ((target: Instance) -> boolean)?,
 	Interact: (player: Player, target: Instance) -> (),
 }
 
 type Binding = {
-	Prompt: ProximityPrompt,
-	Anchor: BasePart,
+	Prompts: { ProximityPrompt },
 	Handler: Handler,
 }
 
@@ -36,15 +38,20 @@ local handlers: { [string]: Handler } = {}
 local bindings: { [Instance]: Binding } = {}
 local limiter = RateLimiter.new(InteractionConfig.MinInterval)
 
-local function findAnchor(target: Instance): BasePart?
-	local anchor = target:FindFirstChild("PromptAnchor")
-	if anchor and anchor:IsA("BasePart") then
-		return anchor
+local function findAnchors(target: Instance): { BasePart }
+	local anchors = {}
+	for _, child in target:GetChildren() do
+		if child.Name == "PromptAnchor" and child:IsA("BasePart") then
+			table.insert(anchors, child)
+		end
 	end
-	return if target:IsA("BasePart") then target else nil
+	if #anchors == 0 and target:IsA("BasePart") then
+		table.insert(anchors, target)
+	end
+	return anchors
 end
 
-local function getRejection(player: Player, binding: Binding): string?
+local function getRejection(player: Player, prompt: ProximityPrompt): string?
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -53,11 +60,26 @@ local function getRejection(player: Player, binding: Binding): string?
 	end
 	return InteractionRules.getRejection({
 		IsAlive = humanoid.Health > 0,
-		IsEnabled = binding.Prompt.Enabled,
-		Distance = (root.Position - binding.Anchor.Position).Magnitude,
-		MaxDistance = binding.Prompt.MaxActivationDistance,
+		IsEnabled = prompt.Enabled,
+		Distance = (root.Position - (prompt.Parent :: BasePart).Position).Magnitude,
+		MaxDistance = prompt.MaxActivationDistance,
 		Tolerance = InteractionConfig.DistanceTolerance,
 	})
+end
+
+local function onTriggered(player: Player, target: Instance, prompt: ProximityPrompt, handler: Handler)
+	local rejection = getRejection(player, prompt)
+	if not rejection and not limiter:Allow(player.UserId) then
+		rejection = "TooFrequent"
+	end
+	if rejection then
+		if RunService:IsStudio() then
+			warn(`[InteractionService] {player.Name} em {target.Name} recusado: {rejection}`)
+		end
+		return
+	end
+	handler.Interact(player, target)
+	InteractionService.Refresh(target)
 end
 
 local function bind(target: Instance)
@@ -67,47 +89,39 @@ local function bind(target: Instance)
 	local interactionType = target:GetAttribute("InteractionType")
 	local typeConfig = InteractionConfig.Types[interactionType :: any]
 	local handler = handlers[interactionType :: any]
-	local anchor = findAnchor(target)
-	if not (typeConfig and handler and anchor) then
+	local anchors = findAnchors(target)
+	if not (typeConfig and handler) or #anchors == 0 then
 		warn(`[InteractionService] {target:GetFullName()} ignorado: tipo "{interactionType}" ou âncora inválidos`)
 		return
 	end
 
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.Name = "InteractionPrompt"
-	prompt.Style = Enum.ProximityPromptStyle.Custom
-	prompt.KeyboardKeyCode = Enum.KeyCode.E
-	prompt.GamepadKeyCode = Enum.KeyCode.ButtonX
-	prompt.MaxActivationDistance = typeConfig.MaxDistance
-	prompt.HoldDuration = typeConfig.HoldDuration
-	prompt.RequiresLineOfSight = typeConfig.RequiresLineOfSight
-
-	local binding: Binding = { Prompt = prompt, Anchor = anchor, Handler = handler }
-	bindings[target] = binding
+	local prompts = {}
+	for _, anchor in anchors do
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "InteractionPrompt"
+		prompt.Style = Enum.ProximityPromptStyle.Custom
+		prompt.KeyboardKeyCode = Enum.KeyCode.E
+		prompt.GamepadKeyCode = Enum.KeyCode.ButtonX
+		prompt.MaxActivationDistance = typeConfig.MaxDistance
+		prompt.HoldDuration = typeConfig.HoldDuration
+		prompt.RequiresLineOfSight = typeConfig.RequiresLineOfSight
+		prompt.Triggered:Connect(function(player: Player)
+			onTriggered(player, target, prompt, handler)
+		end)
+		prompt.Parent = anchor
+		table.insert(prompts, prompt)
+	end
+	bindings[target] = { Prompts = prompts, Handler = handler }
 	InteractionService.Refresh(target)
-
-	prompt.Triggered:Connect(function(player: Player)
-		local rejection = getRejection(player, binding)
-		if not rejection and not limiter:Allow(player.UserId) then
-			rejection = "TooFrequent"
-		end
-		if rejection then
-			if RunService:IsStudio() then
-				warn(`[InteractionService] {player.Name} em {target.Name} recusado: {rejection}`)
-			end
-			return
-		end
-		handler.Interact(player, target)
-		InteractionService.Refresh(target)
-	end)
-	prompt.Parent = anchor
 end
 
 local function unbind(target: Instance)
 	local binding = bindings[target]
 	if binding then
 		bindings[target] = nil
-		binding.Prompt:Destroy()
+		for _, prompt in binding.Prompts do
+			prompt:Destroy()
+		end
 	end
 end
 
@@ -118,12 +132,22 @@ function InteractionService.RegisterHandler(interactionType: string, handler: Ha
 	handlers[interactionType] = handler
 end
 
--- Atualiza os textos do prompt depois que o estado do objeto muda.
+-- Atualiza os prompts depois que o estado do objeto muda.
 function InteractionService.Refresh(target: Instance)
 	local binding = bindings[target]
-	if binding then
-		binding.Prompt.ActionText = binding.Handler.GetActionText(target)
-		binding.Prompt.ObjectText = binding.Handler.GetObjectText(target)
+	if not binding then
+		return
+	end
+	local handler = binding.Handler
+	local isAvailable = handler.IsAvailable == nil or handler.IsAvailable(target)
+	local actionText, objectText = "", ""
+	if isAvailable then
+		actionText, objectText = handler.GetActionText(target), handler.GetObjectText(target)
+	end
+	for _, prompt in binding.Prompts do
+		prompt.Enabled = isAvailable
+		prompt.ActionText = actionText
+		prompt.ObjectText = objectText
 	end
 end
 
