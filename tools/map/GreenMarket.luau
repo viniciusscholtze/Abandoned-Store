@@ -8,6 +8,7 @@
 ]]
 local Kit = require("./Kit")
 local Props = require("./Props")
+local Tags = require("../../src/shared/Configs/Tags")
 
 local roblox = Kit.roblox
 local Instance, Vector3, CFrame = roblox.Instance, roblox.Vector3, roblox.CFrame
@@ -85,7 +86,10 @@ local function buildDoors(root)
 		}
 	do
 		options.Axis, options.Swing = "X", -1
-		Kit.door(doors, options)
+		local door = Kit.door(doors, options)
+		if options.Name == "Entrance" then
+			door:AddTag(Tags.CustomerEntrance)
+		end
 	end
 	for _, options in
 		{
@@ -139,9 +143,18 @@ end
 
 local function buildSales(root)
 	local sales = Kit.folder(root, "Sales")
-	for index, name in { "Mercearia", "Enlatados", "Padaria", "Bebidas", "Limpeza", "Higiene" } do
+	local aisles = {
+		{ "Mercearia", "Cereal", "Rice" },
+		{ "Enlatados", "CannedCorn", "Sardines" },
+		{ "Padaria", "Bread", "Cookies" },
+		{ "Bebidas", "Soda", "Water" },
+		{ "Limpeza", "Detergent", "LaundrySoap" },
+		{ "Higiene", "ToiletPaper", "Shampoo" },
+	}
+	for index, aisle in aisles do
+		local name = aisle[1]
 		local x = -45 + (index - 1) * 15
-		Props.gondola(sales, `Gondola_{index}`, x, -60, -26)
+		Props.gondola(sales, `Gondola_{index}`, x, -60, -26, aisle[2], aisle[3])
 		local sign = Kit.box(sales, "AisleSign", x - 3.2, x + 3.2, 9.4, 11.4, -27.1, -26.9, Styles.Green)
 		Kit.label(sign, { Enum.NormalId.Front, Enum.NormalId.Back }, `{index}  {name}`, { TextSize = 46 })
 		for _, offset in { -2.8, 2.7 } do
@@ -149,15 +162,14 @@ local function buildSales(root)
 			Kit.box(sales, "Rod", rodX, rodX + 0.1, 11.4, Kit.WALL_HEIGHT, -27.05, -26.95, Styles.DarkMetal)
 		end
 	end
-	for index = 1, 6 do
-		local z0 = -66 + (index - 1) * 7
-		Props.cooler(sales, `Cooler_{index}`, -59.4, z0, z0 + 6.9)
-	end
+	Props.coolers(sales, "Milk", -59.4, -66, 3, 7)
+	Props.coolers(sales, "Cheese", -59.4, -45, 3, 7)
 	local coolerSign = Kit.box(sales, "CoolerSign", -59.4, -59.2, 9.4, 10.8, -51, -39, Styles.White)
 	Kit.label(coolerSign, { Enum.NormalId.Right }, "Frios e laticínios", { TextSize = 44, Color = Styles.Green.Color })
-	for index = 1, 4 do
-		local x0 = -52 + (index - 1) * 19.5
-		Props.wallShelf(sales, `WallShelf_{index}`, x0, x0 + 19, -71.4)
+	Props.wallShelves(sales, "PetFood", { { -32.5, -13.5 }, { -13, 6 } }, -71.4)
+	local random = Kit.random(417)
+	for _, x in { -42, 14, 22 } do
+		Props.pallet(sales, random, x, -68.7)
 	end
 	for number = 1, 3 do
 		Props.checkout(sales, number, -12 + (number - 1) * 16, -19, -10)
@@ -209,11 +221,18 @@ local function buildBackRooms(root)
 	local random = Kit.random(2209)
 
 	local storage = Kit.folder(root, "Storage")
-	for _, x0 in { -58, -42, -26 } do
-		Props.rack(storage, random, x0, x0 + 14, -111.2, -107.8)
+	-- Uma pilha por produto, na ordem dos corredores da loja.
+	local stock = {
+		{ "Cereal", "Rice", "CannedCorn", "Sardines", "Bread", "Cookies", "Soda", "Water", "PetFood" },
+		{ "Detergent", "LaundrySoap", "ToiletPaper", "Shampoo", "Milk", "Cheese" },
+	}
+	for index, productId in stock[1] do
+		Props.stockCrate(storage, productId, -56 + (index - 1) * 4.8, -109)
 	end
-	Props.rack(storage, random, -58, -44, -100, -96.6)
-	Props.pallet(storage, random, -50, -88)
+	for index, productId in stock[2] do
+		Props.stockCrate(storage, productId, -53 + (index - 1) * 4.8, -98)
+	end
+	Props.rack(storage, random, -58, -44, -86.3, -83.2)
 	Props.pallet(storage, random, -16, -98)
 	Props.pallet(storage, random, -8, -90)
 	local dock = Kit.box(storage, "DockDoor", -10.5, -1.5, 0, 10, -111.5, -111.2, Styles.Steel)
@@ -316,6 +335,14 @@ local function buildExterior(root)
 	run(89.8, 90, 0.7, 84.8)
 end
 
+local function buildCustomerPoints(root)
+	-- Nas pontas escuras da calçada, para ninguém ver o cliente surgir.
+	local points = Kit.folder(root, "CustomerSpawns")
+	for index, x in { -86, 86 } do
+		Kit.marker(points, `CustomerSpawn_{index}`, x, 4):AddTag(Tags.CustomerSpawn)
+	end
+end
+
 local function buildSpawns(root)
 	local spawns = Kit.folder(root, "PlayerSpawns")
 	local style = Kit.style(Styles.Invisible, { CanCollide = false })
@@ -339,5 +366,6 @@ return function()
 	buildBackRooms(root)
 	buildExterior(root)
 	buildSpawns(root)
+	buildCustomerPoints(root)
 	return root
 end

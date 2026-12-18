@@ -1,5 +1,6 @@
 -- Móveis e equipamentos reutilizáveis entre estabelecimentos.
 local Kit = require("./Kit")
+local Tags = require("../../src/shared/Configs/Tags")
 
 local roblox = Kit.roblox
 local Vector3, CFrame, Color3, Enum = roblox.Vector3, roblox.CFrame, roblox.Color3, roblox.Enum
@@ -9,39 +10,78 @@ local Props = {}
 
 local SHELF_LEVELS = { 0.5, 2.2, 3.9, 5.6 }
 
--- Gôndola de dois lados ao longo de Z, centrada em x.
-function Props.gondola(parent, name, x, z0, z1)
+--[[
+	Prateleira de um produto: o conjunto de tábuas em que ele é exposto.
+	Quem chama acrescenta peças "Board"; o cliente do jogo coloca os itens sobre elas e
+	escreve nome e preço nas "ProductTag".
+]]
+local function productShelf(parent, productId)
+	local model = Kit.model(parent, `Shelf_{productId}`)
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	model:AddTag(Tags.ProductShelf)
+	Kit.markInteractable(model, "Shelf", { ProductId = productId })
+	return model
+end
+
+-- Ponto de interação e etiqueta em uma posição da frente da prateleira.
+local function shelfFront(model, x, z, normal)
+	local front = Vector3.new(x, 0, z)
+	Kit.promptAnchor(model, front + normal * 0.4 + Vector3.new(0, 3.6, 0), normal)
+	local tagPosition = front + normal * 0.05 + Vector3.new(0, 3.95, 0)
+	Kit.part(
+		model,
+		"ProductTag",
+		Vector3.new(3.4, 0.5, 0.06),
+		CFrame.lookAt(tagPosition, tagPosition + normal),
+		Styles.White
+	)
+end
+
+-- Gôndola de dois lados ao longo de Z, centrada em x, com um produto em cada lado.
+function Props.gondola(parent, name, x, z0, z1, productLeft, productRight)
 	local model = Kit.model(parent, name)
 	Kit.box(model, "Base", x - 2, x + 2, 0, 0.45, z0, z1, Styles.DarkMetal)
 	Kit.box(model, "Back", x - 0.12, x + 0.12, 0.45, 7, z0, z1, Styles.ShelfMetal)
 	Kit.box(model, "End", x - 2, x + 2, 0.45, 7, z0 - 0.15, z0, Styles.Green)
 	Kit.box(model, "End", x - 2, x + 2, 0.45, 7, z1, z1 + 0.15, Styles.Green)
+
+	local left, right = productShelf(parent, productLeft), productShelf(parent, productRight)
 	for _, y in SHELF_LEVELS do
-		Kit.box(model, "Shelf", x - 1.9, x - 0.12, y, y + 0.14, z0, z1, Styles.ShelfMetal)
-		Kit.box(model, "Shelf", x + 0.12, x + 1.9, y, y + 0.14, z0, z1, Styles.ShelfMetal)
-		Kit.box(model, "PriceStrip", x - 1.98, x - 1.9, y - 0.12, y + 0.2, z0, z1, Styles.PriceStrip)
-		Kit.box(model, "PriceStrip", x + 1.9, x + 1.98, y - 0.12, y + 0.2, z0, z1, Styles.PriceStrip)
+		Kit.box(left, "Board", x - 1.9, x - 0.12, y, y + 0.14, z0, z1, Styles.ShelfMetal)
+		Kit.box(right, "Board", x + 0.12, x + 1.9, y, y + 0.14, z0, z1, Styles.ShelfMetal)
+		Kit.box(left, "PriceStrip", x - 1.98, x - 1.9, y - 0.12, y + 0.2, z0, z1, Styles.PriceStrip)
+		Kit.box(right, "PriceStrip", x + 1.9, x + 1.98, y - 0.12, y + 0.2, z0, z1, Styles.PriceStrip)
+	end
+	for index = 1, 3 do
+		local z = z0 + (z1 - z0) * (index * 2 - 1) / 6
+		shelfFront(left, x - 1.98, z, Vector3.new(-1, 0, 0))
+		shelfFront(right, x + 1.98, z, Vector3.new(1, 0, 0))
 	end
 	return model
 end
 
--- Prateleira encostada em uma parede paralela a X, voltada para +Z.
-function Props.wallShelf(parent, name, x0, x1, zBack)
-	local model = Kit.model(parent, name)
-	Kit.box(model, "Base", x0, x1, 0, 0.45, zBack, zBack + 2, Styles.DarkMetal)
-	Kit.box(model, "Back", x0, x1, 0.45, 7, zBack, zBack + 0.15, Styles.ShelfMetal)
-	for _, y in SHELF_LEVELS do
-		Kit.box(model, "Shelf", x0, x1, y, y + 0.14, zBack + 0.15, zBack + 1.9, Styles.ShelfMetal)
-		Kit.box(model, "PriceStrip", x0, x1, y - 0.12, y + 0.2, zBack + 1.9, zBack + 1.98, Styles.PriceStrip)
-	end
-	for _, x in { x0, x1 - 0.15 } do
-		Kit.box(model, "Side", x, x + 0.15, 0.45, 7, zBack + 0.15, zBack + 1.9, Styles.ShelfMetal)
+-- Prateleiras encostadas em uma parede paralela a X, voltadas para +Z, com um só produto.
+function Props.wallShelves(parent, productId, spans, zBack)
+	local model = productShelf(parent, productId)
+	for _, span in spans do
+		local x0, x1 = span[1], span[2]
+		Kit.box(model, "Base", x0, x1, 0, 0.45, zBack, zBack + 2, Styles.DarkMetal)
+		Kit.box(model, "Back", x0, x1, 0.45, 7, zBack, zBack + 0.15, Styles.ShelfMetal)
+		for _, y in SHELF_LEVELS do
+			Kit.box(model, "Board", x0, x1, y, y + 0.14, zBack + 0.15, zBack + 1.9, Styles.ShelfMetal)
+			Kit.box(model, "PriceStrip", x0, x1, y - 0.12, y + 0.2, zBack + 1.9, zBack + 1.98, Styles.PriceStrip)
+		end
+		for _, x in { x0, x1 - 0.15 } do
+			Kit.box(model, "Side", x, x + 0.15, 0.45, 7, zBack + 0.15, zBack + 1.9, Styles.ShelfMetal)
+		end
+		for _, fraction in { 0.25, 0.75 } do
+			shelfFront(model, x0 + (x1 - x0) * fraction, zBack + 1.98, Vector3.new(0, 0, 1))
+		end
 	end
 	return model
 end
 
--- Geladeira vertical encostada em uma parede paralela a Z, com porta de vidro para +X.
-function Props.cooler(parent, name, xBack, z0, z1)
+local function cooler(parent, shelf, name, xBack, z0, z1)
 	local model = Kit.model(parent, name)
 	local x1 = xBack + 3.4
 	local mid = (z0 + z1) / 2
@@ -50,11 +90,11 @@ function Props.cooler(parent, name, xBack, z0, z1)
 	Kit.box(model, "Top", xBack + 0.3, x1, 8.2, 9, z0, z1, Styles.Green)
 	Kit.box(model, "Side", xBack + 0.3, x1, 0.8, 8.2, z0, z0 + 0.15, Styles.White)
 	Kit.box(model, "Side", xBack + 0.3, x1, 0.8, 8.2, z1 - 0.15, z1, Styles.White)
-	for _, y in { 2.6, 4.4, 6.2 } do
-		Kit.box(model, "Shelf", xBack + 0.3, x1 - 0.5, y, y + 0.1, z0 + 0.15, z1 - 0.15, Styles.ShelfMetal)
+	for _, y in { 0.8, 2.6, 4.4, 6.2 } do
+		Kit.box(shelf, "Board", xBack + 0.8, x1 - 0.5, y, y + 0.1, z0 + 0.15, z1 - 0.15, Styles.ShelfMetal)
 	end
 	Kit.box(model, "Door", x1 - 0.15, x1, 0.8, 8.2, z0 + 0.15, z1 - 0.15, Styles.Glass)
-	Kit.box(model, "Handle", x1, x1 + 0.15, 3.4, 5.6, mid - 0.1, mid + 0.1, Styles.DarkMetal)
+	Kit.box(model, "Handle", x1, x1 + 0.15, 3.4, 5.6, z0 + 0.4, z0 + 0.6, Styles.DarkMetal)
 	Kit.fixture(
 		model,
 		"Coolers",
@@ -63,13 +103,57 @@ function Props.cooler(parent, name, xBack, z0, z1)
 		Color3.fromRGB(214, 236, 244),
 		{ Class = "SurfaceLight", Range = 11, Brightness = 0.9, Angle = 150 }
 	)
+	shelfFront(shelf, x1 + 0.05, mid, Vector3.new(1, 0, 0))
+end
+
+-- Fileira de geladeiras encostada em uma parede paralela a Z, abertas para +X, com um produto.
+function Props.coolers(parent, productId, xBack, z0, count, width)
+	local shelf = productShelf(parent, productId)
+	for index = 1, count do
+		local start = z0 + (index - 1) * width
+		cooler(parent, shelf, `Cooler_{productId}_{index}`, xBack, start, start + width - 0.1)
+	end
+	return shelf
+end
+
+--[[
+	Pilha de um produto no depósito, voltada para +Z. O cliente do jogo mostra mais ou
+	menos caixas conforme o estoque e escreve a placa.
+]]
+function Props.stockCrate(parent, productId, x, z)
+	local model = Kit.model(parent, `Crate_{productId}`)
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	model:AddTag(Tags.StockCrate)
+	Kit.markInteractable(model, "StockCrate", { ProductId = productId })
+	Kit.box(model, "Pallet", x - 1.8, x + 1.8, 0, 0.4, z - 1.6, z + 1.6, Styles.Wood)
+	for layer = 0, 1 do
+		for _, offsetZ in { -0.75, 0.75 } do
+			for _, offsetX in { -0.85, 0.85 } do
+				local y = 0.4 + layer * 1.3
+				local cx, cz = x + offsetX, z + offsetZ
+				Kit.box(model, "Box", cx - 0.8, cx + 0.8, y, y + 1.28, cz - 0.7, cz + 0.7, Styles.Cardboard)
+			end
+		end
+	end
+	Kit.box(model, "SignPost", x - 0.1, x + 0.1, 0.4, 3.4, z - 1.6, z - 1.5, Styles.DarkMetal)
+	Kit.box(model, "Sign", x - 1.8, x + 1.8, 3.3, 4.7, z - 1.6, z - 1.5, Styles.White)
+	Kit.promptAnchor(model, Vector3.new(x, 2.6, z + 1.9), Vector3.new(0, 0, 1))
 	return model
 end
 
--- Caixa registradora ao longo de Z; o operador fica do lado +X.
+--[[
+	Caixa registradora ao longo de Z. O operador fica do lado +X; os clientes fazem fila do
+	lado -X, nos pontos Queue_1 (sendo atendido) em diante.
+]]
 function Props.checkout(parent, number, x, z0, z1)
 	local model = Kit.model(parent, `Checkout_{number}`)
-	model:SetAttribute("CheckoutId", number)
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	model:AddTag(Tags.Checkout)
+	Kit.markInteractable(model, "Checkout", { CheckoutNumber = number })
+	for index = 1, 4 do
+		Kit.marker(model, `Queue_{index}`, x - 3, z1 - 2.5 - (index - 1) * 3.5)
+	end
+	Kit.promptAnchor(model, Vector3.new(x + 1.9, 3.9, z1 - 1.4), Vector3.new(1, 0, 0))
 	Kit.box(model, "Counter", x - 1.4, x + 1.4, 0, 3, z0, z1, Styles.White)
 	Kit.box(model, "Trim", x - 1.5, x + 1.5, 3, 3.2, z0 - 0.1, z1 + 0.1, Styles.Green)
 	Kit.box(model, "Belt", x - 1.1, x + 1.1, 3.2, 3.26, z0 + 0.2, z1 - 3.6, Styles.Black)
@@ -78,9 +162,9 @@ function Props.checkout(parent, number, x, z0, z1)
 	Kit.part(
 		model,
 		"RegisterScreen",
-		Vector3.new(0.1, 0.9, 1.2),
-		CFrame.new(x + 0.6, 4.3, z1 - 1.4) * CFrame.Angles(0, 0, math.rad(10)),
-		Styles.Screen
+		Vector3.new(0.12, 1.3, 1.9),
+		CFrame.new(x + 0.6, 4.5, z1 - 1.4) * CFrame.Angles(0, 0, math.rad(10)),
+		Styles.Black
 	)
 	Kit.box(model, "Pole", x - 1.2, x - 1, 3.2, 8.4, z0 + 0.4, z0 + 0.6, Styles.Steel)
 	local sign = Kit.box(model, "Number", x - 1.9, x - 0.3, 8, 9.6, z0 + 0.3, z0 + 0.7, Styles.Green)

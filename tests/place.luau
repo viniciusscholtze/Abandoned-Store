@@ -12,6 +12,7 @@ local roblox = require("@lune/roblox")
 local Documents = require("../src/shared/Configs/Documents")
 local GameConfig = require("../src/shared/Configs/GameConfig")
 local InteractionConfig = require("../src/shared/Configs/InteractionConfig")
+local Products = require("../src/shared/Configs/Products")
 local Tags = require("../src/shared/Configs/Tags")
 local Texts = require("../src/shared/Configs/Texts")
 
@@ -86,7 +87,14 @@ test("cada interativo tem tipo, âncora, rótulo e dados válidos", function()
 		zones[fixture:GetAttribute("Zone")] = true
 	end
 	local interactables = tagged(Tags.Interactable)
-	assert(#interactables == 22, `esperados 22 interativos, há {#interactables}`)
+	local byType = {}
+	for _, target in interactables do
+		local kind = target:GetAttribute("InteractionType")
+		byType[kind] = (byType[kind] or 0) + 1
+	end
+	for kind, expected in { Door = 10, LightSwitch = 9, Document = 3, Shelf = 15, StockCrate = 15, Checkout = 3 } do
+		assert(byType[kind] == expected, `{kind}: esperados {expected}, há {byType[kind]}`)
+	end
 	for _, target in interactables do
 		local name = target:GetFullName()
 		local kind = target:GetAttribute("InteractionType")
@@ -96,7 +104,7 @@ test("cada interativo tem tipo, âncora, rótulo e dados válidos", function()
 			local zone = target:GetAttribute("Zone")
 			assert(zones[zone], `{name}: zona {zone} sem luminárias`)
 			assert(Texts["zone." .. zone], `{name}: zona {zone} sem texto`)
-		else
+		elseif kind == "Door" or kind == "Document" then
 			assert(Texts[target:GetAttribute("LabelKey")], `{name}: LabelKey sem texto`)
 		end
 		if kind == "Document" then
@@ -118,6 +126,21 @@ test("cada porta tem folhas com eixo e ângulo", function()
 			end
 		end
 		assert(leaves > 0, `{door.Name}: sem folhas`)
+	end
+end)
+
+test("cada produto tem uma prateleira e uma pilha no depósito", function()
+	for _, tag in { Tags.ProductShelf, Tags.StockCrate } do
+		local found = {}
+		for _, instance in tagged(tag) do
+			local productId = instance:GetAttribute("ProductId")
+			assert(Products[productId], `{instance.Name}: produto {productId} inexistente`)
+			assert(not found[productId], `{tag} repetida para {productId}`)
+			found[productId] = true
+		end
+		for productId in Products do
+			assert(found[productId], `{productId} sem {tag}`)
+		end
 	end
 end)
 
@@ -229,6 +252,20 @@ test("todas as áreas são alcançáveis a pé e a sala lacrada não é", functi
 		assert(isReached(point[1], point[2]), `inalcançável: {name}`)
 	end
 	assert(not isReached(50, -60), "a sala lacrada está acessível")
+
+	-- Onde jogadores e clientes param: diante de cada prateleira, pilha e posição de fila.
+	local function snap(value)
+		return math.round(value / CELL) * CELL
+	end
+	for _, target in descendants do
+		if target.Name == "PromptAnchor" and not target.Parent:HasTag(Tags.Door) then
+			local spot = target.CFrame.Position + target.CFrame.LookVector * 2
+			assert(isReached(snap(spot.X), snap(spot.Z)), `ponto inalcançável: {target.Parent.Name}`)
+		elseif target:HasTag(Tags.CustomerSpawn) or string.match(target.Name, "^Queue_") then
+			local spot = target.CFrame.Position
+			assert(isReached(snap(spot.X), snap(spot.Z)), `ponto inalcançável: {target:GetFullName()}`)
+		end
+	end
 end)
 
 print(`\n{total - failures}/{total} verificações passaram`)

@@ -198,12 +198,27 @@ function Kit.ceilingLight(parent, zone, x, z, options)
 	)
 end
 
-local function markInteractable(instance, interactionType, attributes)
+function Kit.markInteractable(instance, interactionType, attributes)
 	instance:AddTag(Tags.Interactable)
 	instance:SetAttribute("InteractionType", interactionType)
 	for key, value in attributes do
 		instance:SetAttribute(key, value)
 	end
+end
+
+--[[
+	Ponto invisível de interação, à frente do objeto e virado para quem interage.
+	O servidor também usa a direção dele para saber onde um cliente deve parar.
+]]
+function Kit.promptAnchor(parent, position, normal)
+	local style = Kit.style(Kit.Styles.Invisible, { CanCollide = false })
+	return Kit.part(parent, "PromptAnchor", Vector3.new(0.5, 0.5, 0.5), CFrame.lookAt(position, position + normal), style)
+end
+
+-- Ponto invisível no chão, usado como referência de posição.
+function Kit.marker(parent, name, x, z)
+	local style = Kit.style(Kit.Styles.Invisible, { CanCollide = false })
+	return Kit.part(parent, name, Vector3.new(1, 0.2, 1), CFrame.new(x, 0.1, z), style)
 end
 
 -- normal: direção para onde o interruptor aponta, por exemplo Vector3.new(0, 0, -1).
@@ -216,12 +231,12 @@ function Kit.lightSwitch(parent, zone, position, normal)
 		Kit.Styles.White
 	)
 	Kit.part(switch, "Toggle", Vector3.new(0.18, 0.34, 0.1), switch.CFrame * CFrame.new(0, 0, -0.1), Kit.Styles.Black)
-	markInteractable(switch, "LightSwitch", { Zone = zone })
+	Kit.markInteractable(switch, "LightSwitch", { Zone = zone })
 	return switch
 end
 
 function Kit.document(part, documentId, labelKey)
-	markInteractable(part, "Document", { DocumentId = documentId, LabelKey = labelKey })
+	Kit.markInteractable(part, "Document", { DocumentId = documentId, LabelKey = labelKey })
 end
 
 --[[
@@ -271,6 +286,14 @@ function Kit.door(parent, options)
 			local handle = place(hingeAt + direction * (width - 0.65), 4.2, side * 0.28)
 			Kit.part(model, "Handle", sized(0.16, 1.1, 0.2), handle, Kit.Styles.DarkMetal)
 		end
+		if not options.Locked then
+			-- Para o cálculo de rotas, porta destrancada é passagem mesmo fechada.
+			for _, part in model:GetChildren() do
+				local modifier = Instance.new("PathfindingModifier")
+				modifier.PassThrough = true
+				modifier.Parent = part
+			end
+		end
 	end
 
 	local low, high = options.At - options.Width / 2, options.At + options.Width / 2
@@ -282,7 +305,7 @@ function Kit.door(parent, options)
 	end
 
 	Kit.part(door, "PromptAnchor", Vector3.new(0.5, 0.5, 0.5), place(options.At, 4.2, 0), ghost)
-	markInteractable(door, "Door", { LabelKey = options.LabelKey, Open = false, Locked = options.Locked == true })
+	Kit.markInteractable(door, "Door", { LabelKey = options.LabelKey, Open = false, Locked = options.Locked == true })
 	return door
 end
 
