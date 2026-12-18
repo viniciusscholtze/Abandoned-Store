@@ -41,6 +41,21 @@ local function outline(): UIStroke
 	return Create("UIStroke", { Color = Theme.Ink, Thickness = 1.5, Transparency = 0.35 })
 end
 
+-- Fundo escuro: o HUD fica sobre a loja iluminada e precisa ser legível em qualquer direção.
+local function createDarkPanel(name: string, order: number, height: number, children: { Instance }): Frame
+	local panel = Create("Frame", {
+		Name = name,
+		LayoutOrder = order,
+		Size = UDim2.new(1, 0, 0, height),
+		BackgroundColor3 = Theme.Ink,
+		BackgroundTransparency = 0.25,
+		BorderSizePixel = 0,
+	}, children)
+	Create("UICorner", { CornerRadius = Theme.Corner, Parent = panel })
+	Create("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12), Parent = panel })
+	return panel
+end
+
 local function createColumn(parent: Instance, top: number): Frame
 	local column = Create("Frame", {
 		Name = "Column",
@@ -67,25 +82,19 @@ local function createClock(column: Frame)
 		TextColor3 = Theme.LightMuted,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Text = "",
-	}, { outline() })
+	})
 	local clock = Create("TextLabel", {
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(1, 0),
 		Size = UDim2.new(0.5, 0, 1, 0),
 		BackgroundTransparency = 1,
 		FontFace = Theme.Bold,
-		TextSize = 38,
+		TextSize = 34,
 		TextColor3 = Theme.Light,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		Text = "",
-	}, { outline() })
-	Create("Frame", {
-		Name = "Clock",
-		LayoutOrder = 1,
-		Size = UDim2.new(1, 0, 0, 40),
-		BackgroundTransparency = 1,
-		Parent = column,
-	}, { night, clock })
+	})
+	createDarkPanel("Clock", 1, 46, { night, clock }).Parent = column
 
 	bindAttribute(sessionState, "Night", function(value)
 		night.Text = Text.get("hud.night", { night = value })
@@ -158,24 +167,26 @@ end
 
 -- A lista passa a ser preenchida pelo sistema de tarefas na Etapa 3.
 local function createTasks(column: Frame)
-	for order, line in
-		{
-			{ Key = "hud.tasks", Font = Theme.Bold, Size = 18, Color = Theme.Light },
-			{ Key = "hud.noTasks", Font = Theme.Regular, Size = 17, Color = Theme.LightMuted },
-		}
-	do
-		Create("TextLabel", {
+	local function line(order: number, key: string, font: Font, color: Color3): TextLabel
+		return Create("TextLabel", {
 			LayoutOrder = order,
-			Size = UDim2.new(1, 0, 0, 20),
+			Size = UDim2.new(1, 0, 0, 22),
 			BackgroundTransparency = 1,
-			FontFace = line.Font,
-			TextSize = line.Size,
-			TextColor3 = line.Color,
+			FontFace = font,
+			TextSize = 17,
+			TextColor3 = color,
 			TextXAlignment = Enum.TextXAlignment.Left,
-			Text = Text.get(line.Key),
-			Parent = column,
-		}, { outline() })
+			Text = Text.get(key),
+		})
 	end
+	createDarkPanel("Tasks", 1, 60, {
+		Create("UIListLayout", {
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+		}),
+		line(1, "hud.tasks", Theme.Bold, Theme.Light),
+		line(2, "hud.noTasks", Theme.Regular, Theme.LightMuted),
+	}).Parent = column
 end
 
 local function createStamina(parent: Instance)
@@ -288,7 +299,7 @@ function HudController.Start()
 	createStamina(mainHud)
 	createSprintButton(mainHud)
 
-	createTasks(createColumn(playerGui:WaitForChild("TaskUI"), 132))
+	createTasks(createColumn(playerGui:WaitForChild("TaskUI"), 130))
 	createCrosshair(playerGui:WaitForChild("InteractionUI"))
 end
 

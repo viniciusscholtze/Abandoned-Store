@@ -1,5 +1,10 @@
 --!strict
--- Ponto de entrada do cliente: define a ordem dos controladores e os inicia.
+--[[
+	Ponto de entrada do cliente: define a ordem dos controladores e os inicia.
+	Controllers e UI são filhos deste script de propósito. O Roblox copia os itens de
+	StarterPlayerScripts um a um, então pastas irmãs podem ainda não existir aqui.
+]]
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 -- Garante que ReplicatedStorage já replicou antes dos requires.
@@ -7,9 +12,14 @@ if not game:IsLoaded() then
 	game.Loaded:Wait()
 end
 
+-- O Roblox só copia StarterGui para o jogador quando o primeiro personagem nasce.
+if not Players.LocalPlayer.Character then
+	Players.LocalPlayer.CharacterAdded:Wait()
+end
+
 local Lifecycle = require(ReplicatedStorage.Modules.Lifecycle)
 
-local Controllers = script.Parent.Controllers
+local Controllers = script.Controllers
 
 Lifecycle.run({
 	{ Name = "CoreGuiController", Module = require(Controllers.CoreGuiController) },

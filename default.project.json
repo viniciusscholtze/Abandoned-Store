@@ -33,9 +33,7 @@
         "CharacterUseJumpPower": false
       },
       "StarterPlayerScripts": {
-        "ClientController": { "$path": "src/client/ClientController.client.luau" },
-        "Controllers": { "$path": "src/client/Controllers" },
-        "UI": { "$path": "src/client/UI" }
+        "ClientController": { "$path": "src/client" }
       }
     },
     "StarterGui": {
@@ -73,8 +71,8 @@
         "ClockTime": 0.5,
         "GeographicLatitude": 20,
         "Brightness": 1,
-        "Ambient": [0.1, 0.11, 0.12],
-        "OutdoorAmbient": [0.11, 0.13, 0.17],
+        "Ambient": [0.16, 0.17, 0.18],
+        "OutdoorAmbient": [0.17, 0.2, 0.26],
         "EnvironmentDiffuseScale": 0.3,
         "EnvironmentSpecularScale": 0.5,
         "GlobalShadows": true
