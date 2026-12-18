@@ -1,5 +1,10 @@
 --!strict
--- Caminhada e corrida com fôlego, para teclado, controle e toque.
+--[[
+	Caminhada e corrida com fôlego, para teclado, controle e toque.
+
+	Andar é o controle padrão do Roblox, com um acréscimo: nele as setas esquerda e direita
+	giram a câmera; aqui elas andam para os lados, como A e D, porque quem gira é o mouse.
+]]
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,12 +22,16 @@ local MovementController = {
 }
 
 local SPRINT_ACTION = "AbandonedStoreSprint"
+local STRAFE_ACTION = "AbandonedStoreStrafe"
+-- Acima da câmera padrão, que usa a prioridade Medium para as mesmas setas.
+local STRAFE_PRIORITY = Enum.ContextActionPriority.High.Value
 local MOVING_THRESHOLD = 0.1
 
 local localPlayer = Players.LocalPlayer
 local stamina = Stamina.new(MovementConfig.Stamina)
 local sprintRequested = false
 local sprinting = false
+local strafeKeys = { [Enum.KeyCode.Left] = false, [Enum.KeyCode.Right] = false }
 
 local function getHumanoid(): Humanoid?
 	local character = localPlayer.Character
@@ -44,6 +53,24 @@ local function step(dt: number)
 	if stamina.Value ~= previousValue or stamina.IsExhausted ~= previousExhausted then
 		MovementController.StaminaChanged:Fire(stamina.Value, stamina.IsExhausted)
 	end
+end
+
+local function getStrafe(): number
+	return (if strafeKeys[Enum.KeyCode.Right] then 1 else 0) - (if strafeKeys[Enum.KeyCode.Left] then 1 else 0)
+end
+
+-- Roda logo depois do controle padrão e refaz o movimento do quadro somando as setas.
+local function applyStrafe(controls: any)
+	local camera = workspace.CurrentCamera
+	local strafe = getStrafe()
+	if strafe == 0 or not camera then
+		return
+	end
+	local move = controls:GetMoveVector() :: Vector3 -- X: direita, Z: para trás
+	local right = camera.CFrame.RightVector
+	local forward = Vector3.yAxis:Cross(right)
+	local direction = right * math.clamp(move.X + strafe, -1, 1) - forward * move.Z
+	localPlayer:Move(if direction.Magnitude > 1 then direction.Unit else direction, false)
 end
 
 local function onCharacterAdded(character: Model)
@@ -73,6 +100,23 @@ function MovementController.Start()
 		MovementController.SetSprintRequested(inputState == Enum.UserInputState.Begin)
 		return Enum.ContextActionResult.Pass
 	end, false, Enum.KeyCode.LeftShift, Enum.KeyCode.ButtonL3)
+
+	ContextActionService:BindActionAtPriority(
+		STRAFE_ACTION,
+		function(_, inputState: Enum.UserInputState, input: InputObject)
+			strafeKeys[input.KeyCode] = inputState == Enum.UserInputState.Begin
+			return Enum.ContextActionResult.Sink
+		end,
+		false,
+		STRAFE_PRIORITY,
+		Enum.KeyCode.Left,
+		Enum.KeyCode.Right
+	)
+	local playerModule = localPlayer:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule") :: any
+	local controls = (require(playerModule) :: any):GetControls()
+	RunService:BindToRenderStep(STRAFE_ACTION, Enum.RenderPriority.Input.Value + 1, function()
+		applyStrafe(controls)
+	end)
 
 	localPlayer.CharacterAdded:Connect(onCharacterAdded)
 	if localPlayer.Character then

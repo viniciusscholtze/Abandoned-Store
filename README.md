@@ -18,7 +18,8 @@ O andamento por etapa está em [docs/PROGRESSO.md](docs/PROGRESSO.md).
 
 | Ação | PC | Controle | Toque |
 |---|---|---|---|
-| Andar | WASD | Analógico | Analógico virtual |
+| Andar | WASD ou setas | Analógico | Analógico virtual |
+| Olhar | Mouse | Analógico direito | Arrastar na tela |
 | Correr | Shift | L3 | Botão CORRER |
 | Interagir / fechar documento | E | X | Tocar no aviso / botão Fechar |
 

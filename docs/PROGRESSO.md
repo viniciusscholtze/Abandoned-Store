@@ -26,7 +26,7 @@
 | Arquivo montado | 8 de 8 |
 | Dentro do jogo, no Studio | 27 de 27 |
 | Desempenho no Studio (Intel UHD, janela pequena) | 57 FPS em média, pior quadro 34,5 ms |
-| Por teclado: andar, correr, gastar e recuperar fôlego, abrir porta, abrir e fechar documento com E | Funcionou |
+| Por teclado: andar (WASD e setas, inclusive diagonal), correr, gastar e recuperar fôlego, abrir porta, abrir e fechar documento com E | Funcionou |
 
 ### Falta conferir à mão
 
@@ -42,6 +42,7 @@
 | Avisos de "Infinite yield" | StarterGui só é copiado quando o personagem nasce | O cliente espera o personagem |
 | Placas em branco atrás das portas | `Material.Glass` esconde textos e transparências | Vidro em plástico transparente |
 | Mouse não girava a câmera por AnyDesk | A câmera travada lê o deslocamento do mouse, e o acesso remoto só envia a posição. Um mapa vazio tem o mesmo sintoma | Cópia `AbandonedStoreRemoto` com câmera própria; o jogo principal não mudou |
+| Setas laterais não andavam | No controle padrão do Roblox elas giram a câmera | O `MovementController` as captura e soma ao movimento |
 | Teto e paredes pretos | `SurfaceLight` só ilumina para baixo | `PointLight` abaixo da luminária |
 
 ### Decisões

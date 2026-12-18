@@ -107,8 +107,8 @@ local function approach(target: Instance): ProximityPrompt
 		return shownPrompt == prompt
 	end, 3)
 	assert(isShown, `prompt não apareceu; visível: {shownPrompt and shownPrompt.ObjectText}`)
-	-- O servidor mede a distância; sem esta espera ele ainda vê a posição antiga e recusa.
-	task.wait(0.5)
+	-- Sem esta espera o servidor ainda vê a posição antiga, e o acionamento se perde.
+	task.wait(1)
 	return prompt
 end
 

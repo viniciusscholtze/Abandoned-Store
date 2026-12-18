@@ -11,6 +11,7 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local InteractionConfig = require(ReplicatedStorage.Configs.InteractionConfig)
 local Tags = require(ReplicatedStorage.Configs.Tags)
@@ -86,7 +87,14 @@ local function bind(target: Instance)
 	InteractionService.Refresh(target)
 
 	prompt.Triggered:Connect(function(player: Player)
-		if getRejection(player, binding) or not limiter:Allow(player.UserId) then
+		local rejection = getRejection(player, binding)
+		if not rejection and not limiter:Allow(player.UserId) then
+			rejection = "TooFrequent"
+		end
+		if rejection then
+			if RunService:IsStudio() then
+				warn(`[InteractionService] {player.Name} em {target.Name} recusado: {rejection}`)
+			end
 			return
 		end
 		handler.Interact(player, target)
