@@ -1,0 +1,6 @@
+# Ferramentas locais (ver docs/SETUP.md) e artefatos gerados
+.tools/
+build/
+sourcemap.json
+*.rbxl.lock
+*.rbxlx.lock

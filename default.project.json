@@ -1,0 +1,96 @@
+{
+  "name": "AbandonedStore",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Modules": { "$path": "src/shared/Modules" },
+      "Configs": { "$path": "src/shared/Configs" },
+      "Assets": { "$className": "Folder" },
+      "Remotes": {
+        "$className": "Folder",
+        "Notify": { "$className": "RemoteEvent" },
+        "ShowDocument": { "$className": "RemoteEvent" }
+      },
+      "SessionState": { "$className": "Configuration" }
+    },
+    "ServerScriptService": {
+      "ServerMain": { "$path": "src/server/ServerMain.server.luau" },
+      "Services": { "$path": "src/server/Services" },
+      "GameManager": { "$path": "src/server/GameManager" },
+      "Data": { "$className": "Folder" },
+      "AI": { "$className": "Folder" }
+    },
+    "ServerStorage": {
+      "NPCs": { "$className": "Folder" },
+      "Creatures": { "$className": "Folder" },
+      "Maps": { "$className": "Folder" },
+      "ProductModels": { "$className": "Folder" }
+    },
+    "StarterPlayer": {
+      "$properties": {
+        "CameraMode": "LockFirstPerson",
+        "EnableMouseLockOption": false,
+        "CharacterUseJumpPower": false
+      },
+      "StarterPlayerScripts": {
+        "ClientController": { "$path": "src/client/ClientController.client.luau" },
+        "Controllers": { "$path": "src/client/Controllers" },
+        "UI": { "$path": "src/client/UI" }
+      }
+    },
+    "StarterGui": {
+      "MainHUD": {
+        "$className": "ScreenGui",
+        "$properties": { "ResetOnSpawn": false, "DisplayOrder": 1, "ZIndexBehavior": "Sibling" }
+      },
+      "TaskUI": {
+        "$className": "ScreenGui",
+        "$properties": { "ResetOnSpawn": false, "DisplayOrder": 1, "ZIndexBehavior": "Sibling" }
+      },
+      "InteractionUI": {
+        "$className": "ScreenGui",
+        "$properties": { "ResetOnSpawn": false, "DisplayOrder": 2, "IgnoreGuiInset": true, "ZIndexBehavior": "Sibling" }
+      },
+      "InvestigationUI": {
+        "$className": "ScreenGui",
+        "$properties": { "ResetOnSpawn": false, "DisplayOrder": 10, "IgnoreGuiInset": true, "ZIndexBehavior": "Sibling", "Enabled": false }
+      }
+    },
+    "Workspace": {
+      "$properties": {
+        "StreamingEnabled": true,
+        "StreamingMinRadius": 96,
+        "StreamingTargetRadius": 320
+      },
+      "Map": {
+        "$className": "Folder",
+        "GreenMarket": { "$path": "assets/maps/GreenMarket.rbxm" }
+      }
+    },
+    "Lighting": {
+      "$properties": {
+        "Technology": "Future",
+        "ClockTime": 0.5,
+        "GeographicLatitude": 20,
+        "Brightness": 1,
+        "Ambient": [0.1, 0.11, 0.12],
+        "OutdoorAmbient": [0.11, 0.13, 0.17],
+        "EnvironmentDiffuseScale": 0.3,
+        "EnvironmentSpecularScale": 0.5,
+        "GlobalShadows": true
+      },
+      "Atmosphere": {
+        "$className": "Atmosphere",
+        "$properties": { "Density": 0.38, "Offset": 0, "Color": [0.25, 0.3, 0.36], "Decay": [0.08, 0.1, 0.13], "Glare": 0, "Haze": 2 }
+      },
+      "Bloom": {
+        "$className": "BloomEffect",
+        "$properties": { "Intensity": 0.35, "Size": 18, "Threshold": 1.6 }
+      },
+      "ColorCorrection": {
+        "$className": "ColorCorrectionEffect",
+        "$properties": { "Contrast": 0.06, "Saturation": -0.06 }
+      }
+    }
+  }
+}
