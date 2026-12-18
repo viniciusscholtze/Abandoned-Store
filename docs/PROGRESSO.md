@@ -3,8 +3,9 @@
 | Etapa | Situação |
 |---|---|
 | 1. Fundação | Implementada e testada com 1 jogador; faltam as conferências manuais abaixo |
-| 2. Simulador | Próxima |
-| 3 a 9 | Não iniciadas |
+| 2. Simulador | Implementada e testada com 1 jogador |
+| 3. Economia e tarefas | Próxima |
+| 4 a 9 | Não iniciadas |
 
 ## Etapa 1: Fundação
 
@@ -50,5 +51,37 @@
 - **Interativos dentro do mapa**, e não em uma pasta `Workspace/Interactables`: ao trocar de supermercado, tudo vai junto. O código os encontra por tag.
 - **Pastas e telas ainda sem uso não foram criadas** (InventoryUI, ShopUI, MenuUI, NPCSpawns, CreatureSpawns, EventLocations). Entram com os sistemas que as usam.
 - **Relógio, dinheiro e tarefas são valores iniciais fixos** até as Etapas 3 e 5.
-- **Prateleiras vazias:** os produtos são da Etapa 2.
 - **Sem áudio ainda:** é da Etapa 5 e exige assets com procedência verificada.
+
+## Etapa 2: Simulador
+
+### Pronto
+
+- **Produtos:** 15, com preço, estoque, capacidade e aparência em um só arquivo.
+- **Reposição:** pegar a caixa na pilha do depósito, levar à prateleira certa, devolver o que sobrar.
+- **Clientes:** chegam pela calçada, abrem a porta, escolhem de 1 a 4 produtos, fazem fila, pagam e vão embora. Quem espera demais desiste, e os produtos voltam ao estoque.
+- **Caixa:** registro item por item, cobrança no fim e dinheiro da equipe. Abre um caixa para cada dois jogadores.
+
+### Testes de 18/12/2026
+
+| Teste | Resultado |
+|---|---|
+| Unidade, incluindo 5000 operações aleatórias de estoque | 16 de 16 |
+| Arquivo montado | 9 de 9 |
+| Dentro do jogo, Etapa 1 (regressão) | 27 de 27 |
+| Dentro do jogo, Etapa 2 | 12 de 12 |
+| Estresse de 160 s, até 8 clientes e muitas desistências | 1008 de 1008 unidades, dinheiro igual às vendas, nenhum cliente preso |
+| Desempenho no Studio com 3 clientes | 44 FPS em média, pior quadro 44,9 ms |
+
+### Falta conferir
+
+- [ ] Dois ou mais jogadores repondo e atendendo ao mesmo tempo (Etapa 4).
+- [ ] Toque e controle.
+
+### Decisões
+
+- **Clientes com corpo padrão do Roblox** e cores sorteadas, sem roupas de terceiros. Trocar a aparência depois só mexe em `CustomerRigs`.
+- **Clientes atravessam portas, jogadores e uns aos outros**, para ninguém prender um cliente nem travar a fila.
+- **Cliente que não consegue chegar andando é reposicionado** depois de três tentativas, com aviso no Output. Não aconteceu nos testes.
+- **O depósito não é reabastecido.** A entrega de mercadorias depende da economia (Etapa 3).
+- **Limpeza (seção 6.5)** não está na Etapa 2 do roteiro; entra com as tarefas, na Etapa 3.

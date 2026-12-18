@@ -43,7 +43,7 @@ O código-fonte é a pasta `src`. **Alterações feitas nos scripts dentro do St
 |---|---|---|
 | `src/shared/Configs` | ReplicatedStorage/Configs | Valores ajustáveis, textos e documentos |
 | `src/shared/Modules` | ReplicatedStorage/Modules | Módulos usados pelos dois lados |
-| `src/server` | ServerScriptService | `ServerMain`, `Services` e `GameManager` |
+| `src/server` | ServerScriptService | `ServerMain`, `Services`, `GameManager`, `Data` (regras puras) e `AI` (clientes) |
 | `src/client` | StarterPlayerScripts/ClientController | `Controllers` e `UI` |
 | `assets/maps` | Workspace/Map | Mapa do Green Market |
 | `tools` | – | Gerador do mapa, montagem e verificação |
@@ -55,6 +55,12 @@ O código-fonte é a pasta `src`. **Alterações feitas nos scripts dentro do St
 - **Estado para o HUD:** o servidor escreve atributos em `ReplicatedStorage.SessionState` e no `Player`. Eles replicam sozinhos, inclusive para quem entra depois.
 - **Interações:** um objeto com a tag `Interactable` e o atributo `InteractionType` recebe um prompt do `InteractionService`, que valida vida, distância e frequência antes de chamar o serviço responsável.
 - **Nenhum RemoteEvent vai do cliente para o servidor.** `Notify` e `ShowDocument` só descem.
+
+- **Estoque:** só o `ProductService` mexe no `StockLedger`, que move unidades entre depósito, mão, prateleira, cliente e vendido, sem criar nem perder nenhuma. Ele publica as quantidades em atributos, e cada cliente desenha os itens na própria máquina.
+
+### Adicionar ou mudar um produto
+
+Preço, estoque, capacidade e aparência ficam em `src/shared/Configs/Products.luau`. Um produto novo também precisa de uma prateleira e de uma pilha no mapa (`tools/map/GreenMarket.luau`); `tools/check.sh` acusa se faltar. O ritmo dos clientes fica em `CustomerConfig.luau`.
 
 ### Criar um novo tipo de interação
 
@@ -82,10 +88,14 @@ bash tools/check.sh
 
 Monta o jogo, checa tipos e roda os testes de unidade e os do arquivo montado (contratos entre mapa e código e circulação a pé até cada sala).
 
-Para testar dentro do jogo, rode depois o comando abaixo, abra `build/AbandonedStoreTest.rbxl` e aperte F5. O relatório sai no Output com o prefixo `[TESTE]`.
+Para testar dentro do jogo, rode depois um dos comandos abaixo, abra o arquivo gerado em `build` e aperte F5. O relatório sai no Output com o prefixo `[TESTE]`.
 
 ```powershell
-.tools\lune\lune.exe run tools/build-variant test
+.tools\lune\lune.exe run tools/build-variant stage1
+```
+
+```powershell
+.tools\lune\lune.exe run tools/build-variant stage2
 ```
 
 ## Ferramentas

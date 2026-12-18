@@ -1,0 +1,129 @@
+--[[
+	Base dos testes que rodam dentro do jogo. tools/build-variant.luau coloca esta pasta em
+	uma cópia do arquivo do jogo; ela nunca entra no arquivo principal.
+
+	Leva o personagem até os objetos e aciona os prompts como um jogador faria. O relatório
+	sai no Output com o prefixo [TESTE].
+]]
+local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+local character = player.Character or player.CharacterAdded:Wait()
+local humanoid = character:WaitForChild("Humanoid") :: Humanoid
+local root = character:WaitForChild("HumanoidRootPart") :: BasePart
+local camera = workspace.CurrentCamera
+
+local passed, failed = 0, 0
+
+local Harness = {}
+
+local function report(name: string, ok: boolean, detail: any?)
+	if ok then
+		passed += 1
+		print(`[TESTE] ok    {name}`)
+	else
+		failed += 1
+		warn(`[TESTE] FALHA {name}: {detail}`)
+	end
+end
+
+local function test(name: string, body: () -> ())
+	local ok, err = pcall(body)
+	report(name, ok, err)
+end
+
+local function waitUntil(condition: () -> boolean, timeout: number): boolean
+	local deadline = os.clock() + timeout
+	while not condition() do
+		if os.clock() > deadline then
+			return false
+		end
+		task.wait()
+	end
+	return true
+end
+
+local shownPrompt: ProximityPrompt? = nil
+ProximityPromptService.PromptShown:Connect(function(prompt)
+	shownPrompt = prompt
+end)
+ProximityPromptService.PromptHidden:Connect(function(prompt)
+	if shownPrompt == prompt then
+		shownPrompt = nil
+	end
+end)
+
+-- Procura um ponto livre, a pé no chão e com visão do alvo.
+local function findStandingSpot(target: Instance, anchor: BasePart): Vector3?
+	local params = RaycastParams.new()
+	params.FilterDescendantsInstances = { character, target }
+	local overlap = OverlapParams.new()
+	overlap.FilterDescendantsInstances = { character }
+	for _, distance in { 4, 3, 5 } do
+		for step = 0, 7 do
+			local angle = step * math.pi / 4
+			local offset = Vector3.new(math.cos(angle), 0, math.sin(angle)) * distance
+			local spot = Vector3.new(anchor.Position.X, 3.2, anchor.Position.Z) + offset
+			local isBlocked = false
+			for _, part in workspace:GetPartBoundsInBox(CFrame.new(spot), Vector3.new(2, 4.5, 2), overlap) do
+				if part.CanCollide then
+					isBlocked = true
+					break
+				end
+			end
+			local eye = spot + Vector3.new(0, 1.5, 0)
+			if not isBlocked and not workspace:Raycast(eye, anchor.Position - eye, params) then
+				return spot
+			end
+		end
+	end
+	return nil
+end
+
+-- Retorna o prompt do alvo, já visível para o jogador.
+local function approach(target: Instance): ProximityPrompt
+	local anchor = (target:FindFirstChild("PromptAnchor") or target) :: BasePart
+	local prompt = anchor:WaitForChild("InteractionPrompt", 5) :: ProximityPrompt
+	assert(prompt, "o servidor não criou o prompt")
+	local spot = findStandingSpot(target, anchor)
+	assert(spot, "nenhum ponto livre com visão do alvo")
+	local flat = Vector3.new(anchor.Position.X, spot.Y, anchor.Position.Z)
+	character:PivotTo(CFrame.lookAt(spot, flat))
+	local isShown = waitUntil(function()
+		camera.CFrame = CFrame.lookAt(camera.CFrame.Position, anchor.Position)
+		return shownPrompt == prompt
+	end, 3)
+	assert(isShown, `prompt não apareceu; visível: {shownPrompt and shownPrompt.ObjectText}`)
+	-- Sem esta espera o servidor ainda vê a posição antiga, e o acionamento se perde.
+	task.wait(1)
+	return prompt
+end
+
+local function trigger(prompt: ProximityPrompt)
+	prompt:InputHoldBegin()
+	task.wait()
+	prompt:InputHoldEnd()
+end
+
+Harness.player, Harness.playerGui = player, playerGui
+Harness.character, Harness.humanoid, Harness.root = character, humanoid, root
+Harness.camera = camera
+Harness.report, Harness.test, Harness.waitUntil = report, test, waitUntil
+Harness.approach, Harness.trigger = approach, trigger
+
+function Harness.hasText(gui: Instance, text: string): boolean
+	for _, descendant in gui:GetDescendants() do
+		if descendant:IsA("TextLabel") and descendant.Text == text then
+			return true
+		end
+	end
+	return false
+end
+
+function Harness.finish()
+	print(`[TESTE] fim: {passed} passaram, {failed} falharam`)
+end
+
+return Harness
