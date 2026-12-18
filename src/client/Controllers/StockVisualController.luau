@@ -1,0 +1,135 @@
+--!strict
+--[[
+	Mostra o estoque no mapa a partir dos atributos publicados pelo ProductService.
+
+	Cada prateleira recebe um número fixo de itens locais, e a proporção visível acompanha
+	Quantity / Capacity. Os itens só existem neste cliente: não replicam nem colidem.
+]]
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Products = require(ReplicatedStorage.Configs.Products)
+local Tags = require(ReplicatedStorage.Configs.Tags)
+local Format = require(ReplicatedStorage.Modules.Format)
+local Text = require(ReplicatedStorage.Modules.Text)
+local UI = script.Parent.Parent.UI
+local ItemFactory = require(UI.ItemFactory)
+local SurfaceText = require(UI.SurfaceText)
+
+local StockVisualController = {}
+
+local ITEM_GAP = 0.45
+local CRATE_LABEL_SIZE = 46
+local TAG_LABEL_SIZE = 30
+
+local itemFolder = Instance.new("Folder")
+local cleanups: { [Instance]: () -> () } = {}
+
+local function getParts(model: Instance, name: string): { BasePart }
+	local parts = {}
+	for _, child in model:GetChildren() do
+		if child.Name == name and child:IsA("BasePart") then
+			table.insert(parts, child)
+		end
+	end
+	return parts
+end
+
+-- Uma fileira de itens em cada tábua, ao longo do lado mais comprido dela.
+local function createShelfItems(shelf: Instance, product: Products.Product): { BasePart }
+	local items = {}
+	local pitch = product.Visual.Width + ITEM_GAP
+	for _, board in getParts(shelf, "Board") do
+		local alongX = board.Size.X > board.Size.Z
+		local length = if alongX then board.Size.X else board.Size.Z
+		local depth = if alongX then board.Size.Z else board.Size.X
+		local count = math.floor((length - ITEM_GAP) / pitch)
+		for index = 1, count do
+			local along = (index - (count + 1) / 2) * pitch
+			local item = ItemFactory.create(product, depth * 0.85)
+			local offset = if alongX then Vector3.new(along, 0, 0) else Vector3.new(0, 0, along)
+			local facing = if alongX then CFrame.identity else CFrame.Angles(0, math.pi / 2, 0)
+			ItemFactory.place(item, board.CFrame * CFrame.new(offset + Vector3.new(0, board.Size.Y / 2, 0)) * facing)
+			table.insert(items, item)
+		end
+	end
+	-- Ordem fixa e embaralhada: a prateleira vai ficando falhada, e não vazia por blocos.
+	Random.new(#items):Shuffle(items)
+	return items
+end
+
+local function bindShelf(shelf: Instance, product: Products.Product): () -> ()
+	for _, tag in getParts(shelf, "ProductTag") do
+		local label = SurfaceText.create(tag, Enum.NormalId.Front, TAG_LABEL_SIZE)
+		label.Text = Text.get("shelf.tag", { product = product.Name, price = Format.money(product.Price) })
+	end
+	local items = createShelfItems(shelf, product)
+	local function update()
+		local quantity = shelf:GetAttribute("Quantity") or 0
+		local capacity = shelf:GetAttribute("Capacity") or 1
+		local visible = math.ceil(#items * (quantity :: number) / (capacity :: number))
+		for index, item in items do
+			item.Parent = if index <= visible then itemFolder else nil
+		end
+	end
+	local connection = shelf:GetAttributeChangedSignal("Quantity"):Connect(update)
+	update()
+	return function()
+		connection:Disconnect()
+		for _, item in items do
+			item:Destroy()
+		end
+	end
+end
+
+local function bindCrate(crate: Instance, product: Products.Product): () -> ()
+	local boxes = getParts(crate, "Box")
+	table.sort(boxes, function(a: BasePart, b: BasePart)
+		return a.Position.Y < b.Position.Y
+	end)
+	local sign = crate:FindFirstChild("Sign") :: BasePart
+	local label = SurfaceText.create(sign, Enum.NormalId.Back, CRATE_LABEL_SIZE / 2)
+	local function update()
+		local quantity = (crate:GetAttribute("Quantity") or 0) :: number
+		local initial = (crate:GetAttribute("Initial") or 1) :: number
+		label.Text = Text.get("crate.tag", { product = product.Name, quantity = quantity })
+		local visible = math.ceil(#boxes * math.min(quantity / initial, 1))
+		for index, box in boxes do
+			box.LocalTransparencyModifier = if index <= visible then 0 else 1
+		end
+	end
+	local connection = crate:GetAttributeChangedSignal("Quantity"):Connect(update)
+	update()
+	return function()
+		connection:Disconnect()
+	end
+end
+
+local function observe(tag: string, bind: (Instance, Products.Product) -> () -> ())
+	local function onAdded(instance: Instance)
+		local product = Products[tostring(instance:GetAttribute("ProductId"))]
+		if product and not cleanups[instance] then
+			cleanups[instance] = bind(instance, product)
+		end
+	end
+	CollectionService:GetInstanceAddedSignal(tag):Connect(onAdded)
+	CollectionService:GetInstanceRemovedSignal(tag):Connect(function(instance)
+		local cleanup = cleanups[instance]
+		if cleanup then
+			cleanups[instance] = nil
+			cleanup()
+		end
+	end)
+	for _, instance in CollectionService:GetTagged(tag) do
+		onAdded(instance)
+	end
+end
+
+function StockVisualController.Start()
+	itemFolder.Name = "ShelfItems"
+	itemFolder.Parent = workspace
+	observe(Tags.ProductShelf, bindShelf)
+	observe(Tags.StockCrate, bindCrate)
+end
+
+return StockVisualController
