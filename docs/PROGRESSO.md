@@ -31,7 +31,7 @@
 ### Falta conferir à mão
 
 - [ ] Botão **Fechar** do documento com o mouse. A automação não consegue mover o mouse dentro do Play.
-- [ ] Olhar ao redor com o mouse, pelo mesmo motivo.
+- [ ] Olhar ao redor com o mouse. **Relatado em 18/12/2026: a câmera só gira pelas setas.** Um mapa vazio, sem código do projeto, teve o mesmo sintoma com mouse simulado (nenhum evento `MouseMovement`). Suspeita: acesso remoto (AnyDesk), ainda não confirmada. Falta testar com o mouse ligado ao PC.
 - [ ] Toque e controle (emulador de dispositivos do Studio).
 - [ ] Dois ou mais jogadores ao mesmo tempo. O teste completo de multiplayer é da Etapa 4.
 
