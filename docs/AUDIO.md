@@ -40,3 +40,8 @@ Nenhum arquivo foi baixado: o jogo usa o número de cada som. Os passos dos clie
 | PowerDown | 9117870876 | Power Down 5 (SFX) | ProSoundEffects |
 | PowerUp | 9119816522 | Synth Power Up Multi Tone Wind Ups Rise 3 (SFX) | ProSoundEffects |
 | Breaker | 9120104199 | Toggle Switch Metal Industrial Equipment 37 (SFX) | ProSoundEffects |
+| Honk | 9114402205 | Ferrari 308 Car Honking Dual Air Horns 2 (SFX) | ProSoundEffects |
+| PumpRun | 9114883275 | Iron Worker 2 (SFX) | ProSoundEffects |
+| Stinger | 9125736638 | Piano Trails String Impacts Trail Offs Sting (SFX) | ProSoundEffects |
+| Shriek | 9116876960 | Metal Squeals High End Squeals Movement 1 (SFX) | ProSoundEffects |
+| GlassTap | 9119919230 | Tap On Glass Window 10 (SFX) | ProSoundEffects |

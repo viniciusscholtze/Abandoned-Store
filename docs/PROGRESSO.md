@@ -6,7 +6,7 @@
 | 2. Simulador | Aprovada em 19/12/2026 |
 | 3. Economia e tarefas | Aprovada em 19/12/2026, com ajustes |
 | 4. Multiplayer | Aprovada em 19/12/2026 |
-| 5. Terror | Implementada e testada com 1 jogador; falta a conferência manual abaixo |
+| 5. Terror | Refeita em 19/12/2026 depois da primeira partida; aguarda nova conferência |
 | 6. Criaturas | Próxima |
 | 7 a 9 | Não iniciadas |
 
@@ -188,6 +188,8 @@ O teste com vários jogadores faz todos disputarem a mesma pilha, prateleira, su
 
 ## Etapa 5: Terror
 
+> Esta seção descreve a primeira versão. O mapa, o ritmo e a progressão dos sustos mudaram: veja a revisão no fim do documento.
+
 ### Pronto
 
 - **HorrorDirector:** tensão de 0 a 100 por noite, com 20 acontecimentos. Escolhe por noite, fase, tensão e intervalo, não repete o último e dá alívio depois dos fortes.
@@ -240,4 +242,55 @@ O teste com vários jogadores faz todos disputarem a mesma pilha, prateleira, su
 - **As criaturas são próprias**, montadas com peças. Os jogos de referência inspiraram situações, e não personagens.
 - **Câmeras de segurança e passagens secretas** (seção 9.2) ficaram para a Etapa 7, com investigação e desbloqueios. Por enquanto só os monitores sofrem interferência.
 - **Nada machuca o jogador ainda.** Perseguição, ataque e resgate são da Etapa 6.
+
+## Revisão depois da primeira partida (19/12/2026)
+
+O usuário jogou três noites e só viu um monstro, uma vez. O registro mostrou 52 acontecimentos, quase todos longe ou fora da vista. Também pediu loja menor, posto de gasolina, noites mais curtas e passos audíveis.
+
+### O que mudou
+
+- **Loja:** de 120 para 64 studs de largura, com 3 corredores e os 15 produtos divididos neles. O corredor do meio leva direto ao depósito. São 2 caixas, e não 3.
+- **Posto:** 3 bombas cobertas. Parte dos motoristas abastece sozinha; os outros buzinam e esperam um funcionário, que liga a bomba, fica por perto e recebe. Quem se afasta interrompe o abastecimento. Há tarefa individual e da equipe.
+- **Motivos para sair:** as bombas, a sujeira do pátio e o quadro de energia, que agora fica do lado de fora.
+- **Noites:** 7 minutos (1 + 4,5 + 1,5), e não 10,5.
+- **Passos dos clientes:** volume oito vezes maior e ritmo conforme a velocidade.
+- **Celular:** a lista de tarefas mostra só nome e progresso em telas de toque.
+
+### Sustos
+
+- **Reagem ao jogador:** alguém atrás da porta que ele abre, uma figura que se aproxima enquanto ele abastece, algo no caminhão quando o pedido chega.
+- **São montados em volta dele:** algo às costas até ele se virar, um rosto no vidro, luzes que se apagam na direção dele, o Rastejante no teto do corredor em que está.
+- **Têm impacto:** som, tranco na câmera, bordas escuras, e a criatura avança antes de sumir.
+- **Só conta o que alguém sentiu.** Depois de 28 s sem susto, só sustos são sorteados; depois de 50 s, vem um que funciona em qualquer lugar.
+
+### Testes
+
+| Teste | Resultado |
+|---|---|
+| Unidade / arquivo montado | 39 de 39 / 11 de 11 |
+| Etapas 1, 2 e 3 na loja nova | 27 de 27, 12 de 12 e 15 de 15 |
+| Etapa 5: cada susto, posto, carros, energia e passos | 21 de 21 |
+| Noite 1 inteira, jogador automático | 12 sustos, maior intervalo 67 s |
+| Noite 2 inteira, jogador automático | 10 sustos, maior intervalo 56 s |
+| Dois jogadores na loja nova | 11 de 11 |
+
+O número de sustos varia com o sorteio. Durante os ajustes, versões anteriores da noite 1 falharam duas vezes: 5 sustos na primeira, e um intervalo de 127 s depois. As correções são o susto garantido e a contagem só do que foi sentido.
+
+A versão final foi medida uma vez na noite 1 e na Etapa 5. Os outros testes são anteriores aos últimos ajustes: a noite 2, à contagem do que foi sentido; as Etapas 1 a 3 e os dois jogadores, também ao susto garantido. As Etapas 1 a 3 rodam sem terror e sem posto; o teste com dois jogadores, sem posto.
+
+### Progressão
+
+| Noite | O que pode acontecer |
+|---|---|
+| 1 | Todos os sustos e criaturas, com intervalos maiores |
+| 2 em diante | Mais o apagão; a tensão sobe e os intervalos diminuem até a noite 5 |
+
+### Falta conferir
+
+- [ ] Se os sustos assustam, e se não são demais.
+- [ ] Volume dos sons novos: buzina, passos, susto.
+- [ ] O ritmo do posto junto com o caixa, jogando sozinho.
+- [ ] Posto e sustos com dois ou mais jogadores.
+- [ ] Celular de verdade, inclusive a lista de tarefas compacta.
+- [ ] Noites 3 em diante.
 

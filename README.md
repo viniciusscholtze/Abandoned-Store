@@ -63,7 +63,7 @@ O código-fonte é a pasta `src`. **Alterações feitas nos scripts dentro do St
 - **Interações:** um objeto com a tag `Interactable` e o atributo `InteractionType` recebe um prompt do `InteractionService`, que valida vida, distância e frequência antes de chamar o serviço responsável.
 - **Só um RemoteEvent vai do cliente para o servidor:** `ShopRequest`, com o pedido ou a melhoria a comprar. O `ShopService` confere tipo, existência, distância, frequência e saldo. Os outros só descem.
 - **Linha de visão dos prompts:** é conferida no cliente pelo `PromptSightController`, porque a do Roblox também é bloqueada por pessoas.
-- **Terror:** o `HorrorDirector` calcula a tensão e sorteia um acontecimento; cada um é uma função nos módulos de `src/server/Horror`. Para criar outro, acrescente a função e a linha em `HorrorEvents`.
+- **Terror:** o `HorrorDirector` calcula a tensão e sorteia um acontecimento; cada um é uma função nos módulos de `src/server/Horror`. Os que têm `Trigger` respondem ao jogador (abrir porta, abastecer, receber pedido). Para criar outro, acrescente a função e a linha em `HorrorEvents`.
 - **Noite:** o `NightService` conduz as fases e avisa os outros serviços por `PhaseChanged`.
 - **Tarefas:** quem faz o trabalho acontecer (reposição, caixa, limpeza) chama `TaskService.Report`. O `RewardService` calcula e paga no fim da noite.
 - **Estoque:** só o `ProductService` mexe no `StockLedger`, que move unidades entre depósito, mão, prateleira, cliente e vendido. Só entra unidade por entrega e só sai por venda ou vencimento. Ele publica as quantidades em atributos, e cada cliente desenha os itens na própria máquina.
@@ -86,6 +86,7 @@ Preço, estoque, capacidade, aparência e cor da caixa ficam em `src/shared/Conf
 | Volume e alcance de cada som | `Sounds.luau` |
 | Forma de cada produto | `ProductShapes.luau` |
 | Chance de o cliente vir de carro | `CustomerConfig.luau` |
+| Posto: frequência, quem precisa de ajuda, tempo e valores | `FuelConfig.luau` |
 | Caixas carregadas por vez | `GameConfig.luau` (a posição de cada uma nas mãos está em `InventoryService`) |
 
 ### Criar um novo tipo de interação
@@ -96,7 +97,7 @@ Preço, estoque, capacidade, aparência e cor da caixa ficam em `src/shared/Conf
 
 ## Mapa
 
-`tools/map` gera `assets/maps/GreenMarket.rbxm` e os modelos de bagunças, criaturas e carros em `assets`:
+`tools/map` gera `assets/maps/GreenMarket.rbxm` e os modelos de bagunças, criaturas e carros em `assets`. A planta e as medidas da loja estão em `tools/map/GreenMarket.luau`:
 
 ```powershell
 .tools\lune\lune.exe run tools/build-map
@@ -130,6 +131,12 @@ Para testar dentro do jogo, rode depois um dos comandos abaixo. Ele abre o Studi
 
 ```powershell
 .\tools\studio-test.ps1 stage5 -TimeoutSeconds 900
+```
+
+Uma noite inteira, sem mudar nada no jogo, com um jogador automático trabalhando. Mostra quantos sustos ele sentiu e o maior intervalo entre eles; `-Players` é o número da noite:
+
+```powershell
+.\tools\studio-test.ps1 night -Players 1 -TimeoutSeconds 700
 ```
 
 Com vários jogadores de verdade, cada um em sua janela (3 já pesam em um PC com 8 GB de memória):
