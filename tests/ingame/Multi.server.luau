@@ -78,7 +78,7 @@ local function ask(players, name, getArgument, timeout)
 			end
 		end
 		return true
-	end, timeout or 20)
+	end, timeout or 90)
 	assert(isComplete, `{name}: alguém não respondeu`)
 	for player, answer in replies[id] do
 		assert(answer.Ok, `{player.Name} em {name}: {answer.Result}`)
@@ -96,7 +96,7 @@ local function triggerTogether(target)
 	ask(Players:GetPlayers(), "trigger", function()
 		return { Target = target, At = at }
 	end)
-	task.wait(0.6)
+	task.wait(2)
 end
 
 local function requestTogether(kind, id)
@@ -104,7 +104,7 @@ local function requestTogether(kind, id)
 	ask(Players:GetPlayers(), "request", function()
 		return { Kind = kind, Id = id, At = at }
 	end)
-	task.wait(0.6)
+	task.wait(2)
 end
 
 local function find(predicate)
@@ -187,7 +187,7 @@ local function checkSync()
 end
 
 -- Conta clientes que tentam andar e não saem do lugar.
-local stalls, stallSpots = 0, {}
+local stalls, movingSamples, stallSpots = 0, 0, {}
 local watched = {}
 local function watchCustomers()
 	local elapsed = 0
@@ -201,7 +201,11 @@ local function watchCustomers()
 			local humanoid, root = model:FindFirstChildOfClass("Humanoid"), model:FindFirstChild("HumanoidRootPart")
 			if humanoid and root then
 				local last = watched[model]
-				local isMoving = humanoid.MoveDirection.Magnitude > 0.1
+				-- MoveDirection fica zerado no servidor para quem anda por MoveTo.
+				local goal = humanoid.WalkToPoint
+				local toGoal = Vector2.new(goal.X - root.Position.X, goal.Z - root.Position.Z)
+				local isMoving = toGoal.Magnitude > 1.5
+				movingSamples += if isMoving then 1 else 0
 				if last and last.IsMoving and isMoving and (root.Position - last.Position).Magnitude < 0.3 then
 					stalls += 1
 					table.insert(stallSpots, `({math.round(root.Position.X)}, {math.round(root.Position.Z)})`)
@@ -234,6 +238,8 @@ local function run()
 		assert(goal == 30 + 20 * EXPECTED, `meta da equipe em {goal}`)
 	end)
 
+	-- O primeiro pedido espera também o cliente mais lento terminar de carregar.
+	ask(Players:GetPlayers(), "snapshot", nil, 120)
 	test("todos enxergam o mesmo que o servidor", checkSync)
 
 	test("todos pegam caixas da mesma pilha ao mesmo tempo", function()
@@ -250,8 +256,10 @@ local function run()
 		task.wait(0.5)
 		for player, seen in ask(Players:GetPlayers(), "snapshot") do
 			assert(seen.Piles == EXPECTED, `{player.Name} vê {seen.Piles} pilhas`)
-			assert(seen.Raised == EXPECTED - 1, `{player.Name} vê {seen.Raised} com braços erguidos`)
 			assert(seen.TeamVisible, `{player.Name} não vê a lista da equipe`)
+		end
+		for player, missing in ask(Players:GetPlayers(), "arms") do
+			assert(missing == "", `{player.Name} não vê os braços de {missing}`)
 		end
 	end)
 
@@ -323,7 +331,7 @@ local function run()
 		local done, missed = 0, 0
 		for _, result in ask(Players:GetPlayers(), "work", function()
 			return deadline
-		end, 110) do
+		end, 200) do
 			done += result.Done
 			missed += result.Missed
 		end
@@ -352,7 +360,7 @@ local function run()
 		end)
 		assert(waitUntil(function()
 			return leaver:GetAttribute("CarriedBoxes") ~= nil
-		end, 3), "não pegou a caixa")
+		end, 10), "não pegou a caixa")
 		local goal = session.TeamTasks.RestockTeam:GetAttribute("Goal")
 		leaver:Kick("fim do teste")
 		assert(waitUntil(function()
@@ -379,7 +387,7 @@ local function run()
 		end
 	end)
 
-	log(`clientes parados no caminho: {stalls} vezes {table.concat(stallSpots, " ")}`)
+	log(`clientes parados no caminho: {stalls} vezes em {movingSamples} amostras {table.concat(stallSpots, " ")}`)
 end
 
 local ok, err = pcall(run)

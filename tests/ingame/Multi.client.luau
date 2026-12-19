@@ -44,17 +44,12 @@ local actions = {}
 
 -- O que este cliente enxerga, para comparar com o servidor.
 function actions.snapshot()
-	local stock, tasks, raised = {}, {}, 0
+	local stock, tasks = {}, {}
 	for productId, shelf in byProduct(Tags.ProductShelf) do
 		stock[productId] = shelf:GetAttribute("Quantity")
 	end
 	for _, state in session.TeamTasks:GetChildren() do
 		tasks[state.Name] = `{state:GetAttribute("Progress")}/{state:GetAttribute("Goal")}`
-	end
-	for _, other in Players:GetPlayers() do
-		if other ~= player and other:GetAttribute("CarriedBoxes") and isArmRaised(other) then
-			raised += 1
-		end
 	end
 	local rows = 0
 	for _, other in Players:GetPlayers() do
@@ -71,9 +66,25 @@ function actions.snapshot()
 		Teammates = rows,
 		TeamVisible = playerGui.MainHUD.TeamHolder.Visible,
 		Piles = #workspace.CarriedBoxes:GetChildren(),
-		Raised = raised,
 		Results = playerGui.ResultsUI.Enabled,
 	}
+end
+
+-- Espera os colegas aparecerem com os braços erguidos e descreve quem não apareceu assim.
+function actions.arms()
+	local missing = ""
+	Harness.waitUntil(function()
+		missing = ""
+		for _, other in Players:GetPlayers() do
+			if other ~= player and not isArmRaised(other) then
+				local arm = other.Character and other.Character:FindFirstChild("RightUpperArm")
+				local joint = arm and arm:FindFirstChild("RightShoulder")
+				missing ..= `{other.Name}: {if joint then `{joint.ClassName} {(joint :: any).Transform}` else "sem ombro"}; `
+			end
+		end
+		return missing == ""
+	end, 8)
+	return missing
 end
 
 function actions.approach(target)
@@ -85,6 +96,11 @@ end
 function actions.trigger(argument)
 	local anchor = argument.Target:FindFirstChild("PromptAnchor") or argument.Target
 	waitForServerTime(argument.At)
+	-- Como uma pessoa: só aperta quando o aviso está na tela. Em um PC sobrecarregado ele some
+	-- por alguns quadros.
+	Harness.waitUntil(function()
+		return Harness.isShown(anchor.InteractionPrompt)
+	end, 5)
 	Harness.trigger(anchor.InteractionPrompt)
 	return true
 end

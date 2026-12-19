@@ -103,7 +103,7 @@ local VARIANTS = {
 			server:SetAttribute("TestPlayers", tonumber(process.args[2]) or 2)
 			configure(game, "NightConfig", {
 				['"Preparation", Seconds = 180'] = '"Preparation", Seconds = 200',
-				['"Shift", Seconds = 360'] = '"Shift", Seconds = 200',
+				['"Shift", Seconds = 360'] = '"Shift", Seconds = 260',
 				['"Closing", Seconds = 180'] = '"Closing", Seconds = 15',
 			})
 		end,

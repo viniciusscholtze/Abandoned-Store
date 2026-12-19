@@ -4,9 +4,10 @@
 |---|---|
 | 1. Fundação | Implementada e testada com 1 jogador; faltam as conferências manuais abaixo |
 | 2. Simulador | Aprovada em 19/12/2026 |
-| 3. Economia e tarefas | Implementada e testada com 1 jogador; falta a conferência manual abaixo |
-| 4. Multiplayer | Próxima |
-| 5 a 9 | Não iniciadas |
+| 3. Economia e tarefas | Aprovada em 19/12/2026, com ajustes |
+| 4. Multiplayer | Implementada e testada com 3 jogadores ao mesmo tempo |
+| 5. Terror | Próxima |
+| 6 a 9 | Não iniciadas |
 
 ## Pedidos para mais adiante
 
@@ -133,3 +134,53 @@
 - **O dinheiro e as melhorias pessoais valem durante a sessão.** O salvamento é da Etapa 7.
 - **Uniformes, cosméticos e expansão de áreas** não estão nesta etapa do roteiro e não foram feitos.
 - **A redução da iluminação no encerramento** é da Etapa 5, com o terror.
+
+## Etapa 4: Multiplayer
+
+### Ajustes pedidos depois da Etapa 3
+
+- **Velocidade:** andar passou de 10 para 15 studs por segundo, e correr, de 17 para 23.
+- **Clientes presos na placa "Aberto 24 horas":** a placa saiu do caminho e foi para a parede de fora, e o cliente não corta mais as quinas. Medido com a loja cheia: 162 lentidões antes, quase todas em volta da placa; 10 depois, nenhuma ali.
+- **Resultados:** 10 segundos na tela.
+- **Caixas com uma cor por produto**, igual na pilha, nas mãos, no painel e na etiqueta da prateleira.
+- **Toques rápidos no caixa** não são mais ignorados (o intervalo mínimo caiu de 0,2 para 0,1 s).
+
+### Pronto
+
+- Lista da equipe com o que cada um está fazendo, avisos de entrada e saída e de quem gastou o caixa da equipe.
+- Colegas aparecem com os braços erguidos quando carregam caixas.
+- A meta da equipe cresce com quem chega na preparação e diminui quando alguém sai.
+- Quem cai e volta ao mesmo servidor recupera dinheiro, melhorias e tarefas da noite.
+- Jogadores não se trancam em portas e corredores, e ninguém esconde a interação de ninguém.
+- O servidor confere por quanto tempo a tecla foi segurada.
+
+### Testes de 19/12/2026
+
+| Teste | Resultado |
+|---|---|
+| Unidade | 30 de 30 |
+| Arquivo montado | 10 de 10 |
+| Dentro do jogo, Etapas 1, 2 e 3 (regressão) | 27 de 27, 12 de 12 e 15 de 15 |
+| Dentro do jogo, com 2 e com 3 jogadores em clientes separados | 11 de 11 nos dois |
+| Desempenho com 1 jogador | 40 a 48 FPS |
+
+O teste com vários jogadores faz todos disputarem a mesma pilha, prateleira, sujeira, compra e caixa no mesmo instante, depois trabalharem livremente por 60 s, e confere estoque, dinheiro, tarefas e o que cada cliente enxerga.
+
+### Falta conferir
+
+- [ ] De 4 a 6 jogadores. O PC de desenvolvimento, com 8 GB de memória, não abre tantos clientes; precisa de amigos em um servidor publicado.
+- [ ] Atraso de internet real. Os testes rodam todos no mesmo PC.
+- [ ] Cair e voltar dentro do jogo. A regra foi testada só fora dele.
+- [ ] Toque e controle.
+
+### Problemas encontrados e resolvidos
+
+| Problema | Causa | Solução |
+|---|---|---|
+| O aviso de **E** sumia com um colega ou cliente por perto | A linha de visão do Roblox é bloqueada por pessoas | O `PromptSightController` confere a visão ignorando personagens |
+| Meta da equipe calculada para uma pessoa | A noite começa com o primeiro jogador, e os outros entram depois | As metas são recalculadas durante a preparação |
+
+### Decisões
+
+- **Cada servidor é uma loja**, sem lobby nem escolha de equipe, como pede a seção 3.2 para a primeira versão.
+- **Sem funções fixas:** qualquer um faz qualquer tarefa; a lista só mostra a atividade.

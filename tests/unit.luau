@@ -428,6 +428,45 @@ test("as cores das caixas são bem diferentes entre si", function()
 	end
 end)
 
+test("quem cai e volta recupera dinheiro e melhorias, e outra pessoa não", function()
+	local services = {
+		ReplicatedStorage = { Configs = { Upgrades = Upgrades }, Modules = { UpgradeRules = UpgradeRules } },
+	}
+	local memory = luau.load(fs.readFile("src/server/GameManager/SessionMemory.luau"), {
+		environment = {
+			game = {
+				GetService = function(_, name)
+					return services[name]
+				end,
+			},
+			require = function(module)
+				return module
+			end,
+		},
+		injectGlobals = true,
+	})()
+	local function fakePlayer(userId, attributes)
+		return {
+			UserId = userId,
+			Values = attributes,
+			GetAttribute = function(self, name)
+				return self.Values[name]
+			end,
+			SetAttribute = function(self, name, value)
+				self.Values[name] = value
+			end,
+		}
+	end
+	memory.remember(fakePlayer(7, { Money = 320, UpgradeSpeed = 2, Activity = "Clean" }))
+	local back, stranger = fakePlayer(7, { Money = 0 }), fakePlayer(8, { Money = 0 })
+	memory.restore(back)
+	memory.restore(stranger)
+	equal(back.Values.Money, 320)
+	equal(back.Values.UpgradeSpeed, 2)
+	equal(back.Values.Activity, nil)
+	equal(stranger.Values.Money, 0)
+end)
+
 test("todo texto pedido pelo código existe em Texts", function()
 	local Texts = load("Texts", "src/shared/Configs/")
 	local count = 0

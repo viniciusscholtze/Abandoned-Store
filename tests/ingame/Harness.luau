@@ -7,6 +7,7 @@
 ]]
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
+local RunService = game:GetService("RunService")
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
@@ -55,6 +56,18 @@ ProximityPromptService.PromptHidden:Connect(function(prompt)
 	end
 end)
 
+-- Mantém o olhar no alvo, como faria uma pessoa, até o personagem ir para outro lugar. Com
+-- várias janelas do jogo abertas, o mouse do PC gira a câmera de todas.
+local aim: BasePart? = nil
+RunService:BindToRenderStep("HarnessAim", Enum.RenderPriority.Camera.Value + 1, function()
+	if aim and (aim.Parent == nil or (aim.Position - root.Position).Magnitude > 12) then
+		aim = nil
+	end
+	if aim then
+		camera.CFrame = CFrame.lookAt(camera.CFrame.Position, aim.Position)
+	end
+end)
+
 -- Procura um ponto livre, a pé no chão e com visão do alvo.
 local function findStandingSpot(target: Instance, anchor: BasePart): Vector3?
 	local params = RaycastParams.new()
@@ -91,8 +104,8 @@ local function approach(target: Instance): ProximityPrompt
 	assert(spot, "nenhum ponto livre com visão do alvo")
 	local flat = Vector3.new(anchor.Position.X, spot.Y, anchor.Position.Z)
 	character:PivotTo(CFrame.lookAt(spot, flat))
+	aim = anchor
 	local isShown = waitUntil(function()
-		camera.CFrame = CFrame.lookAt(camera.CFrame.Position, anchor.Position)
 		return shownPrompt == prompt
 	end, 3)
 	assert(isShown, `prompt não apareceu; visível: {shownPrompt and shownPrompt.ObjectText}`)
@@ -112,6 +125,10 @@ Harness.character, Harness.humanoid, Harness.root = character, humanoid, root
 Harness.camera = camera
 Harness.report, Harness.test, Harness.waitUntil = report, test, waitUntil
 Harness.approach, Harness.trigger = approach, trigger
+
+function Harness.isShown(prompt: ProximityPrompt): boolean
+	return shownPrompt == prompt
+end
 
 -- Fecha uma tela sem usar o botão, que só responde a entrada real.
 function Harness.dismiss(screen: ScreenGui)

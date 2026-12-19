@@ -55,13 +55,14 @@ O código-fonte é a pasta `src`. **Alterações feitas nos scripts dentro do St
 - **Estado para o HUD:** o servidor escreve atributos em `ReplicatedStorage.SessionState` e no `Player`. Eles replicam sozinhos, inclusive para quem entra depois.
 - **Interações:** um objeto com a tag `Interactable` e o atributo `InteractionType` recebe um prompt do `InteractionService`, que valida vida, distância e frequência antes de chamar o serviço responsável.
 - **Só um RemoteEvent vai do cliente para o servidor:** `ShopRequest`, com o pedido ou a melhoria a comprar. O `ShopService` confere tipo, existência, distância, frequência e saldo. Os outros só descem.
+- **Linha de visão dos prompts:** é conferida no cliente pelo `PromptSightController`, porque a do Roblox também é bloqueada por pessoas.
 - **Noite:** o `NightService` conduz as fases e avisa os outros serviços por `PhaseChanged`.
 - **Tarefas:** quem faz o trabalho acontecer (reposição, caixa, limpeza) chama `TaskService.Report`. O `RewardService` calcula e paga no fim da noite.
 - **Estoque:** só o `ProductService` mexe no `StockLedger`, que move unidades entre depósito, mão, prateleira, cliente e vendido. Só entra unidade por entrega e só sai por venda ou vencimento. Ele publica as quantidades em atributos, e cada cliente desenha os itens na própria máquina.
 
 ### Adicionar ou mudar um produto
 
-Preço, estoque, capacidade e aparência ficam em `src/shared/Configs/Products.luau`. Um produto novo também precisa de uma prateleira e de uma pilha no mapa (`tools/map/GreenMarket.luau`); `tools/check.sh` acusa se faltar. O ritmo dos clientes fica em `CustomerConfig.luau`.
+Preço, estoque, capacidade, aparência e cor da caixa ficam em `src/shared/Configs/Products.luau`. Um produto novo também precisa de uma prateleira e de uma pilha no mapa (`tools/map/GreenMarket.luau`); `tools/check.sh` acusa se faltar. O ritmo dos clientes fica em `CustomerConfig.luau`.
 
 ### Ajustar o equilíbrio
 
@@ -100,19 +101,27 @@ bash tools/check.sh
 
 Monta o jogo, checa tipos e roda os testes de unidade e os do arquivo montado (contratos entre mapa e código e circulação a pé até cada sala).
 
-Para testar dentro do jogo, rode depois um dos comandos abaixo, abra o arquivo gerado em `build` e aperte F5. O relatório sai no Output com o prefixo `[TESTE]`.
+Para testar dentro do jogo, rode depois um dos comandos abaixo. Ele abre o Studio, joga sozinho, fecha e mostra o relatório. Não precisa de cliques, mas as janelas do Studio aparecem na tela.
 
 ```powershell
-.tools\lune\lune.exe run tools/build-variant stage1
+.\tools\studio-test.ps1 stage1
 ```
 
 ```powershell
-.tools\lune\lune.exe run tools/build-variant stage2
+.\tools\studio-test.ps1 stage2
 ```
 
 ```powershell
-.tools\lune\lune.exe run tools/build-variant stage3
+.\tools\studio-test.ps1 stage3
 ```
+
+Com vários jogadores de verdade, cada um em sua janela (3 já pesam em um PC com 8 GB de memória):
+
+```powershell
+.\tools\studio-test.ps1 multi -Players 2
+```
+
+Se o PowerShell recusar o script, rode-o com `powershell -ExecutionPolicy RemoteSigned -File` na frente. Para jogar você mesmo com mais de um personagem, use a aba **Teste** do Studio, opção de servidor e clientes.
 
 ## Ferramentas
 
