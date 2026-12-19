@@ -4,7 +4,7 @@
 
 	Work é o trabalho que faz a tarefa avançar; os serviços o informam ao TaskService:
 	  Restock (unidades), Serve (clientes), Clean (áreas), TidyBox (caixas vazias),
-	  CheckStock (conferências do estoque)
+	  CheckStock (conferências do estoque), Repair (energia religada)
 	Dois valores são calculados pelo próprio TaskService:
 	  Tidy (1 enquanto a loja está em ordem) e AllTeamTasks (outras tarefas da equipe prontas)
 

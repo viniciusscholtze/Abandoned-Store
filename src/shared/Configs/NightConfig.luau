@@ -3,7 +3,7 @@
 export type Phase = { Id: string, Seconds: number }
 
 local Phases: { Phase } = {
-	{ Id = "Preparation", Seconds = 180 },
+	{ Id = "Preparation", Seconds = 90 },
 	{ Id = "Shift", Seconds = 360 },
 	{ Id = "Closing", Seconds = 180 },
 }

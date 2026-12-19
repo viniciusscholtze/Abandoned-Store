@@ -12,6 +12,7 @@ local Tags = require(ReplicatedStorage.Configs.Tags)
 local CollisionGroups = require(script.Parent.Parent.GameManager.CollisionGroups)
 local DoorMotion = require(ReplicatedStorage.Modules.DoorMotion)
 local Text = require(ReplicatedStorage.Modules.Text)
+local AudioService = require(script.Parent.AudioService)
 local InteractionService = require(script.Parent.InteractionService)
 
 local DoorService = {}
@@ -50,6 +51,7 @@ function DoorService.SetOpen(door: Instance, isOpen: boolean): boolean
 	end
 	moving[door] = true
 	door:SetAttribute("Open", isOpen)
+	AudioService.Play("DoorOpen", (door:FindFirstChild("PromptAnchor") :: BasePart).Position)
 	InteractionService.Refresh(door)
 
 	task.delay(InteractionConfig.DoorSwingDuration, function()

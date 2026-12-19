@@ -12,6 +12,11 @@ end
 
 local CheckoutOrder = load("CheckoutOrder", "src/server/Data/")
 local CarriedBoxes = load("CarriedBoxes")
+local HorrorModel = load("HorrorModel", "src/server/Data/")
+local CarPath = load("CarPath")
+local HorrorConfig = load("HorrorConfig", "src/shared/Configs/")
+local HorrorEvents = load("HorrorEvents", "src/shared/Configs/")
+local Sounds = load("Sounds", "src/shared/Configs/")
 local NightClock = load("NightClock", "src/server/Data/")
 local RewardCalculator = load("RewardCalculator", "src/server/Data/")
 local TaskBoard = load("TaskBoard", "src/server/Data/")
@@ -286,19 +291,19 @@ test("o catálogo tem de 10 a 15 produtos coerentes", function()
 end)
 
 test("NightClock divide a noite em fases e leva o relógio de 22:00 a 06:00", function()
-	equal(NightClock.getDuration(NightConfig), 12 * 60)
+	equal(NightClock.getDuration(NightConfig), 630)
 	local function at(elapsed, phase, remaining)
 		local id, left = NightClock.getPhase(NightConfig, elapsed)
 		equal(id, phase)
 		equal(left, remaining)
 	end
-	at(0, "Preparation", 180)
-	at(179, "Preparation", 1)
-	at(180, "Shift", 360)
-	at(540, "Closing", 180)
-	at(720, nil, 0)
+	at(0, "Preparation", 90)
+	at(89, "Preparation", 1)
+	at(90, "Shift", 360)
+	at(450, "Closing", 180)
+	at(630, nil, 0)
 	equal(Format.clock(NightClock.getClockMinutes(NightConfig, 0)), "22:00")
-	equal(Format.clock(NightClock.getClockMinutes(NightConfig, 360)), "02:00")
+	equal(Format.clock(NightClock.getClockMinutes(NightConfig, 315)), "02:00")
 	equal(Format.clock(NightClock.getClockMinutes(NightConfig, 9999)), "06:00")
 end)
 
@@ -465,6 +470,140 @@ test("quem cai e volta recupera dinheiro e melhorias, e outra pessoa não", func
 	equal(back.Values.UpgradeSpeed, 2)
 	equal(back.Values.Activity, nil)
 	equal(stranger.Values.Money, 0)
+end)
+
+test("a tensão sobe na noite e de uma noite para a outra, e o alívio a derruba", function()
+	local function tension(night, progress, players, relief)
+		return HorrorModel.getTension(HorrorConfig, night, progress, players or 1, relief or 0)
+	end
+	equal(tension(1, 0), 0)
+	equal(tension(1, 1), 35)
+	for night = 2, 6 do
+		assert(tension(night, 0.5) >= tension(night - 1, 0.5), `noite {night} mais calma que a anterior`)
+		assert(tension(night, 1) > tension(night, 0), `noite {night} não cresce`)
+	end
+	equal(tension(9, 1), 100)
+	assert(tension(2, 0.5, 6) > tension(2, 0.5, 1), "equipe maior deveria ter mais tensão")
+	equal(tension(2, 0.5, 1, 1000), 0)
+	assert(HorrorModel.getInterval(HorrorConfig, 100) < HorrorModel.getInterval(HorrorConfig, 0), "intervalo")
+end)
+
+local function horrorState(overrides)
+	local state = {
+		Tension = 50, Night = 2, Phase = "Shift", StoreId = "GreenMarket", Now = 1000,
+		LastId = nil, LastAt = {}, Counts = {},
+	}
+	for key, value in overrides do
+		state[key] = value
+	end
+	return state
+end
+
+test("acontecimentos respeitam tensão, noite, fase, intervalo e limite por noite", function()
+	local function can(id, overrides)
+		for _, event in HorrorEvents do
+			if event.Id == id then
+				return HorrorModel.canHappen(event, horrorState(overrides))
+			end
+		end
+		error(id)
+	end
+	equal(can("Watcher", {}), true)
+	equal(can("Watcher", { Tension = 10 }), false)
+	equal(can("Watcher", { Night = 1 }), false)
+	equal(can("Watcher", { Phase = "Preparation" }), false)
+	equal(can("Watcher", { LastAt = { Watcher = 990 } }), false)
+	equal(can("Blackout", { Night = 4, Tension = 80 }), true)
+	equal(can("Blackout", { Night = 4, Tension = 80, Counts = { Blackout = 1 } }), false)
+	equal(HorrorModel.canHappen(
+		{ Id = "X", Min = 0, MinNight = 1, Cooldown = 0, Weight = 1, Stores = { "SuperCenter" } },
+		horrorState({})
+	), false)
+end)
+
+test("a escolha varia, não repete o último e nunca sai do permitido em 3000 sorteios", function()
+	local state, seen = horrorState({ Night = 5, Tension = 90 }), {}
+	for step = 1, 3000 do
+		state.Now += 30
+		local event = HorrorModel.pick(HorrorEvents, state, math.random())
+		if event then
+			assert(event.Id ~= state.LastId, `{event.Id} repetido`)
+			assert(HorrorModel.canHappen(event, state), `{event.Id} fora das regras`)
+			seen[event.Id] = true
+			state.LastId, state.LastAt[event.Id] = event.Id, state.Now
+			state.Counts[event.Id] = (state.Counts[event.Id] or 0) + 1
+		end
+		if step % 20 == 0 then
+			-- Noite seguinte; as fases se alternam dentro dela.
+			state.Counts = {}
+			state.Night = step // 20 % 5 + 1
+			state.Tension = if state.Night == 1 then 33 else 90
+		end
+		state.Phase = if step % 20 < 12 then "Shift" else "Closing"
+	end
+	for _, event in HorrorEvents do
+		assert(seen[event.Id], `{event.Id} nunca aconteceu`)
+	end
+	equal(HorrorModel.pick(HorrorEvents, horrorState({ Tension = -1 }), 0.5), nil)
+end)
+
+test("a noite 1 só tem ruídos e pequenas anomalias", function()
+	for _, event in HorrorEvents do
+		if event.MinNight == 1 then
+			assert(event.Min < 35, `{event.Id} nunca aconteceria na noite 1`)
+		end
+	end
+	for _, id in { "Watcher", "FacelessCustomer", "Blackout", "ForbiddenVisitor" } do
+		for _, event in HorrorEvents do
+			assert(event.Id ~= id or event.MinNight > 1, `{id} na noite 1`)
+		end
+	end
+end)
+
+test("o carro anda sem saltos, para na vaga e vai embora", function()
+	for _, stallX in { -45, -5 } do
+		for route, duration in CarPath.Duration do
+			local last = CarPath.getPose(route, stallX, 0)
+			for step = 1, duration * 60 do
+				local pose = CarPath.getPose(route, stallX, step / 60)
+				local moved = math.sqrt((pose.X - last.X) ^ 2 + (pose.Z - last.Z) ^ 2)
+				assert(moved < 1.2, `{route}: salto de {moved} studs`)
+				assert(math.abs(pose.Heading - last.Heading) < 0.1, `{route}: virada brusca`)
+				last = pose
+			end
+		end
+		local parked = CarPath.getPose("Arrive", stallX, 99)
+		equal(parked.X, stallX)
+		assert(math.abs(parked.Z - CarPath.STALL_Z) < 1e-6 and parked.Heading == 0, "não parou na vaga")
+		local leaving = CarPath.getPose("Leave", stallX, 0)
+		assert(math.abs(leaving.Z - parked.Z) < 1e-6 and leaving.X == stallX, "a saída não começa na vaga")
+		equal(CarPath.getPose("Leave", stallX, 99).X, CarPath.EDGE_X)
+	end
+end)
+
+test("todo som pedido pelo código existe em Sounds", function()
+	local used = 0
+	local function scan(folder)
+		for _, name in fs.readDir(folder) do
+			local path = `{folder}/{name}`
+			if fs.isDir(path) then
+				scan(path)
+			else
+				local source = fs.readFile(path)
+				for _, pattern in { 'Audio%w*%.%w+%("(%w+)"', 'Audio%w*%.PlayTo%(%w+, "(%w+)"' } do
+					for sound in string.gmatch(source, pattern) do
+						assert(Sounds[sound], `{path}: som inexistente "{sound}"`)
+						used += 1
+					end
+				end
+			end
+		end
+	end
+	scan("src")
+	assert(used > 10, `só {used} usos encontrados`)
+	for name, sound in Sounds do
+		assert(sound.Id > 0 and sound.Volume > 0 and sound.Volume <= 0.7, `{name}: alto demais ou inválido`)
+	end
 end)
 
 test("todo texto pedido pelo código existe em Texts", function()

@@ -166,6 +166,22 @@ function Props.terminal(parent, x, zWall)
 	return model
 end
 
+-- Quadro de energia em uma parede paralela a X, voltado para -Z.
+function Props.breaker(parent, x, zWall)
+	local model = Kit.model(parent, "Breaker")
+	Kit.markInteractable(model, "Breaker", {})
+	Kit.box(model, "Cabinet", x - 1.2, x + 1.2, 3.2, 6.6, zWall - 0.5, zWall, Styles.DarkMetal)
+	Kit.box(model, "Door", x - 1.1, x + 1.1, 3.3, 6.5, zWall - 0.56, zWall - 0.5, Styles.Steel)
+	for index = 0, 3 do
+		local y = 4 + index * 0.6
+		Kit.box(model, "Lever", x - 0.5, x + 0.5, y, y + 0.3, zWall - 0.72, zWall - 0.56, Styles.Black)
+	end
+	local sign = Kit.box(model, "Sign", x - 1.2, x + 1.2, 6.8, 7.6, zWall - 0.1, zWall, Styles.PriceStrip)
+	Kit.label(sign, { Enum.NormalId.Front }, "ENERGIA", { TextSize = 22, Color = Styles.Black.Color })
+	Kit.promptAnchor(model, Vector3.new(x, 4.6, zWall - 1), Vector3.new(0, 0, -1))
+	return model
+end
+
 --[[
 	Caixa registradora ao longo de Z. O operador fica do lado +X; os clientes fazem fila do
 	lado -X, nos pontos Queue_1 (sendo atendido) em diante.
@@ -200,6 +216,7 @@ end
 -- Carrinho simplificado; cframe no chão, cabo em +Z.
 function Props.cart(parent, cframe)
 	local model = Kit.model(parent, "Cart")
+	model.WorldPivot = cframe
 	local function add(name, size, x, y, z, style)
 		Kit.part(model, name, size, cframe * CFrame.new(x, y, z), style)
 	end

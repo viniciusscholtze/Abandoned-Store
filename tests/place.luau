@@ -64,6 +64,10 @@ test("a estrutura de pastas do projeto existe", function()
 			"StarterGui/InvestigationUI",
 			"StarterGui/ShopUI",
 			"StarterGui/ResultsUI",
+			"StarterGui/MenuUI",
+			"ReplicatedStorage/Remotes/PlaySound",
+			"ReplicatedStorage/Remotes/HorrorCue",
+			"ServerScriptService/Horror/HorrorDirector",
 		}
 	do
 		local current = game
@@ -98,7 +102,7 @@ test("cada interativo tem tipo, âncora, rótulo e dados válidos", function()
 		local kind = target:GetAttribute("InteractionType")
 		byType[kind] = (byType[kind] or 0) + 1
 	end
-	for kind, expected in { Door = 10, LightSwitch = 9, Document = 3, Shelf = 15, StockCrate = 15, Checkout = 3, ReturnPoint = 1, Terminal = 1 } do
+	for kind, expected in { Door = 10, LightSwitch = 9, Document = 3, Shelf = 15, StockCrate = 15, Checkout = 3, ReturnPoint = 1, Terminal = 1, Breaker = 1 } do
 		assert(byType[kind] == expected, `{kind}: esperados {expected}, há {byType[kind]}`)
 	end
 	for _, target in interactables do
@@ -175,6 +179,36 @@ test("cada tipo de bagunça tem modelo interativo e pontos suficientes no mapa",
 	end
 	local most = Messes.MaxBase + Messes.MaxPerPlayer * GameConfig.MaxPlayers
 	assert(total >= most, `{total} pontos para até {most} bagunças`)
+end)
+
+test("criaturas, carros e lugares do terror estão completos", function()
+	local storage = game:GetService("ServerStorage")
+	local spots = {}
+	for _, spot in tagged(Tags.HorrorSpot) do
+		local kind = spot:GetAttribute("Kind")
+		spots[kind] = (spots[kind] or 0) + 1
+	end
+	for _, kind in { "Noise", "Watcher", "Stocker", "Manager", "Cargo", "CrawlStart", "CrawlEnd", "Forbidden" } do
+		assert(spots[kind], `{kind}: sem lugar no mapa`)
+	end
+	for _, name in { "Manager", "Cargo", "Stocker", "Crawler", "Watcher" } do
+		local creature = storage.Creatures:FindFirstChild(name)
+		assert(creature and creature:HasTag(Tags.Creature), `{name}: sem modelo`)
+		assert(creature.PrimaryPart.CFrame.Position.Magnitude == 0, `{name}: raiz fora da origem`)
+		local limbs = 0
+		for _, child in creature:GetChildren() do
+			if child:IsA("Model") then
+				assert(child.PrimaryPart, `{name}: {child.Name} sem articulação`)
+				limbs += 1
+			end
+		end
+		assert(limbs >= 3, `{name}: {limbs} membros`)
+	end
+	for _, car in storage.Vehicles:GetChildren() do
+		assert(car:HasTag(Tags.Car) and car.PrimaryPart.Name == "Root", `{car.Name}: raiz`)
+	end
+	assert(#tagged(Tags.ParkingStall) >= 3 and #tagged(Tags.Cart) == 5 and #tagged(Tags.AisleSign) == 6, "vagas, carrinhos ou placas")
+	assert(#tagged(Tags.SecurityScreen) == 6 and #tagged(Tags.DockDoor) == 1, "monitores ou doca")
 end)
 
 test("há um ponto de entrada por jogador", function()

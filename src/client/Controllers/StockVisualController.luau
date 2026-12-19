@@ -21,6 +21,7 @@ local StockVisualController = {}
 local ITEM_GAP = 0.45
 local CRATE_LABEL_SIZE = 46
 local TAG_LABEL_SIZE = 30
+local CORRUPTED_COLOR = Color3.fromRGB(14, 12, 12)
 
 local itemFolder = Instance.new("Folder")
 local cleanups: { [Instance]: () -> () } = {}
@@ -59,9 +60,12 @@ local function createShelfItems(shelf: Instance, product: Products.Product): { B
 end
 
 local function bindShelf(shelf: Instance, product: Products.Product): () -> ()
+	local tagText = Text.get("shelf.tag", { product = product.Name, price = Format.money(product.Price) })
+	local labels: { TextLabel } = {}
 	for _, tag in getParts(shelf, "ProductTag") do
 		local label = SurfaceText.create(tag, Enum.NormalId.Front, TAG_LABEL_SIZE)
-		label.Text = Text.get("shelf.tag", { product = product.Name, price = Format.money(product.Price) })
+		label.Text = tagText
+		table.insert(labels, label)
 		-- A mesma cor da caixa, para achar a prateleira sem ler.
 		local swatch = Instance.new("Frame")
 		swatch.Size = UDim2.fromScale(0.1, 1)
@@ -78,9 +82,21 @@ local function bindShelf(shelf: Instance, product: Products.Product): () -> ()
 			item.Parent = if index <= visible then itemFolder else nil
 		end
 	end
+	-- Anomalia: enquanto dura, os produtos ficam pretos e a etiqueta perde o nome.
+	local function updateLook()
+		local isCorrupted = shelf:GetAttribute("Corrupted") == true
+		for _, item in items do
+			item.Color = if isCorrupted then CORRUPTED_COLOR else Color3.fromHex(product.Visual.Color)
+			item.Material = if isCorrupted then Enum.Material.Slate else Enum.Material.SmoothPlastic
+		end
+		for _, label in labels do
+			label.Text = if isCorrupted then Text.get("shelf.corrupted") else tagText
+		end
+	end
 	local connections = {
 		shelf:GetAttributeChangedSignal("Quantity"):Connect(update),
 		shelf:GetAttributeChangedSignal("Capacity"):Connect(update),
+		shelf:GetAttributeChangedSignal("Corrupted"):Connect(updateLook),
 	}
 	update()
 	return function()

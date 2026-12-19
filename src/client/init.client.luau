@@ -22,6 +22,8 @@ local Lifecycle = require(ReplicatedStorage.Modules.Lifecycle)
 local Controllers = script.Controllers
 
 Lifecycle.run({
+	{ Name = "SettingsController", Module = require(Controllers.SettingsController) },
+	{ Name = "AudioController", Module = require(Controllers.AudioController) },
 	{ Name = "CoreGuiController", Module = require(Controllers.CoreGuiController) },
 	{ Name = "MovementController", Module = require(Controllers.MovementController) },
 	{ Name = "CameraController", Module = require(Controllers.CameraController) },
@@ -33,6 +35,11 @@ Lifecycle.run({
 	{ Name = "CarryController", Module = require(Controllers.CarryController) },
 	{ Name = "StockVisualController", Module = require(Controllers.StockVisualController) },
 	{ Name = "CheckoutVisualController", Module = require(Controllers.CheckoutVisualController) },
+	{ Name = "AmbienceController", Module = require(Controllers.AmbienceController) },
+	{ Name = "HorrorEffectsController", Module = require(Controllers.HorrorEffectsController) },
+	{ Name = "CreatureController", Module = require(Controllers.CreatureController) },
+	{ Name = "CarController", Module = require(Controllers.CarController) },
+	{ Name = "CustomerPresenceController", Module = require(Controllers.CustomerPresenceController) },
 	{ Name = "PromptSightController", Module = require(Controllers.PromptSightController) },
 	{ Name = "InteractionController", Module = require(Controllers.InteractionController) },
 	{ Name = "NotificationController", Module = require(Controllers.NotificationController) },

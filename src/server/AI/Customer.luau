@@ -9,9 +9,11 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
+local CustomerLines = require(ReplicatedStorage.Configs.CustomerLines)
 local CustomerConfig = require(ReplicatedStorage.Configs.CustomerConfig)
 local Products = require(ReplicatedStorage.Configs.Products)
 local Tags = require(ReplicatedStorage.Configs.Tags)
+local AudioService = require(ServerScriptService.Services.AudioService)
 local CheckoutService = require(ServerScriptService.Services.CheckoutService)
 local DoorService = require(ServerScriptService.Services.DoorService)
 local ProductService = require(ServerScriptService.Services.ProductService)
@@ -21,6 +23,7 @@ export type Visit = {
 	Model: Model,
 	Basket: { [string]: number }, -- produtos reservados e ainda não vendidos nem devolvidos
 	Ticket: CheckoutService.Ticket?,
+	Lines: string?, -- lista de CustomerLines; nil para um cliente comum
 }
 
 local Customer = {}
@@ -28,6 +31,7 @@ local Customer = {}
 local OUTSIDE_DISTANCE = 5
 local INSIDE_DISTANCE = 9 -- além do giro das folhas
 local SHELF_DISTANCE = 2
+local LINE_SECONDS = 6
 
 local random = Random.new()
 
@@ -97,6 +101,18 @@ local function joinQueue(): CheckoutService.Ticket?
 	return nil
 end
 
+-- O SpeechController de cada cliente mostra o atributo Line sobre a cabeça.
+local function speak(visit: Visit)
+	if not visit.Lines and random:NextNumber() > CustomerLines.NormalChance then
+		return
+	end
+	local lines = (CustomerLines :: any)[visit.Lines or "Normal"] :: { string }
+	visit.Model:SetAttribute("Line", lines[random:NextInteger(1, #lines)])
+	task.delay(LINE_SECONDS, function()
+		visit.Model:SetAttribute("Line", nil)
+	end)
+end
+
 -- Fica na fila até pagar ou perder a paciência.
 local function checkout(visit: Visit)
 	setState(visit, "Queueing")
@@ -118,6 +134,7 @@ local function checkout(visit: Visit)
 			hasOrdered = true
 			setState(visit, "Paying")
 			CheckoutService.PlaceOrder(ticket, visit.Basket)
+			speak(visit)
 			deadline = os.clock() + CustomerConfig.Patience
 		else
 			task.wait(0.2)
@@ -144,6 +161,7 @@ end
 function Customer.run(visit: Visit, exitPosition: Vector3)
 	setState(visit, "Entering")
 	passEntrance(visit, true)
+	AudioService.Play("EntryBell", (visit.Model.PrimaryPart :: BasePart).Position)
 	setState(visit, "Browsing")
 	browse(visit)
 	if next(visit.Basket) then

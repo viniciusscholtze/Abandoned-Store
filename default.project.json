@@ -12,7 +12,9 @@
         "ShowDocument": { "$className": "RemoteEvent" },
         "NightResults": { "$className": "RemoteEvent" },
         "OpenShop": { "$className": "RemoteEvent" },
-        "ShopRequest": { "$className": "RemoteEvent" }
+        "ShopRequest": { "$className": "RemoteEvent" },
+        "PlaySound": { "$className": "RemoteEvent" },
+        "HorrorCue": { "$className": "RemoteEvent" }
       },
       "SessionState": { "$className": "Configuration" }
     },
@@ -21,11 +23,13 @@
       "Services": { "$path": "src/server/Services" },
       "GameManager": { "$path": "src/server/GameManager" },
       "Data": { "$path": "src/server/Data" },
-      "AI": { "$path": "src/server/AI" }
+      "AI": { "$path": "src/server/AI" },
+      "Horror": { "$path": "src/server/Horror" }
     },
     "ServerStorage": {
       "NPCs": { "$className": "Folder" },
-      "Creatures": { "$className": "Folder" },
+      "Creatures": { "$path": "assets/Creatures.rbxm" },
+      "Vehicles": { "$path": "assets/Vehicles.rbxm" },
       "Maps": { "$className": "Folder" },
       "Messes": { "$path": "assets/Messes.rbxm" },
       "ProductModels": { "$className": "Folder" }
@@ -56,6 +60,10 @@
       "ShopUI": {
         "$className": "ScreenGui",
         "$properties": { "ResetOnSpawn": false, "DisplayOrder": 10, "IgnoreGuiInset": true, "ZIndexBehavior": "Sibling", "Enabled": false }
+      },
+      "MenuUI": {
+        "$className": "ScreenGui",
+        "$properties": { "ResetOnSpawn": false, "DisplayOrder": 12, "IgnoreGuiInset": true, "ZIndexBehavior": "Sibling", "Enabled": false }
       },
       "ResultsUI": {
         "$className": "ScreenGui",

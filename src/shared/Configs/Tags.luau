@@ -9,6 +9,15 @@ local Tags = {
 	Checkout = "Checkout",
 	-- Posta pelo InteractionService nos prompts que exigem linha de visão.
 	SightPrompt = "SightPrompt",
+	ParkingStall = "ParkingStall",
+	Car = "Car",
+	Cart = "Cart",
+	AisleSign = "AisleSign",
+	SecurityScreen = "SecurityScreen",
+	DockDoor = "DockDoor",
+	Creature = "Creature",
+	-- Lugares de ruídos e aparições, pelo atributo Kind.
+	HorrorSpot = "HorrorSpot",
 	MessSpot = "MessSpot",
 	CustomerSpawn = "CustomerSpawn",
 	CustomerEntrance = "CustomerEntrance",

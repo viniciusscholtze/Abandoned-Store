@@ -115,9 +115,29 @@ local function approach(target: Instance): ProximityPrompt
 end
 
 local function trigger(prompt: ProximityPrompt)
-	prompt:InputHoldBegin()
-	task.wait(if prompt.HoldDuration > 0 then prompt.HoldDuration + 0.3 else 0)
-	prompt:InputHoldEnd()
+	if prompt.HoldDuration == 0 then
+		prompt:InputHoldBegin()
+		task.wait()
+		prompt:InputHoldEnd()
+		return
+	end
+	-- O Roblox solta a tecla se a janela perder o foco, então quem usa o PC pode interromper.
+	local hasTriggered = false
+	local connection = prompt.Triggered:Connect(function()
+		hasTriggered = true
+	end)
+	for _ = 1, 3 do
+		prompt:InputHoldBegin()
+		waitUntil(function()
+			return hasTriggered
+		end, prompt.HoldDuration + 0.5)
+		prompt:InputHoldEnd()
+		if hasTriggered then
+			break
+		end
+		task.wait(0.3)
+	end
+	connection:Disconnect()
 end
 
 Harness.player, Harness.playerGui = player, playerGui

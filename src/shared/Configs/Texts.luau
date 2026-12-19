@@ -25,6 +25,7 @@ local Texts: { [string]: string } = {
 	["action.takeBox"] = "Pegar caixa",
 	["action.restock"] = "Repor",
 	["action.returnBoxes"] = "Devolver caixas",
+	["action.restorePower"] = "Religar a energia",
 	["action.useTerminal"] = "Usar",
 	["action.clean"] = "Limpar",
 	["action.collect"] = "Recolher",
@@ -49,6 +50,7 @@ local Texts: { [string]: string } = {
 	["object.crate"] = "{product}: {quantity} no estoque",
 	["object.returnPoint"] = "Devolução",
 	["object.shelf"] = "{product}: {quantity} de {capacity}",
+	["object.breaker"] = "Quadro de energia",
 	["object.terminal"] = "Computador de pedidos",
 	["object.stain"] = "Mancha",
 	["object.trash"] = "Lixo",
@@ -90,6 +92,9 @@ local Texts: { [string]: string } = {
 	["notify.shop.MaxLevel"] = "{name} já está no nível máximo.",
 	["notify.shop.TooFar"] = "Chegue mais perto do computador.",
 
+	["notify.noPower"] = "Nada acontece. Está sem energia.",
+	["notify.powerOut"] = "A energia caiu. O quadro fica no corredor dos funcionários.",
+	["notify.powerBack"] = "A energia voltou.",
 	["notify.playerJoined"] = "{name} entrou na equipe.",
 	["notify.playerLeft"] = "{name} saiu da equipe.",
 	["notify.team.purchase"] = "{player} comprou com o caixa da equipe: {name}.",
@@ -101,19 +106,34 @@ local Texts: { [string]: string } = {
 	["team.activity.Serve"] = "No caixa",
 	["team.activity.Clean"] = "Limpando",
 	["team.activity.TidyBox"] = "Limpando",
+	["team.activity.Repair"] = "Na energia",
 	["team.activity.CheckStock"] = "No computador",
 
 	["carry.title"] = "CAIXAS {count}/{max}",
 	["carry.label"] = "{product} × {quantity}",
 
 	["shelf.tag"] = "{product}   {price}",
+	["shelf.corrupted"] = "corredor 7",
 	["crate.tag"] = "{product}\n{quantity}",
+
+	["monitor.lost"] = "CORREDOR 7\nSEM SINAL",
 
 	["checkout.closed"] = "FECHADO",
 	["checkout.idle"] = "LIVRE",
 	["checkout.progress"] = "{scanned} de {total} itens",
 
 	["screen.close"] = "Fechar",
+
+	["menu.title"] = "Opções",
+	["menu.hint"] = "Opções  [M]",
+	["menu.Master"] = "Volume geral",
+	["menu.Ambience"] = "Ambiente",
+	["menu.Effects"] = "Efeitos",
+	["menu.Horror"] = "Terror",
+	["menu.Music"] = "Música",
+	["menu.ReduceFlashes"] = "Reduzir luzes piscando",
+	["menu.on"] = "Ligado",
+	["menu.off"] = "Desligado",
 
 	["shop.title"] = "Computador do depósito",
 	["shop.tab.Order"] = "Pedidos",

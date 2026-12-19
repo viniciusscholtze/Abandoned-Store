@@ -10,11 +10,15 @@ local Tags = require(ReplicatedStorage.Configs.Tags)
 local Customer = require(ServerScriptService.AI.Customer)
 local CustomerRigs = require(ServerScriptService.AI.CustomerRigs)
 local NightService = require(ServerScriptService.GameManager.NightService)
+local CarService = require(script.Parent.CarService)
 local UpgradeService = require(script.Parent.UpgradeService)
 
 local CustomerService = {}
 
+export type Traits = { IsFaceless: boolean, Lines: string }
+
 local random = Random.new()
+local nextTraits: { Traits } = {}
 local activeCount = 0
 local folder: Folder
 
@@ -29,18 +33,39 @@ local function getLimit(): number
 end
 
 local function runVisit()
-	local ok, rig = pcall(CustomerRigs.acquire, folder, getSpawnPosition())
+	local car = if random:NextNumber() < CustomerConfig.CarChance then CarService.Arrive() else nil
+	local home = if car then CarService.GetDoor(car) else getSpawnPosition()
+	if car then
+		CarService.Slam(car)
+		CarService.TurnOff(car)
+	end
+	local ok, rig = pcall(CustomerRigs.acquire, folder, home)
 	if not ok then
+		if car then
+			task.spawn(CarService.Depart, car)
+		end
 		warn(`[CustomerService] Não foi possível criar um cliente: {rig}`)
 		return
 	end
-	local visit: Customer.Visit = { Model = rig, Basket = {}, Ticket = nil }
-	local finished, err = pcall(Customer.run, visit, getSpawnPosition())
+	local traits = table.remove(nextTraits, 1)
+	CustomerRigs.setFaceless(rig, traits ~= nil and traits.IsFaceless)
+	local visit: Customer.Visit = { Model = rig, Basket = {}, Ticket = nil, Lines = if traits then traits.Lines else nil }
+	local finished, err = pcall(Customer.run, visit, if car then home else getSpawnPosition())
 	if not finished then
 		warn(`[CustomerService] Visita interrompida: {err}`)
 		Customer.settle(visit)
 	end
+	CustomerRigs.setFaceless(rig, false)
 	CustomerRigs.release(rig)
+	if car then
+		CarService.Slam(car)
+		task.spawn(CarService.Depart, car)
+	end
+end
+
+-- O próximo cliente a chegar terá estas características.
+function CustomerService.MarkNext(traits: Traits)
+	table.insert(nextTraits, traits)
 end
 
 function CustomerService.Start()

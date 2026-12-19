@@ -98,6 +98,18 @@ local function create(): Model
 	return model
 end
 
+-- Esconde ou devolve o rosto, que é a textura da cabeça.
+function CustomerRigs.setFaceless(rig: Model, isFaceless: boolean)
+	local head = rig:FindFirstChild("Head")
+	if not (head and head:IsA("MeshPart")) then
+		return
+	end
+	local face = head:GetAttribute("FaceTexture") or head.TextureID
+	head:SetAttribute("FaceTexture", face)
+	head.TextureID = if isFaceless then "" else face :: string
+	rig:SetAttribute("Faceless", isFaceless)
+end
+
 -- Coloca um corpo no mapa. Pode ceder a execução e falhar na primeira criação.
 function CustomerRigs.acquire(parent: Instance, position: Vector3): Model
 	local model = table.remove(available)

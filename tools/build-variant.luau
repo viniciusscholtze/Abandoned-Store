@@ -4,6 +4,8 @@
 	  lune run tools/build-variant stage1   build/TesteEtapa1.rbxl
 	  lune run tools/build-variant stage2   build/TesteEtapa2.rbxl
 	  lune run tools/build-variant stage3   build/TesteEtapa3.rbxl
+	  lune run tools/build-variant stage5   build/TesteEtapa5.rbxl
+	  lune run tools/build-variant night4   build/AbandonedStoreNoite4.rbxl: começa na noite 4
 	  lune run tools/build-variant multi 3  build/TesteMultijogador.rbxl: com 3 jogadores
 	  lune run tools/build-variant remote   build/AbandonedStoreRemoto.rbxl: câmera para acesso remoto
 ]]
@@ -48,6 +50,10 @@ local function configure(game, moduleName, replacements)
 	config.Source = source
 end
 
+local function removeHorror(game)
+	configure(game, "HorrorConfig", { ["Enabled = true"] = "Enabled = false" })
+end
+
 local function removeMesses(game)
 	configure(game, "Messes", { ["MaxBase = 6"] = "MaxBase = 0", ["MaxPerPlayer = 2"] = "MaxPerPlayer = 0" })
 end
@@ -57,6 +63,7 @@ local VARIANTS = {
 		Output = "build/TesteEtapa1.rbxl",
 		Apply = function(game, scripts)
 			addTests(scripts, { "Stage1" })
+			removeHorror(game)
 			addServerSide(game)
 			configure(game, "CustomerConfig", { ["Enabled = true"] = "Enabled = false" })
 			removeMesses(game)
@@ -66,9 +73,10 @@ local VARIANTS = {
 		Output = "build/TesteEtapa2.rbxl",
 		Apply = function(game, scripts)
 			addTests(scripts, { "Stage2" })
+			removeHorror(game)
 			addServerSide(game)
 			configure(game, "NightConfig", {
-				['"Preparation", Seconds = 180'] = '"Preparation", Seconds = 3',
+				['"Preparation", Seconds = 90'] = '"Preparation", Seconds = 3',
 				['"Shift", Seconds = 360'] = '"Shift", Seconds = 900',
 			})
 			removeMesses(game)
@@ -79,14 +87,35 @@ local VARIANTS = {
 		Output = "build/TesteEtapa3.rbxl",
 		Apply = function(game, scripts)
 			addTests(scripts, { "Stage3" })
+			removeHorror(game)
 			addServerSide(game)
 			configure(game, "NightConfig", {
-				['"Preparation", Seconds = 180'] = '"Preparation", Seconds = 120',
+				['"Preparation", Seconds = 90'] = '"Preparation", Seconds = 120',
 				['"Shift", Seconds = 360'] = '"Shift", Seconds = 120',
 				['"Closing", Seconds = 180'] = '"Closing", Seconds = 15',
 			})
 			-- 11 bagunças no começo: uma rodada completa do sorteio, com todos os tipos.
 			configure(game, "Messes", { ["InitialBase = 4"] = "InitialBase = 9", ["MaxBase = 6"] = "MaxBase = 9" })
+		end,
+	},
+	-- Começa na noite 4, com clientes de carro. O diretor só age sozinho no fim do teste.
+	stage5 = {
+		Output = "build/TesteEtapa5.rbxl",
+		Apply = function(game, scripts)
+			addTests(scripts, { "Stage5" })
+			addServerSide(game)
+			removeMesses(game)
+			configure(game, "GameConfig", { ["InitialNight = 1"] = "InitialNight = 4" })
+			configure(game, "HorrorConfig", { ["FirstEventDelay = 20"] = "FirstEventDelay = 300" })
+			configure(game, "CustomerConfig", { ["CarChance = 0.5"] = "CarChance = 1", ["MaxCars = 3"] = "MaxCars = 4", ["PerPlayer = 1"] = "PerPlayer = 5" })
+			configure(game, "NightConfig", { ['"Shift", Seconds = 360'] = '"Shift", Seconds = 600' })
+		end,
+	},
+	-- Para jogar já com o terror avançado, sem passar pelas primeiras noites.
+	night4 = {
+		Output = "build/AbandonedStoreNoite4.rbxl",
+		Apply = function(game)
+			configure(game, "GameConfig", { ["InitialNight = 1"] = "InitialNight = 4" })
 		end,
 	},
 	-- Vários clientes reais ao mesmo tempo; o segundo argumento é quantos (padrão 2).
@@ -101,8 +130,9 @@ local VARIANTS = {
 			local server = game:GetService("ServerScriptService")
 			addScript(server, "Script", "MultiTest", "tests/ingame/Multi.server.luau")
 			server:SetAttribute("TestPlayers", tonumber(process.args[2]) or 2)
+			removeHorror(game)
 			configure(game, "NightConfig", {
-				['"Preparation", Seconds = 180'] = '"Preparation", Seconds = 200',
+				['"Preparation", Seconds = 90'] = '"Preparation", Seconds = 200',
 				['"Shift", Seconds = 360'] = '"Shift", Seconds = 260',
 				['"Closing", Seconds = 180'] = '"Closing", Seconds = 15',
 			})
@@ -119,7 +149,7 @@ local VARIANTS = {
 }
 
 local variant = VARIANTS[process.args[1]]
-assert(variant, "informe a variante: stage1, stage2, stage3, multi ou remote")
+assert(variant, "informe a variante: stage1, stage2, stage3, stage5, night4, multi ou remote")
 
 local game = roblox.deserializePlace(fs.readFile("build/AbandonedStore.rbxl"))
 variant.Apply(game, game:GetService("StarterPlayer"):FindFirstChild("StarterPlayerScripts"))

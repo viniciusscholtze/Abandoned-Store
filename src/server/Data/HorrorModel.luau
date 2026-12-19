@@ -1,0 +1,91 @@
+--!strict
+-- Contas do HorrorDirector: tensão, intervalo e escolha do próximo acontecimento.
+local HorrorModel = {}
+
+type Config = {
+	read Difficulty: number,
+	read Nights: { { From: number, To: number } },
+	read TensionPerExtraPlayer: number,
+	read Interval: { Calm: number, Intense: number },
+}
+
+type Event = {
+	Id: string,
+	Min: number,
+	Max: number?,
+	MinNight: number,
+	MaxNight: number?,
+	Phases: { string }?,
+	Stores: { string }?,
+	Cooldown: number,
+	Weight: number,
+	MaxPerNight: number?,
+}
+
+export type State = {
+	Tension: number,
+	Night: number,
+	Phase: string,
+	StoreId: string,
+	Now: number,
+	LastId: string?,
+	LastAt: { [string]: number },
+	Counts: { [string]: number }, -- vezes em que cada um aconteceu nesta noite
+}
+
+-- progress: 0 no começo da noite, 1 no fim. relief: alívio que ainda resta.
+function HorrorModel.getTension(
+	config: Config,
+	night: number,
+	progress: number,
+	playerCount: number,
+	relief: number
+): number
+	local range = config.Nights[math.min(night, #config.Nights)]
+	local base = range.From + (range.To - range.From) * math.clamp(progress, 0, 1)
+	local players = config.TensionPerExtraPlayer * math.max(0, playerCount - 1)
+	return math.clamp(base * config.Difficulty + players - relief, 0, 100)
+end
+
+function HorrorModel.getInterval(config: Config, tension: number): number
+	return config.Interval.Calm + (config.Interval.Intense - config.Interval.Calm) * tension / 100
+end
+
+local function contains(list: { string }?, value: string): boolean
+	return list == nil or table.find(list, value) ~= nil
+end
+
+function HorrorModel.canHappen(event: Event, state: State): boolean
+	local lastAt = state.LastAt[event.Id]
+	return state.Tension >= event.Min
+		and state.Tension <= (event.Max or 100)
+		and state.Night >= event.MinNight
+		and state.Night <= (event.MaxNight or math.huge)
+		and contains(event.Phases, state.Phase)
+		and contains(event.Stores, state.StoreId)
+		and (lastAt == nil or state.Now - lastAt >= event.Cooldown)
+		and (state.Counts[event.Id] or 0) < (event.MaxPerNight or math.huge)
+end
+
+-- Sorteio por peso. Não repete o último, e prefere os que ainda não aconteceram nesta noite.
+-- roll: número de 0 a 1.
+function HorrorModel.pick(events: { Event }, state: State, roll: number): Event?
+	local options, total = {}, 0
+	for _, event in events do
+		if event.Id ~= state.LastId and HorrorModel.canHappen(event, state) then
+			local weight = event.Weight / (1 + (state.Counts[event.Id] or 0))
+			total += weight
+			table.insert(options, { Event = event, Weight = weight })
+		end
+	end
+	local target = roll * total
+	for _, option in options do
+		target -= option.Weight
+		if target <= 0 then
+			return option.Event
+		end
+	end
+	return nil
+end
+
+return HorrorModel

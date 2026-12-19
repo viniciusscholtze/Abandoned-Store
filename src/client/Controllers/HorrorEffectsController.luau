@@ -1,0 +1,171 @@
+--!strict
+--[[
+	Efeitos visuais do terror neste cliente: luzes piscando, monitores com interferência,
+	objetos que deslizam e o clima da imagem conforme a tensão.
+
+	As luzes piscam no máximo três vezes por segundo, limite recomendado para fotossensíveis.
+	Com "Reduzir luzes piscando", elas só enfraquecem devagar.
+]]
+local CollectionService = game:GetService("CollectionService")
+local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local Tags = require(ReplicatedStorage.Configs.Tags)
+local Text = require(ReplicatedStorage.Modules.Text)
+local SurfaceText = require(script.Parent.Parent.UI.SurfaceText)
+local SettingsController = require(script.Parent.SettingsController)
+
+local HorrorEffectsController = {}
+
+local FLASH_INTERVAL = { Min = 0.34, Max = 0.6 }
+local FLASH_OFF = 0.09
+local VANISH_RADIUS = 30
+local SCREEN_STATIC = { Color3.fromRGB(150, 160, 160), Color3.fromRGB(52, 60, 62), Color3.fromRGB(104, 112, 112) }
+
+local random = Random.new()
+local sessionState = ReplicatedStorage:WaitForChild("SessionState")
+local busyFixtures: { [BasePart]: boolean } = {}
+
+local function getLight(fixture: BasePart): Light?
+	return fixture:FindFirstChildWhichIsA("Light", true)
+end
+
+-- Volta ao estado que o servidor publicou.
+local function restore(fixture: BasePart)
+	local isLit = fixture:GetAttribute("Lit") == true
+	local light = getLight(fixture)
+	if light then
+		light.Enabled = isLit
+	end
+	fixture.Material = if isLit then Enum.Material.Neon else Enum.Material.SmoothPlastic
+end
+
+local function dim(fixture: BasePart, seconds: number)
+	local light = getLight(fixture)
+	if light then
+		local full = light.Brightness
+		local info = TweenInfo.new(seconds / 2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 0, true)
+		local tween = TweenService:Create(light, info, { Brightness = full * 0.35 })
+		tween:Play()
+		tween.Completed:Wait()
+		light.Brightness = full
+	end
+end
+
+local function flash(fixture: BasePart, seconds: number)
+	local deadline = os.clock() + seconds
+	while os.clock() < deadline do
+		local light = getLight(fixture)
+		if light then
+			light.Enabled = false
+		end
+		fixture.Material = Enum.Material.SmoothPlastic
+		task.wait(FLASH_OFF)
+		restore(fixture)
+		task.wait(random:NextNumber(FLASH_INTERVAL.Min, FLASH_INTERVAL.Max))
+	end
+end
+
+local cues = {}
+
+function cues.Flicker(fixtures: { BasePart }, seconds: number)
+	for _, fixture in fixtures do
+		-- Com streaming, a peça pode não existir neste cliente.
+		if typeof(fixture) == "Instance" and not busyFixtures[fixture] then
+			busyFixtures[fixture] = true
+			task.spawn(function()
+				if SettingsController.Get("ReduceFlashes") then
+					dim(fixture, seconds)
+				else
+					flash(fixture, seconds)
+				end
+				restore(fixture)
+				busyFixtures[fixture] = nil
+			end)
+		end
+	end
+end
+
+-- Algo sumiu ali: as luzes em volta falham uma vez.
+function cues.Vanish(position: Vector3)
+	local near = {}
+	for _, fixture in CollectionService:GetTagged(Tags.LightFixture) do
+		if fixture:IsA("BasePart") and (fixture.Position - position).Magnitude < VANISH_RADIUS then
+			table.insert(near, fixture)
+		end
+	end
+	cues.Flicker(near, 0.7)
+end
+
+function cues.MonitorStatic(seconds: number)
+	local screens = CollectionService:GetTagged(Tags.SecurityScreen)
+	local labels: { TextLabel }, originals: { [Instance]: Color3 } = {}, {}
+	for _, screen in screens do
+		originals[screen] = (screen :: BasePart).Color
+		local label = SurfaceText.create(screen :: BasePart, Enum.NormalId.Back, 22)
+		label.TextColor3 = Color3.new(1, 1, 1)
+		table.insert(labels, label)
+	end
+	local deadline = os.clock() + seconds
+	while os.clock() < deadline do
+		local isEnding = deadline - os.clock() < seconds * 0.45
+		for index, screen in screens do
+			(screen :: BasePart).Color = SCREEN_STATIC[random:NextInteger(1, #SCREEN_STATIC)]
+			labels[index].Text = if isEnding then Text.get("monitor.lost") else ""
+		end
+		task.wait(FLASH_INTERVAL.Min)
+	end
+	for index, screen in screens do
+		(screen :: BasePart).Color = originals[screen]
+		local gui = labels[index].Parent
+		if gui then
+			gui:Destroy()
+		end
+	end
+end
+
+-- O servidor aplica a posição final depois do movimento.
+function cues.Slide(model: Model, target: CFrame, seconds: number)
+	if typeof(model) ~= "Instance" then
+		return
+	end
+	local from, startedAt = model:GetPivot(), os.clock()
+	while true do
+		local progress = math.min((os.clock() - startedAt) / seconds, 1)
+		model:PivotTo(from:Lerp(target, 1 - (1 - progress) ^ 2))
+		if progress == 1 then
+			return
+		end
+		RunService.PreRender:Wait()
+	end
+end
+
+-- Menos cor e mais contraste conforme a tensão sobe.
+local function updateMood()
+	local level = ((sessionState:GetAttribute("Tension") or 0) :: number) / 100
+	local hasPower = sessionState:GetAttribute("Power") ~= false
+	local info = TweenInfo.new(if hasPower then 4 else 0.3)
+	local grading = Lighting:FindFirstChildOfClass("ColorCorrectionEffect")
+	if grading then
+		TweenService:Create(grading, info, {
+			Saturation = -0.06 - level * 0.34,
+			Contrast = 0.06 + level * 0.12,
+			TintColor = Color3.new(1, 1, 1):Lerp(Color3.fromRGB(214, 226, 218), level),
+		}):Play()
+	end
+	local shade = if hasPower then 1 - level * 0.45 else 0.2
+	TweenService:Create(Lighting, info, { Ambient = Color3.new(0.16 * shade, 0.17 * shade, 0.18 * shade) }):Play()
+end
+
+function HorrorEffectsController.Start()
+	ReplicatedStorage.Remotes.HorrorCue.OnClientEvent:Connect(function(name: string, ...: any)
+		cues[name](...)
+	end)
+	sessionState:GetAttributeChangedSignal("Tension"):Connect(updateMood)
+	sessionState:GetAttributeChangedSignal("Power"):Connect(updateMood)
+	updateMood()
+end
+
+return HorrorEffectsController

@@ -16,6 +16,7 @@ local Signal = require(ReplicatedStorage.Modules.Signal)
 local NightClock = require(ServerScriptService.Data.NightClock)
 
 local sessionState = ReplicatedStorage.SessionState
+local nightStartedAt = 0
 
 local NightService = {
 	-- (phase: string)
@@ -30,10 +31,10 @@ local function setPhase(phase: string, seconds: number)
 end
 
 local function runNight()
-	local startedAt = os.clock()
+	nightStartedAt = os.clock()
 	local current: string? = nil
 	while true do
-		local elapsed = os.clock() - startedAt
+		local elapsed = os.clock() - nightStartedAt
 		local phase, remaining = NightClock.getPhase(NightConfig, elapsed)
 		sessionState:SetAttribute("ClockMinutes", NightClock.getClockMinutes(NightConfig, elapsed))
 		if not phase then
@@ -53,6 +54,11 @@ end
 
 function NightService.GetNight(): number
 	return sessionState:GetAttribute("Night") :: number
+end
+
+-- 0 no começo da noite, 1 no fim do encerramento.
+function NightService.GetProgress(): number
+	return math.clamp((os.clock() - nightStartedAt) / NightClock.getDuration(NightConfig), 0, 1)
 end
 
 function NightService.Init()

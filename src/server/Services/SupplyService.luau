@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Products = require(ReplicatedStorage.Configs.Products)
 local SupplyRules = require(ReplicatedStorage.Modules.SupplyRules)
+local DockService = require(script.Parent.DockService)
 local EconomyService = require(script.Parent.EconomyService)
 local ProductService = require(script.Parent.ProductService)
 local UpgradeService = require(script.Parent.UpgradeService)
@@ -31,6 +32,7 @@ function SupplyService.Order(productId: string): "Ordered" | "NoMoney" | "Storag
 	task.delay(UpgradeService.GetTeamValue("Delivery"), function()
 		addPending(productId, -units)
 		ProductService.Receive(productId, units)
+		DockService.Deliver()
 		ReplicatedStorage.Remotes.Notify:FireAllClients(
 			"notify.delivered",
 			{ product = product.Name, quantity = units }

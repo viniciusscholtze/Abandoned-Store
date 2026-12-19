@@ -14,8 +14,11 @@ Lifecycle.run({
 	{ Name = "InteractionService", Module = require(Services.InteractionService) },
 	{ Name = "DoorService", Module = require(Services.DoorService) },
 	{ Name = "LightService", Module = require(Services.LightService) },
+	{ Name = "DockService", Module = require(Services.DockService) },
+	{ Name = "CarService", Module = require(Services.CarService) },
 	{ Name = "InvestigationService", Module = require(Services.InvestigationService) },
 	{ Name = "TaskService", Module = require(Services.TaskService) },
+	{ Name = "PowerService", Module = require(Services.PowerService) },
 	{ Name = "ProductService", Module = require(Services.ProductService) },
 	{ Name = "InventoryService", Module = require(Services.InventoryService) },
 	{ Name = "RestockService", Module = require(Services.RestockService) },
@@ -24,4 +27,5 @@ Lifecycle.run({
 	{ Name = "ShopService", Module = require(Services.ShopService) },
 	{ Name = "RewardService", Module = require(Services.RewardService) },
 	{ Name = "CustomerService", Module = require(Services.CustomerService) },
+	{ Name = "HorrorDirector", Module = require(ServerScriptService.Horror.HorrorDirector) },
 })

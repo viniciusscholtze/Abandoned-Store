@@ -6,6 +6,7 @@ local GameConfig = require(ReplicatedStorage.Configs.GameConfig)
 local Products = require(ReplicatedStorage.Configs.Products)
 local CarriedBoxes = require(ReplicatedStorage.Modules.CarriedBoxes)
 local Text = require(ReplicatedStorage.Modules.Text)
+local AudioService = require(script.Parent.AudioService)
 local InteractionService = require(script.Parent.InteractionService)
 local InventoryService = require(script.Parent.InventoryService)
 local ProductService = require(script.Parent.ProductService)
@@ -17,6 +18,10 @@ local function getProductId(target: Instance): string
 	return tostring(target:GetAttribute("ProductId"))
 end
 
+local function getPosition(target: Instance): Vector3
+	return (target:FindFirstChild("PromptAnchor") :: BasePart).Position
+end
+
 local function notify(player: Player, key: string, values: { [string]: any }?)
 	ReplicatedStorage.Remotes.Notify:FireClient(player, key, values)
 end
@@ -24,6 +29,9 @@ end
 local function interactWithCrate(player: Player, crate: Instance)
 	local productId = getProductId(crate)
 	local result = InventoryService.TakeBox(player, productId)
+	if result == "Taken" then
+		AudioService.Play("BoxPick", getPosition(crate))
+	end
 	if result == "HandsFull" then
 		notify(player, "notify.handsFull", { count = GameConfig.MaxCarriedBoxes })
 	elseif result == "OutOfStock" then
@@ -43,6 +51,8 @@ local function interactWithShelf(player: Player, shelf: Instance)
 		local placed = InventoryService.Restock(player, productId)
 		if placed == 0 then
 			notify(player, "notify.shelfFull", values)
+		else
+			AudioService.Play("Restock", getPosition(shelf))
 		end
 		TaskService.Report(player, "Restock", placed)
 	end

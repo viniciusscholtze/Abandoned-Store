@@ -1,0 +1,121 @@
+--!strict
+-- Passos e falas dos clientes. O servidor publica a fala no atributo Line do corpo.
+local RunService = game:GetService("RunService")
+
+local UI = script.Parent.Parent.UI
+local Create = require(UI.Create)
+local Theme = require(UI.Theme)
+
+local CustomerPresenceController = {}
+
+-- Som padrão de passos, que vem com o Roblox.
+local FOOTSTEPS = "rbxasset://sounds/action_footsteps_plastic.mp3"
+local STEP_RANGE = 45
+local MIN_SPEED = 1.5
+local SPEECH_RANGE = 45
+
+type Presence = { Root: BasePart, Steps: Sound, LastPosition: Vector3 }
+local presences: { [Instance]: Presence } = {}
+
+local function createSpeech(model: Instance, root: BasePart)
+	local label = Create("TextLabel", {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromScale(0.5, 1),
+		AutomaticSize = Enum.AutomaticSize.XY,
+		BackgroundColor3 = Theme.Paper,
+		FontFace = Theme.Regular,
+		TextSize = 19,
+		TextColor3 = Theme.Ink,
+		TextWrapped = true,
+		Text = "",
+	}, {
+		Create("UICorner", { CornerRadius = UDim.new(0, 8) }),
+		Create("UISizeConstraint", { MaxSize = Vector2.new(250, 200) }),
+		Create("UIPadding", {
+			PaddingLeft = UDim.new(0, 12),
+			PaddingRight = UDim.new(0, 12),
+			PaddingTop = UDim.new(0, 8),
+			PaddingBottom = UDim.new(0, 8),
+		}),
+	})
+	local gui = Create("BillboardGui", {
+		Name = "Speech",
+		Size = UDim2.fromOffset(270, 110),
+		StudsOffsetWorldSpace = Vector3.new(0, 3.4, 0),
+		SizeOffset = Vector2.new(0, 0.5),
+		MaxDistance = SPEECH_RANGE,
+		Enabled = false,
+		Parent = root,
+	}, { label })
+	local function update()
+		local line = model:GetAttribute("Line")
+		gui.Enabled = line ~= nil
+		label.Text = if line then tostring(line) else ""
+	end
+	model:GetAttributeChangedSignal("Line"):Connect(update)
+	update()
+end
+
+local function bind(model: Instance)
+	if presences[model] then
+		return
+	end
+	local root = model:WaitForChild("HumanoidRootPart", 5)
+	if not (root and root:IsA("BasePart")) then
+		return
+	end
+	local steps = Instance.new("Sound")
+	steps.Name = "Footsteps"
+	steps.SoundId = FOOTSTEPS
+	steps.Looped = true
+	steps.Volume = 0.35
+	steps.PlaybackSpeed = 1.2
+	steps.RollOffMode = Enum.RollOffMode.InverseTapered
+	steps.RollOffMinDistance = 5
+	steps.RollOffMaxDistance = STEP_RANGE
+	steps.SoundGroup = game:GetService("SoundService"):FindFirstChild("Effects") :: SoundGroup
+	steps.Parent = root
+	presences[model] = { Root = root, Steps = steps, LastPosition = root.Position }
+	if not root:FindFirstChild("Speech") then
+		createSpeech(model, root)
+	end
+end
+
+local function unbind(model: Instance)
+	local presence = presences[model]
+	if presence then
+		presence.Steps:Destroy()
+		presences[model] = nil
+	end
+end
+
+function CustomerPresenceController.Start()
+	local folder = workspace:WaitForChild("Customers", 30)
+	if not folder then
+		return
+	end
+	folder.ChildAdded:Connect(bind)
+	folder.ChildRemoved:Connect(unbind)
+	for _, model in folder:GetChildren() do
+		task.spawn(bind, model)
+	end
+	local elapsed = 0
+	RunService.Heartbeat:Connect(function(dt: number)
+		elapsed += dt
+		if elapsed < 0.15 then
+			return
+		end
+		for _, presence in presences do
+			local moved = (presence.Root.Position - presence.LastPosition).Magnitude / elapsed
+			presence.LastPosition = presence.Root.Position
+			if moved > MIN_SPEED and not presence.Steps.IsPlaying then
+				presence.Steps:Play()
+			elseif moved <= MIN_SPEED and presence.Steps.IsPlaying then
+				presence.Steps:Stop()
+			end
+		end
+		elapsed = 0
+	end)
+end
+
+return CustomerPresenceController

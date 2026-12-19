@@ -19,8 +19,10 @@ local Tags = require(ReplicatedStorage.Configs.Tags)
 local Format = require(ReplicatedStorage.Modules.Format)
 local Text = require(ReplicatedStorage.Modules.Text)
 local CheckoutOrder = require(ServerScriptService.Data.CheckoutOrder)
+local AudioService = require(script.Parent.AudioService)
 local EconomyService = require(script.Parent.EconomyService)
 local InteractionService = require(script.Parent.InteractionService)
+local LightService = require(script.Parent.LightService)
 local ProductService = require(script.Parent.ProductService)
 local TaskService = require(script.Parent.TaskService)
 local UpgradeService = require(script.Parent.UpgradeService)
@@ -126,7 +128,7 @@ function CheckoutService.Init()
 
 	InteractionService.RegisterHandler("Checkout", {
 		IsAvailable = function(model)
-			return byModel[model] ~= nil and byModel[model].Order ~= nil
+			return byModel[model] ~= nil and byModel[model].Order ~= nil and LightService.HasPower()
 		end,
 		GetActionText = function(model)
 			local order = byModel[model].Order :: CheckoutOrder.CheckoutOrder
@@ -144,10 +146,13 @@ function CheckoutService.Init()
 			if not order then
 				return
 			end
+			local counter = model:FindFirstChild("PromptAnchor") :: BasePart
 			if order:IsFullyScanned() then
+				AudioService.Play("Register", counter.Position)
 				charge(player, checkout, order)
 				return
 			end
+			AudioService.Play("Scan", counter.Position)
 			for _ = 1, UpgradeService.GetTeamValue("Scanner") do
 				order:Scan()
 			end
@@ -176,6 +181,11 @@ function CheckoutService.Init()
 		publish(checkout)
 	end
 	updateOpenCheckouts()
+	LightService.PowerChanged:Connect(function()
+		for _, checkout in checkouts do
+			InteractionService.Refresh(checkout.Model)
+		end
+	end)
 end
 
 function CheckoutService.Start()

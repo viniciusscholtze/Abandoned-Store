@@ -1,0 +1,42 @@
+# Origem dos sons
+
+Todos vêm do Creator Store do Roblox. Em 19/12/2026, cada um foi conferido na própria loja: gratuito, liberado para uso público e publicado por um criador verificado. O Roblox informa que o áudio gratuito do Creator Store pode ser usado nas experiências ([documentação](https://create.roblox.com/docs/audio/assets)).
+
+Nenhum arquivo foi baixado: o jogo usa o número de cada som. Os passos dos clientes usam um som que já vem com o Roblox (`rbxasset://sounds/action_footsteps_plastic.mp3`).
+
+| Nome no jogo | Número | Nome original | Autor |
+|---|---|---|---|
+| StoreHum | 9125446564 | Command Room Tone Deep Air Conditioning Hum  (SFX) | ProSoundEffects |
+| Fridge | 9112825488 | Machine Room 4 (SFX) | ProSoundEffects |
+| Tension | 9112795295 | Hollow Rumble 1 (SFX) | ProSoundEffects |
+| Dread | 9114353539 | Evil Drone Eerie 2 (SFX) | ProSoundEffects |
+| StoreMusic | 1841647093 | Life in an Elevator | APMOfficial |
+| Scan | 9113400139 | Beeps Simple Multiple Variations 8 (SFX) | ProSoundEffects |
+| Register | 9113728049 | Cash Register 2 (SFX) | ProSoundEffects |
+| EntryBell | 9119643158 | Store Entry Bell 3 (SFX) | ProSoundEffects |
+| BoxPick | 9114054266 | Department Store Box 1 (SFX) | ProSoundEffects |
+| Restock | 9113578876 | Box Slide Cardboard Rub 19 (SFX) | ProSoundEffects |
+| Clean | 9118768776 | Sand Paper Rubbing Course Sheet On Wood 1 (SFX) | ProSoundEffects |
+| DoorOpen | 9114135682 | Door Creak 1 (SFX) | ProSoundEffects |
+| DockDoor | 9114206844 | Dumpster Rumble Recorded From Inside 1 (SFX) | ProSoundEffects |
+| LightSwitch | 9125609743 | Hotel Light Switch Turn On Off Sharp Clicks  (SFX) | ProSoundEffects |
+| CarEngine | 9112886237 | Tire Constant 1 (SFX) | ProSoundEffects |
+| CarDoor | 9113022904 | 2007 Dodge Charger Passenger Side Door 7 (SFX) | ProSoundEffects |
+| DoorCreak | 9120838740 | Wood Door Creak Squeak 1 (SFX) | ProSoundEffects |
+| Knock | 9120918417 | Wood Knock Knocking On Wooden Door Hits 3 (SFX) | ProSoundEffects |
+| Thud | 9113134899 | Apartment Bumps 1 (SFX) | ProSoundEffects |
+| MetalBoom | 9119388187 | Spacecraft Hull Buckle 21 (SFX) | ProSoundEffects |
+| CanDrop | 9116786248 | Metal Rattle 4 (SFX) | ProSoundEffects |
+| CartRoll | 9119096399 | Shopping Cart Roll By 2 (SFX) | ProSoundEffects |
+| Whisper | 9125440141 | Choral Wind Eerie Vocal Whisper Wind Ghosts  (SFX) | ProSoundEffects |
+| Giggle | 9114571545 | Ghost Giggle Breathy Cu Creepy Possessed 9 (SFX) | ProSoundEffects |
+| Breath | 9120658787 | Wheezing Strained Breathing 1 (SFX) | ProSoundEffects |
+| Growl | 9114628818 | Goliath Vocal Deep Growling Voice 22 (SFX) | ProSoundEffects |
+| Skitter | 9113977489 | Creature Mix Big Flying Insects 7 (SFX) | ProSoundEffects |
+| Crack | 9113739011 | Celery Twist 3 (SFX) | ProSoundEffects |
+| Phone | 9114566764 | German Phone Rings Constant Ringing 10 (SFX) | ProSoundEffects |
+| BulbBuzz | 9112823813 | Light Bulb Buzz 2 (SFX) | ProSoundEffects |
+| Static | 9119583122 | Static Many Various Length Bursts 12 (SFX) | ProSoundEffects |
+| PowerDown | 9117870876 | Power Down 5 (SFX) | ProSoundEffects |
+| PowerUp | 9119816522 | Synth Power Up Multi Tone Wind Ups Rise 3 (SFX) | ProSoundEffects |
+| Breaker | 9120104199 | Toggle Switch Metal Industrial Equipment 37 (SFX) | ProSoundEffects |

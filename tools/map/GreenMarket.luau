@@ -40,7 +40,7 @@ local function buildStructure(root)
 		doorway(30, 5),
 		doorway(50, 5),
 	})
-	Kit.wall(walls, "Back", "X", -112, -60, 60, Styles.ServiceWall)
+	Kit.wall(walls, "Back", "X", -112, -60, 60, Styles.ServiceWall, { { At = -6, Width = 9, Top = 10 } })
 	Kit.wall(walls, "Left", "Z", -60, -112, 0, Styles.Wall)
 	Kit.wall(walls, "Right", "Z", 60, -112, 0, Styles.Wall)
 	Kit.wall(walls, "SideRooms", "Z", 44, -72, 0, Styles.Wall, {
@@ -126,6 +126,19 @@ local function buildLights(root)
 	Kit.ceilingLight(lights, "BathroomA", 52, -29, { SizeZ = 4, Range = 18 })
 	Kit.ceilingLight(lights, "BathroomB", 52, -47, { SizeZ = 4, Range = 18 })
 
+	-- Só acendem sem energia (ver LightService).
+	for _, at in { { -36, 10.6, -1 }, { -22, 10.6, -70.9 }, { 43, 10.6, -36 }, { -30, 10.6, -81 }, { 24, 10.6, -81 }, { -30, 10.6, -83 } } do
+		Kit.fixture(
+			lights,
+			"Emergency",
+			Vector3.new(1.4, 0.5, 0.5),
+			CFrame.new(at[1], at[2], at[3]),
+			Color3.fromRGB(255, 44, 30),
+			{ Class = "PointLight", Range = 30, Brightness = 0.9 }
+		)
+	end
+	Props.breaker(lights, -18, -72.5)
+
 	-- Os interruptores ficam do lado de dentro, ao lado da porta de cada área.
 	local switches = Kit.folder(root, "Switches")
 	local height = 4.6
@@ -156,6 +169,7 @@ local function buildSales(root)
 		local x = -45 + (index - 1) * 15
 		Props.gondola(sales, `Gondola_{index}`, x, -60, -26, aisle[2], aisle[3])
 		local sign = Kit.box(sales, "AisleSign", x - 3.2, x + 3.2, 9.4, 11.4, -27.1, -26.9, Styles.Green)
+		sign:AddTag(Tags.AisleSign)
 		Kit.label(sign, { Enum.NormalId.Front, Enum.NormalId.Back }, `{index}  {name}`, { TextSize = 46 })
 		for _, offset in { -2.8, 2.7 } do
 			local rodX = x + offset
@@ -177,7 +191,8 @@ local function buildSales(root)
 
 	Kit.box(sales, "Mat", -41, -31, 0, 0.06, -7.5, -1, Styles.Black)
 	for index = 0, 4 do
-		Props.cart(sales, CFrame.new(-56.5 + index * 2.5, 0, -4) * HALF_TURN)
+		local cart = Props.cart(sales, CFrame.new(-56.5 + index * 2.5, 0, -4))
+		cart:AddTag(Tags.Cart)
 	end
 
 	-- Na parede de fora, ao lado da porta: dentro da loja ela ficava no caminho dos clientes.
@@ -194,7 +209,8 @@ local function buildSideRooms(root)
 	Props.table(security, "Console", 49, 59, -19.3, -16.5, Styles.DarkMetal)
 	for column = 0, 2 do
 		for row = 0, 1 do
-			Props.monitor(security, CFrame.new(50.8 + column * 3.2, 4.1 + row * 2.2, -19), 3, 2)
+			local monitor = Props.monitor(security, CFrame.new(50.8 + column * 3.2, 4.1 + row * 2.2, -19), 3, 2)
+			monitor:FindFirstChild("Screen"):AddTag(Tags.SecurityScreen)
 		end
 	end
 	Props.chair(security, CFrame.new(54, 0, -14.5))
@@ -213,6 +229,22 @@ local function buildSideRooms(root)
 	-- A sala lacrada ainda não é acessível: só uma cadeira virada para a porta.
 	local sealed = Kit.folder(root, "Sealed")
 	Props.chair(sealed, CFrame.new(54, 0, -64) * CFrame.Angles(0, math.rad(90), 0))
+end
+
+-- Baú do caminhão encostado na doca. Só se vê com a porta aberta, e ninguém entra.
+local function buildTruck(parent, random)
+	local truck = Kit.model(parent, "Truck")
+	local metal = Kit.style(Styles.DarkMetal, { Color = Color3.fromRGB(44, 46, 46) })
+	Kit.box(truck, "Floor", -10.6, -1.4, -0.4, 0, -127, -112.5, Styles.Wood)
+	Kit.box(truck, "Roof", -10.6, -1.4, 10, 10.4, -127, -112.5, metal)
+	Kit.box(truck, "Side", -11, -10.6, -0.4, 10.4, -127, -112.5, metal)
+	Kit.box(truck, "Side", -1.4, -1, -0.4, 10.4, -127, -112.5, metal)
+	Kit.box(truck, "End", -11, -1, -0.4, 10.4, -127.4, -127, metal)
+	Kit.box(truck, "Barrier", -10.6, -1.4, 0, 10, -112.6, -112.4, Styles.Invisible)
+	Props.boxes(truck, random, -10.4, -7.6, 0, -117, -114, nil)
+	Props.boxes(truck, random, -10.4, -7.4, 0, -125, -121, nil)
+	Props.boxes(truck, random, -4.4, -1.6, 0, -118, -115, nil)
+	Props.boxes(truck, random, -10.4, -7.6, 2, -117, -114.4, nil)
 end
 
 local function buildBackRooms(root)
@@ -236,6 +268,8 @@ local function buildBackRooms(root)
 	Props.pallet(storage, random, -16, -98)
 	Props.pallet(storage, random, -8, -90)
 	local dock = Kit.box(storage, "DockDoor", -10.5, -1.5, 0, 10, -111.5, -111.2, Styles.Steel)
+	dock:AddTag(Tags.DockDoor)
+	buildTruck(storage, random)
 	Kit.label(dock, { Enum.NormalId.Back }, "DOCA", { TextSize = 60, Color = Styles.DarkMetal.Color })
 
 	local coldRoom = Kit.folder(root, "ColdRoom")
@@ -331,8 +365,20 @@ local function buildExterior(root)
 	run(-90, -60.5, 0.5, 0.7)
 	run(60.5, 90, 0.5, 0.7)
 	run(-90, 90, 84.8, 85)
-	run(-90, -89.8, 0.7, 84.8)
-	run(89.8, 90, 0.7, 84.8)
+	-- Vãos por onde os carros passam; para os jogadores há uma barreira invisível.
+	for _, x in { -90, 89.8 } do
+		run(x, x + 0.2, 0.7, 66)
+		run(x, x + 0.2, 78, 84.8)
+		Kit.box(fence, "Barrier", x, x + 0.2, -0.3, 50, 66, 78, Styles.Invisible)
+	end
+	Kit.box(exterior, "Road", -300, -90, -1.3, -0.3, 66, 78, Styles.Asphalt)
+	Kit.box(exterior, "Road", 90, 300, -1.3, -0.3, 66, 78, Styles.Asphalt)
+	-- Uma vaga sim, outra não: o motorista precisa de espaço para descer.
+	for _, x in { -45, -25, -5, 15 } do
+		local stall = Kit.marker(exterior, "ParkingStall", x, 51)
+		stall.CFrame = CFrame.new(x, -0.3, 51)
+		stall:AddTag(Tags.ParkingStall)
+	end
 end
 
 local function buildCustomerPoints(root)
@@ -386,6 +432,41 @@ local function buildMessSpots(root)
 	add("Expired", 30, -24.4, { ProductId = "ToiletPaper" })
 end
 
+-- Onde ruídos e aparições acontecem (ver Horror/Noises e Horror/Visitors).
+local function buildHorrorSpots(root)
+	local spots = Kit.folder(root, "HorrorSpots")
+	local function add(kind, x, y, z, turn)
+		local spot = Kit.marker(spots, kind, x, z)
+		spot.CFrame = CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(turn or 0), 0)
+		spot:AddTag(Tags.HorrorSpot)
+		spot:SetAttribute("Kind", kind)
+	end
+	for _, at in
+		{ { -55, 3, -104 }, { 10, 4, -108 }, { 56, 3, -90 }, { 54, 3, -24 }, { 54, 3, -42 }, { -57, 4, -77 }, { 57, 4, -77 }, { 54, 4, -64 }, { 0, 14, -40 }, { -40, 14, -66 }, { 30, 3, -66 } }
+	do
+		add("Noise", at[1], at[2], at[3])
+	end
+	-- turn: 0 olha para -Z; 90, para -X; -90, para +X; 180, para +Z.
+	add("Watcher", 3.5, -0.3, 63, 0)
+	add("Watcher", -60, -0.3, 45, 0)
+	add("Watcher", 60, -0.3, 45, 0)
+	add("Watcher", 18, 0, 7, 0)
+	add("Stocker", -41, 0, -50, 90)
+	add("Stocker", -34, 0, -36, -90)
+	add("Stocker", 19.4, 0, -54, 90)
+	add("Stocker", -24, 0, -105.6, 0)
+	add("Stocker", 13, 0, -105.6, 0)
+	add("Stocker", 55, 0, -43, -90)
+	add("Manager", 49.5, 0, -107.6, 180)
+	add("Cargo", -5.6, 0, -121.5, 180)
+	add("CrawlStart", -56, 13.9, -77)
+	add("CrawlEnd", 56, 13.9, -77)
+	add("Forbidden", -56, 0, -77, -90)
+	add("Forbidden", 15, 0, -89, 180)
+	add("Forbidden", 36, 0, -107, 0)
+	add("Forbidden", -4, 0, -85.5, 90)
+end
+
 local function buildSpawns(root)
 	local spawns = Kit.folder(root, "PlayerSpawns")
 	local style = Kit.style(Styles.Invisible, { CanCollide = false })
@@ -409,6 +490,7 @@ return function()
 	buildBackRooms(root)
 	buildExterior(root)
 	buildMessSpots(root)
+	buildHorrorSpots(root)
 	buildSpawns(root)
 	buildCustomerPoints(root)
 	return root
