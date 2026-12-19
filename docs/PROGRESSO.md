@@ -143,7 +143,7 @@
 - **Clientes presos na placa "Aberto 24 horas":** a placa saiu do caminho e foi para a parede de fora, e o cliente não corta mais as quinas. Medido com a loja cheia: 162 lentidões antes, quase todas em volta da placa; 10 depois, nenhuma ali.
 - **Resultados:** 10 segundos na tela.
 - **Caixas com uma cor por produto**, igual na pilha, nas mãos, no painel e na etiqueta da prateleira.
-- **Toques rápidos no caixa** não são mais ignorados (o intervalo mínimo caiu de 0,2 para 0,1 s).
+- **Toques rápidos no caixa:** o jogo ignorou 6 em uma noite do usuário. O intervalo mínimo caiu de 0,2 para 0,1 s; falta confirmar jogando.
 
 ### Pronto
 
