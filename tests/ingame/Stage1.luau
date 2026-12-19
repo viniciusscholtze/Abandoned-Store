@@ -155,6 +155,34 @@ return function()
 		end)
 	end
 
+	test("as portas se fecham sozinhas quando o jogador se afasta; a da frente não", function()
+		local opened = {}
+		for _, door in CollectionService:GetTagged(Tags.Door) do
+			if door:GetAttribute("Locked") then
+				continue
+			end
+			trigger(approach(door))
+			assert(waitUntil(function()
+				return door:GetAttribute("Open") == true
+			end, 3), `{door.Name} não abriu`)
+			if door.Name == "Office" then
+				character:PivotTo(CFrame.new((door :: any).PromptAnchor.Position + Vector3.new(0, 0, 4)))
+				task.wait(4.5)
+				assert(door:GetAttribute("Open"), "fechou com o jogador na passagem")
+			end
+			table.insert(opened, door)
+		end
+		character:PivotTo(CFrame.new(-13, 3.2, 20))
+		task.wait(6)
+		for _, door in opened do
+			local isFront = door:HasTag(Tags.CustomerEntrance)
+			assert((door:GetAttribute("Open") == true) == isFront, `{door.Name}: aberta {door:GetAttribute("Open")}`)
+			if not isFront then
+				assert(math.abs(getLeafAngle(door)) < 1, `{door.Name}: folha não fechou`)
+			end
+		end
+	end)
+
 	-- Desempenho no ponto com mais luzes e peças à vista.
 	character:PivotTo(CFrame.lookAt(Vector3.new(-13, 3.2, -4), Vector3.new(-4, 3.2, -34)))
 	local function lookAtStore()

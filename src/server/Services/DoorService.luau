@@ -3,6 +3,8 @@
 	Estado das portas. O servidor decide e publica o atributo "Open"; cada cliente anima
 	a folha localmente (DoorController). Ao fim do movimento o servidor aplica a posição
 	final, para que colisão e linha de visão também fiquem corretas do seu lado.
+
+	As portas se fecham sozinhas. A da frente (tag CustomerEntrance) fica como a deixarem.
 ]]
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -21,8 +23,10 @@ local DoorService = {
 	OpenedByPlayer = Signal.new(),
 }
 
-local CLOSE_CHECK_INTERVAL = 1.5
-local CLEAR_DISTANCE = 9
+-- Tempo mínimo aberta, e a que distância um jogador impede a porta de bater nele.
+local OPEN_SECONDS = 2.5
+local CLOSE_CHECK_INTERVAL = 0.4
+local CLEAR_DISTANCE = 6.5
 
 local moving: { [Instance]: boolean } = {}
 local closing: { [Instance]: boolean } = {}
@@ -30,7 +34,7 @@ local closing: { [Instance]: boolean } = {}
 local function isSomeoneNear(door: Instance): boolean
 	local anchor = door:FindFirstChild("PromptAnchor") :: BasePart
 	for _, part in workspace:GetPartBoundsInRadius(anchor.Position, CLEAR_DISTANCE) do
-		if part.CollisionGroup == CollisionGroups.Players or part.CollisionGroup == CollisionGroups.Customers then
+		if part.CollisionGroup == CollisionGroups.Players then
 			return true
 		end
 	end
@@ -48,6 +52,23 @@ local function setup(door: Instance)
 	end
 end
 
+-- Fecha a porta depois que os jogadores se afastarem dela. Clientes a atravessam.
+local function closeWhenClear(door: Instance)
+	if closing[door] then
+		return
+	end
+	closing[door] = true
+	task.delay(OPEN_SECONDS, function()
+		while door:GetAttribute("Open") do
+			if not isSomeoneNear(door) then
+				DoorService.SetOpen(door, false)
+			end
+			task.wait(CLOSE_CHECK_INTERVAL)
+		end
+		closing[door] = nil
+	end)
+end
+
 -- Retorna false se a porta ainda estiver em movimento ou já estiver no estado pedido.
 function DoorService.SetOpen(door: Instance, isOpen: boolean): boolean
 	if moving[door] or (door:GetAttribute("Open") == true) == isOpen then
@@ -57,6 +78,9 @@ function DoorService.SetOpen(door: Instance, isOpen: boolean): boolean
 	door:SetAttribute("Open", isOpen)
 	AudioService.Play("DoorOpen", (door:FindFirstChild("PromptAnchor") :: BasePart).Position)
 	InteractionService.Refresh(door)
+	if isOpen and not door:HasTag(Tags.CustomerEntrance) then
+		closeWhenClear(door)
+	end
 
 	task.delay(InteractionConfig.DoorSwingDuration, function()
 		moving[door] = nil
@@ -73,21 +97,6 @@ function DoorService.EnsureOpen(door: Instance)
 		DoorService.SetOpen(door, true)
 		task.wait(0.1)
 	end
-end
-
--- Fecha a porta depois que todos se afastarem dela.
-function DoorService.CloseWhenClear(door: Instance)
-	if closing[door] then
-		return
-	end
-	closing[door] = true
-	task.spawn(function()
-		repeat
-			task.wait(CLOSE_CHECK_INTERVAL)
-		until not isSomeoneNear(door)
-		closing[door] = nil
-		DoorService.SetOpen(door, false)
-	end)
 end
 
 function DoorService.Init()

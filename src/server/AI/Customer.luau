@@ -62,7 +62,6 @@ local function passEntrance(visit: Visit, isEntering: boolean)
 	Navigator.walkTo(visit.Model, if isEntering then outside else inside)
 	DoorService.EnsureOpen(door)
 	Navigator.walkTo(visit.Model, if isEntering then inside else outside)
-	DoorService.CloseWhenClear(door)
 end
 
 local function browse(visit: Visit)
