@@ -3,9 +3,10 @@
 | Etapa | Situação |
 |---|---|
 | 1. Fundação | Implementada e testada com 1 jogador; faltam as conferências manuais abaixo |
-| 2. Simulador | Implementada e testada com 1 jogador |
-| 3. Economia e tarefas | Próxima |
-| 4 a 9 | Não iniciadas |
+| 2. Simulador | Aprovada em 19/12/2026 |
+| 3. Economia e tarefas | Implementada e testada com 1 jogador; falta a conferência manual abaixo |
+| 4. Multiplayer | Próxima |
+| 5 a 9 | Não iniciadas |
 
 ## Etapa 1: Fundação
 
@@ -31,7 +32,7 @@
 
 ### Falta conferir à mão
 
-- [ ] Olhar ao redor e clicar em **Fechar** no arquivo principal, com o mouse ligado ao PC. Por acesso remoto isso não funciona (ver abaixo).
+- [x] Olhar ao redor no arquivo principal, com o mouse ligado ao PC (conferido pelo usuário em 19/12/2026).
 - [ ] Toque e controle (emulador de dispositivos do Studio).
 - [ ] Dois ou mais jogadores ao mesmo tempo. O teste completo de multiplayer é da Etapa 4.
 
@@ -83,5 +84,48 @@
 - **Clientes com corpo padrão do Roblox** e cores sorteadas, sem roupas de terceiros. Trocar a aparência depois só mexe em `CustomerRigs`.
 - **Clientes atravessam portas, jogadores e uns aos outros**, para ninguém prender um cliente nem travar a fila.
 - **Cliente que não consegue chegar andando é reposicionado** depois de três tentativas, com aviso no Output. Não aconteceu nos testes.
-- **O depósito não é reabastecido.** A entrega de mercadorias depende da economia (Etapa 3).
-- **Limpeza (seção 6.5)** não está na Etapa 2 do roteiro; entra com as tarefas, na Etapa 3.
+- **O depósito não era reabastecido** nesta etapa. As entregas e a limpeza (seção 6.5) entraram na Etapa 3.
+
+## Etapa 3: Economia e tarefas
+
+### Pronto
+
+- **Até 3 caixas por vez** (pedido do usuário), de produtos iguais ou diferentes. As sobras vão para o ponto **Devolução**, no depósito.
+- **Noite de 12 minutos:** preparação, expediente e encerramento, com relógio das 22h às 6h. Clientes só chegam no expediente. Depois vêm os resultados e a noite seguinte.
+- **Tarefas:** 3 individuais sorteadas e 5 da equipe, com metas conforme o número de jogadores e progresso na tela.
+- **Limpeza:** manchas, lixo, caixas vazias, carrinhos, equipamentos e produtos vencidos.
+- **Pagamento no fim da noite:** participação, tarefas, sobrevivência e desempenho. Quem fez menos de 3 trabalhos não recebe participação nem bônus da equipe.
+- **Computador do depósito:** pedidos de mercadoria e 4 melhorias da loja com o caixa da equipe; 3 melhorias pessoais com o dinheiro do jogador.
+
+### Testes de 19/12/2026
+
+| Teste | Resultado |
+|---|---|
+| Unidade | 27 de 27 |
+| Arquivo montado | 10 de 10 |
+| Dentro do jogo, Etapa 1 (regressão) | 27 de 27 |
+| Dentro do jogo, Etapa 2 (regressão, com 3 caixas) | 12 de 12 |
+| Dentro do jogo, Etapa 3: uma noite inteira encurtada e o começo da seguinte | 15 de 15 |
+| Por teclado: fechar a tela de resultados com E | Funcionou |
+| Desempenho com 3 clientes, com Chrome e outras janelas do Studio abertas | 34 FPS; a versão da Etapa 2, medida nas mesmas condições, fez 30 |
+
+### Falta conferir à mão
+
+- [ ] Clicar nos botões do computador, das abas e em **Fechar**. O Studio não aceita mouse simulado durante o jogo.
+- [ ] Ritmo e preços em uma noite de 12 minutos de verdade.
+- [ ] Toque, controle e dois ou mais jogadores.
+
+### Problemas encontrados e resolvidos
+
+| Problema | Causa | Solução |
+|---|---|---|
+| Interações paravam de funcionar | `GetTagged` também devolve os modelos guardados em ServerStorage | O `InteractionService` só vincula o que está no Workspace |
+| Bagunças afundadas no piso | O `WorldPivot` não é salvo no arquivo do modelo | Cada modelo tem uma peça invisível na origem como pivô |
+| Produtos vencidos sem interação | A etiqueta tapava a visão até o ponto de interação | As peças da sujeira têm `CanQuery` desligado |
+
+### Decisões
+
+- **Metas maiores que as dos exemplos** (repor 30, e não 10): uma caixa tem 12 unidades, e uma só viagem concluiria a tarefa.
+- **O dinheiro e as melhorias pessoais valem durante a sessão.** O salvamento é da Etapa 7.
+- **Uniformes, cosméticos e expansão de áreas** não estão nesta etapa do roteiro e não foram feitos.
+- **A redução da iluminação no encerramento** é da Etapa 5, com o terror.

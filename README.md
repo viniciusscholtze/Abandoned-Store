@@ -21,7 +21,7 @@ O andamento por etapa está em [docs/PROGRESSO.md](docs/PROGRESSO.md).
 | Andar | WASD ou setas | Analógico | Analógico virtual |
 | Olhar | Mouse | Analógico direito | Arrastar na tela |
 | Correr | Shift | L3 | Botão CORRER |
-| Interagir / fechar documento | E | X | Tocar no aviso / botão Fechar |
+| Interagir / fechar tela | E (segurar para limpar) | X | Tocar no aviso / botão Fechar |
 
 ### Por acesso remoto (AnyDesk e parecidos)
 
@@ -54,13 +54,25 @@ O código-fonte é a pasta `src`. **Alterações feitas nos scripts dentro do St
 - **Inicialização:** `ServerMain` e `ClientController` listam os módulos. `Lifecycle` roda todos os `Init` e depois os `Start`.
 - **Estado para o HUD:** o servidor escreve atributos em `ReplicatedStorage.SessionState` e no `Player`. Eles replicam sozinhos, inclusive para quem entra depois.
 - **Interações:** um objeto com a tag `Interactable` e o atributo `InteractionType` recebe um prompt do `InteractionService`, que valida vida, distância e frequência antes de chamar o serviço responsável.
-- **Nenhum RemoteEvent vai do cliente para o servidor.** `Notify` e `ShowDocument` só descem.
-
-- **Estoque:** só o `ProductService` mexe no `StockLedger`, que move unidades entre depósito, mão, prateleira, cliente e vendido, sem criar nem perder nenhuma. Ele publica as quantidades em atributos, e cada cliente desenha os itens na própria máquina.
+- **Só um RemoteEvent vai do cliente para o servidor:** `ShopRequest`, com o pedido ou a melhoria a comprar. O `ShopService` confere tipo, existência, distância, frequência e saldo. Os outros só descem.
+- **Noite:** o `NightService` conduz as fases e avisa os outros serviços por `PhaseChanged`.
+- **Tarefas:** quem faz o trabalho acontecer (reposição, caixa, limpeza) chama `TaskService.Report`. O `RewardService` calcula e paga no fim da noite.
+- **Estoque:** só o `ProductService` mexe no `StockLedger`, que move unidades entre depósito, mão, prateleira, cliente e vendido. Só entra unidade por entrega e só sai por venda ou vencimento. Ele publica as quantidades em atributos, e cada cliente desenha os itens na própria máquina.
 
 ### Adicionar ou mudar um produto
 
 Preço, estoque, capacidade e aparência ficam em `src/shared/Configs/Products.luau`. Um produto novo também precisa de uma prateleira e de uma pilha no mapa (`tools/map/GreenMarket.luau`); `tools/check.sh` acusa se faltar. O ritmo dos clientes fica em `CustomerConfig.luau`.
+
+### Ajustar o equilíbrio
+
+| O que mudar | Arquivo em `src/shared/Configs` |
+|---|---|
+| Duração das fases e relógio | `NightConfig.luau` |
+| Tarefas, metas e recompensas | `Tasks.luau` |
+| Pagamento no fim da noite e preço dos pedidos | `EconomyConfig.luau` |
+| Melhorias, preços e efeitos | `Upgrades.luau` |
+| Bagunças e ritmo em que surgem | `Messes.luau` |
+| Caixas carregadas por vez | `GameConfig.luau` (a posição de cada uma nas mãos está em `InventoryService`) |
 
 ### Criar um novo tipo de interação
 
@@ -70,7 +82,7 @@ Preço, estoque, capacidade e aparência ficam em `src/shared/Configs/Products.l
 
 ## Mapa
 
-`tools/map` gera `assets/maps/GreenMarket.rbxm`:
+`tools/map` gera `assets/maps/GreenMarket.rbxm` e os modelos de bagunça em `assets/Messes.rbxm`:
 
 ```powershell
 .tools\lune\lune.exe run tools/build-map
@@ -96,6 +108,10 @@ Para testar dentro do jogo, rode depois um dos comandos abaixo, abra o arquivo g
 
 ```powershell
 .tools\lune\lune.exe run tools/build-variant stage2
+```
+
+```powershell
+.tools\lune\lune.exe run tools/build-variant stage3
 ```
 
 ## Ferramentas
