@@ -1,7 +1,7 @@
 --!strict
 --[[
-	Grupos de colisão. Clientes atravessam portas, jogadores e uns aos outros: assim ninguém
-	consegue prender um cliente, e um corredor cheio não trava a loja.
+	Grupos de colisão. Clientes atravessam portas, jogadores e uns aos outros, e jogadores
+	atravessam jogadores: assim ninguém consegue prender ninguém em uma porta ou corredor.
 ]]
 local PhysicsService = game:GetService("PhysicsService")
 
@@ -18,6 +18,7 @@ function CollisionGroups.register()
 	for _, other in { CollisionGroups.Customers, CollisionGroups.Players, CollisionGroups.Doors } do
 		PhysicsService:CollisionGroupSetCollidable(CollisionGroups.Customers, other, false)
 	end
+	PhysicsService:CollisionGroupSetCollidable(CollisionGroups.Players, CollisionGroups.Players, false)
 end
 
 return CollisionGroups

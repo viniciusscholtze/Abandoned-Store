@@ -34,7 +34,7 @@ local function createBox(productId: string, root: BasePart, offset: Vector3): Ba
 	box.Name = "Box"
 	box.Size = BOX_SIZE
 	box.Material = Enum.Material.Cardboard
-	box.Color = Color3.fromRGB(176, 136, 92)
+	box.Color = Color3.fromHex(Products[productId].BoxColor)
 	box.CanCollide, box.CanTouch, box.CanQuery = false, false, false
 	box.Massless = true
 
@@ -42,7 +42,7 @@ local function createBox(productId: string, root: BasePart, offset: Vector3): Ba
 	band.Name = "Band"
 	band.Size = BOX_SIZE * Vector3.new(0.4, 1.01, 1.01)
 	band.Material = Enum.Material.SmoothPlastic
-	band.Color = Color3.fromHex(Products[productId].Visual.Color)
+	band.Color = box.Color:Lerp(Color3.new(), 0.35)
 
 	local function weld(part: BasePart, to: BasePart, position: Vector3)
 		local joint = Instance.new("Weld")

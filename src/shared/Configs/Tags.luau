@@ -7,6 +7,8 @@ local Tags = {
 	ProductShelf = "ProductShelf",
 	StockCrate = "StockCrate",
 	Checkout = "Checkout",
+	-- Posta pelo InteractionService nos prompts que exigem linha de visão.
+	SightPrompt = "SightPrompt",
 	MessSpot = "MessSpot",
 	CustomerSpawn = "CustomerSpawn",
 	CustomerEntrance = "CustomerEntrance",

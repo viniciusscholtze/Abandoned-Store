@@ -88,7 +88,7 @@ end)
 
 test("InteractionRules recusa morto, desativado, distante e NaN", function()
 	local function check(overrides)
-		local request = { IsAlive = true, IsEnabled = true, Distance = 5, MaxDistance = 8, Tolerance = 4 }
+		local request = { IsAlive = true, IsEnabled = true, Distance = 5, MaxDistance = 8, Tolerance = 4, HoldDuration = 0, HeldFor = 0, HoldTolerance = 0.3 }
 		for key, value in overrides do
 			request[key] = value
 		end
@@ -100,6 +100,8 @@ test("InteractionRules recusa morto, desativado, distante e NaN", function()
 	equal(check({ Distance = 0 / 0 }), "TooFar")
 	equal(check({ IsAlive = false }), "NotAlive")
 	equal(check({ IsEnabled = false }), "Disabled")
+	equal(check({ HoldDuration = 1.6, HeldFor = 1.4 }), nil)
+	equal(check({ HoldDuration = 1.6, HeldFor = 0.1 }), "HoldTooShort")
 end)
 
 local STAMINA = { DrainPerSecond = 0.5, RegenPerSecond = 0.25, RegenDelay = 1, RecoverThreshold = 0.3 }
@@ -321,6 +323,22 @@ test("TaskBoard soma, para na meta e deixa um estado voltar atrás", function()
 	equal(board:GetCompleted("AllTeamTasks"), 1)
 end)
 
+test("TaskBoard diminui a meta quando alguém sai e só aumenta se permitido", function()
+	local board = TaskBoard.new({ { Id = "A", Work = "Restock", Goal = 30, GoalPerPlayer = 20, Reward = 30 } }, 3)
+	equal(board.Tasks[1].Goal, 90)
+	board:Add("Restock", 80)
+	board:Resize(5, false)
+	equal(board.Tasks[1].Goal, 90)
+	equal(board:GetCompleted(), 0)
+	board:Resize(2, false)
+	equal(board.Tasks[1].Goal, 70)
+	equal(board.Tasks[1].Progress, 70)
+	equal(board:GetCompleted(), 1)
+	board:Resize(4, true)
+	equal(board.Tasks[1].Goal, 110)
+	equal(board.Tasks[1].Progress, 70)
+end)
+
 test("a meta de concluir tudo é igual ao número de tarefas da equipe", function()
 	local team, individual, ids = 0, 0, {}
 	for _, definition in Tasks.Definitions do
@@ -392,6 +410,24 @@ test("os testes que rodam no Studio não têm erro de sintaxe", function()
 	end
 end)
 
+test("as cores das caixas são bem diferentes entre si", function()
+	local function channels(hex)
+		return { tonumber(hex:sub(1, 2), 16), tonumber(hex:sub(3, 4), 16), tonumber(hex:sub(5, 6), 16) }
+	end
+	for id, product in Products do
+		assert(#product.BoxColor == 6, `{id}: cor inválida`)
+		for other, rival in Products do
+			if id < other then
+				local a, b, distance = channels(product.BoxColor), channels(rival.BoxColor), 0
+				for index = 1, 3 do
+					distance += (a[index] - b[index]) ^ 2
+				end
+				assert(math.sqrt(distance) > 55, `{id} e {other} têm caixas parecidas`)
+			end
+		end
+	end
+end)
+
 test("todo texto pedido pelo código existe em Texts", function()
 	local Texts = load("Texts", "src/shared/Configs/")
 	local count = 0
@@ -422,7 +458,8 @@ test("todo texto pedido pelo código existe em Texts", function()
 			"notify.shop.Ordered", "notify.shop.StorageFull", "notify.shop.NoMoney", "notify.shop.Bought",
 			"notify.shop.MaxLevel", "shop.tab.Order", "shop.tab.Team", "shop.tab.Personal",
 			"results.Participation", "results.Individual", "results.Team", "results.Survival",
-			"results.Performance", "results.Bonus",
+			"results.Performance", "results.Bonus", "team.activity.Restock", "team.activity.Serve",
+			"team.activity.Clean", "team.activity.TidyBox", "team.activity.CheckStock",
 		}
 	do
 		assert(Texts[key], `falta {key}`)

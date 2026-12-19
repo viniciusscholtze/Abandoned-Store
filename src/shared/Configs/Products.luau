@@ -11,6 +11,8 @@ export type Product = {
 	ShelfCapacity: number,
 	InitialStorage: number, -- unidades no depósito no começo da sessão
 	BoxSize: number, -- unidades por caixa carregada
+	-- Cor da caixa, em hexadecimal. Única por produto: é ela que liga a pilha à prateleira.
+	BoxColor: string,
 	Visual: {
 		Color: string, -- hexadecimal
 		Shape: "Block" | "Cylinder",
@@ -28,6 +30,7 @@ local Products: { [string]: Product } = {
 		ShelfCapacity = 24,
 		InitialStorage = 60,
 		BoxSize = 12,
+		BoxColor = "E8871E",
 		Visual = { Color = "D9822B", Shape = "Block", Width = 1.1, Height = 1.4 },
 	},
 	Rice = {
@@ -38,6 +41,7 @@ local Products: { [string]: Product } = {
 		ShelfCapacity = 24,
 		InitialStorage = 60,
 		BoxSize = 12,
+		BoxColor = "2F8F83",
 		Visual = { Color = "E9E4D4", Shape = "Block", Width = 1.2, Height = 1.1 },
 	},
 	CannedCorn = {
@@ -48,6 +52,7 @@ local Products: { [string]: Product } = {
 		ShelfCapacity = 36,
 		InitialStorage = 72,
 		BoxSize = 18,
+		BoxColor = "F2C21F",
 		Visual = { Color = "E3B93C", Shape = "Cylinder", Width = 0.9, Height = 1 },
 	},
 	Sardines = {
@@ -58,6 +63,7 @@ local Products: { [string]: Product } = {
 		ShelfCapacity = 36,
 		InitialStorage = 72,
 		BoxSize = 18,
+		BoxColor = "9AA4AE",
 		Visual = { Color = "4A78A8", Shape = "Block", Width = 1.2, Height = 0.6 },
 	},
 	Bread = {
@@ -68,6 +74,7 @@ local Products: { [string]: Product } = {
 		ShelfCapacity = 24,
 		InitialStorage = 60,
 		BoxSize = 12,
+		BoxColor = "C9975B",
 		Visual = { Color = "C08A4E", Shape = "Block", Width = 1.5, Height = 0.8 },
 	},
 	Cookies = {
@@ -78,6 +85,7 @@ local Products: { [string]: Product } = {
 		ShelfCapacity = 24,
 		InitialStorage = 60,
 		BoxSize = 12,
+		BoxColor = "7E3B1E",
 		Visual = { Color = "8C4A3A", Shape = "Block", Width = 1.2, Height = 0.7 },
 	},
 	Soda = {
@@ -88,6 +96,7 @@ local Products: { [string]: Product } = {
 		ShelfCapacity = 30,
 		InitialStorage = 60,
 		BoxSize = 12,
+		BoxColor = "C0262C",
 		Visual = { Color = "B3282D", Shape = "Cylinder", Width = 0.8, Height = 1.4 },
 	},
 	Water = {
@@ -98,6 +107,7 @@ local Products: { [string]: Product } = {
 		ShelfCapacity = 30,
 		InitialStorage = 60,
 		BoxSize = 12,
+		BoxColor = "7CCBEA",
 		Visual = { Color = "8FC3D9", Shape = "Cylinder", Width = 0.8, Height = 1.4 },
 	},
 	Detergent = {
@@ -108,6 +118,7 @@ local Products: { [string]: Product } = {
 		ShelfCapacity = 24,
 		InitialStorage = 48,
 		BoxSize = 12,
+		BoxColor = "3FA535",
 		Visual = { Color = "5FB24A", Shape = "Cylinder", Width = 0.7, Height = 1.2 },
 	},
 	LaundrySoap = {
@@ -118,6 +129,7 @@ local Products: { [string]: Product } = {
 		ShelfCapacity = 24,
 		InitialStorage = 48,
 		BoxSize = 12,
+		BoxColor = "2B4FB0",
 		Visual = { Color = "3561B5", Shape = "Block", Width = 1.2, Height = 1.3 },
 	},
 	ToiletPaper = {
@@ -128,6 +140,7 @@ local Products: { [string]: Product } = {
 		ShelfCapacity = 20,
 		InitialStorage = 48,
 		BoxSize = 8,
+		BoxColor = "EE8FB5",
 		Visual = { Color = "F1F1EC", Shape = "Block", Width = 1.6, Height = 1.3 },
 	},
 	Shampoo = {
@@ -138,6 +151,7 @@ local Products: { [string]: Product } = {
 		ShelfCapacity = 24,
 		InitialStorage = 48,
 		BoxSize = 12,
+		BoxColor = "8E4FA6",
 		Visual = { Color = "9A5FA8", Shape = "Cylinder", Width = 0.7, Height = 1.3 },
 	},
 	Milk = {
@@ -148,6 +162,7 @@ local Products: { [string]: Product } = {
 		ShelfCapacity = 30,
 		InitialStorage = 60,
 		BoxSize = 12,
+		BoxColor = "F6F8F8",
 		Visual = { Color = "F4F6F7", Shape = "Block", Width = 0.9, Height = 1.4 },
 	},
 	Cheese = {
@@ -158,6 +173,7 @@ local Products: { [string]: Product } = {
 		ShelfCapacity = 24,
 		InitialStorage = 48,
 		BoxSize = 8,
+		BoxColor = "C4D63B",
 		Visual = { Color = "F0C24B", Shape = "Block", Width = 1.2, Height = 0.7 },
 	},
 	PetFood = {
@@ -168,6 +184,7 @@ local Products: { [string]: Product } = {
 		ShelfCapacity = 20,
 		InitialStorage = 40,
 		BoxSize = 10,
+		BoxColor = "3C3F45",
 		Visual = { Color = "A3552F", Shape = "Block", Width = 1.5, Height = 1.3 },
 	},
 }

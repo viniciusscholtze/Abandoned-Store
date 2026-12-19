@@ -90,6 +90,19 @@ local Texts: { [string]: string } = {
 	["notify.shop.MaxLevel"] = "{name} já está no nível máximo.",
 	["notify.shop.TooFar"] = "Chegue mais perto do computador.",
 
+	["notify.playerJoined"] = "{name} entrou na equipe.",
+	["notify.playerLeft"] = "{name} saiu da equipe.",
+	["notify.team.purchase"] = "{player} comprou com o caixa da equipe: {name}.",
+
+	["team.title"] = "EQUIPE {count}/{max}",
+	["team.carryingOne"] = "1 caixa",
+	["team.carrying"] = "{count} caixas",
+	["team.activity.Restock"] = "Repondo",
+	["team.activity.Serve"] = "No caixa",
+	["team.activity.Clean"] = "Limpando",
+	["team.activity.TidyBox"] = "Limpando",
+	["team.activity.CheckStock"] = "No computador",
+
 	["carry.title"] = "CAIXAS {count}/{max}",
 	["carry.label"] = "{product} × {quantity}",
 

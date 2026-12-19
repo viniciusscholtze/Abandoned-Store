@@ -129,8 +129,11 @@ function Harness.hasText(gui: Instance, text: string): boolean
 	return false
 end
 
+-- Também encerra a sessão quando o teste foi aberto por tools/studio-test.ps1.
 function Harness.finish()
-	print(`[TESTE] fim: {passed} passaram, {failed} falharam`)
+	local summary = `fim: {passed} passaram, {failed} falharam`
+	print(`[TESTE] {summary}`)
+	game:GetService("ReplicatedStorage"):WaitForChild("TestFinish"):FireServer(summary)
 end
 
 return Harness

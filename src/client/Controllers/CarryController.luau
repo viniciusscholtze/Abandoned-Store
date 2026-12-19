@@ -97,7 +97,7 @@ function CarryController.Start()
 			row.Row.Visible = box ~= nil
 			if box then
 				local product = Products[box.ProductId]
-				row.Swatch.BackgroundColor3 = Color3.fromHex(product.Visual.Color)
+				row.Swatch.BackgroundColor3 = Color3.fromHex(product.BoxColor)
 				row.Label.Text = Text.get("carry.label", { product = product.Name, quantity = box.Quantity })
 			end
 		end

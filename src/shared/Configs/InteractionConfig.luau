@@ -23,8 +23,10 @@ local Types: { [string]: TypeConfig } = {
 local InteractionConfig = {
 	-- Folga de distância no servidor para compensar a latência.
 	DistanceTolerance = 4,
+	-- Folga, em segundos, para a tecla segurada: o aviso de início pode chegar atrasado.
+	HoldTolerance = 0.35,
 	-- Intervalo mínimo entre interações do mesmo jogador, em segundos.
-	MinInterval = 0.2,
+	MinInterval = 0.1,
 	DoorSwingDuration = 0.55,
 	Types = Types,
 }

@@ -69,7 +69,9 @@ local function testRestock(productId)
 	expect(isCarrying(`{productId}:{product.BoxSize}`), "não pegou a caixa")
 	assert(quantity(crate) == storage - product.BoxSize, "o depósito não diminuiu")
 	assert(playerGui.MainHUD.Carried.Visible, "indicador de carga não apareceu")
-	assert(countPileBoxes() == 1, "a caixa não aparece nas mãos")
+	expect(function()
+		return countPileBoxes() == 1
+	end, "a caixa não aparece nas mãos")
 
 	local before = quantity(shelf)
 	trigger(approach(shelf))
@@ -77,7 +79,9 @@ local function testRestock(productId)
 	-- Um cliente pode ter levado até 2 unidades neste intervalo.
 	local gained = quantity(shelf) - before
 	assert(gained <= product.BoxSize and gained >= product.BoxSize - 2, `a prateleira ganhou {gained}`)
-	assert(countPileBoxes() == 0, "a caixa continuou nas mãos")
+	expect(function()
+		return countPileBoxes() == 0
+	end, "a caixa continuou nas mãos")
 end
 
 return function()
@@ -121,7 +125,9 @@ return function()
 		prompt = approach(shampoo)
 		trigger(prompt)
 		expect(isCarrying("Detergent:12,Detergent:12,Shampoo:12"), "não pegou a 3ª caixa")
-		assert(countPileBoxes() == 3, `{countPileBoxes()} caixas nas mãos`)
+		expect(function()
+			return countPileBoxes() == 3
+		end, `{countPileBoxes()} caixas nas mãos`)
 		task.wait(0.3)
 		trigger(prompt)
 		expectNotice("notify.handsFull", { count = 3 })

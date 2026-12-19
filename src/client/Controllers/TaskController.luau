@@ -59,6 +59,7 @@ local function createRow(state: Instance): Frame?
 		progress.TextColor3 = name.TextColor3
 	end
 	state:GetAttributeChangedSignal("Progress"):Connect(update)
+	state:GetAttributeChangedSignal("Goal"):Connect(update)
 	update()
 	return row
 end

@@ -62,6 +62,12 @@ local function bindShelf(shelf: Instance, product: Products.Product): () -> ()
 	for _, tag in getParts(shelf, "ProductTag") do
 		local label = SurfaceText.create(tag, Enum.NormalId.Front, TAG_LABEL_SIZE)
 		label.Text = Text.get("shelf.tag", { product = product.Name, price = Format.money(product.Price) })
+		-- A mesma cor da caixa, para achar a prateleira sem ler.
+		local swatch = Instance.new("Frame")
+		swatch.Size = UDim2.fromScale(0.1, 1)
+		swatch.BackgroundColor3 = Color3.fromHex(product.BoxColor)
+		swatch.BorderSizePixel = 0
+		swatch.Parent = label.Parent
 	end
 	local items = createShelfItems(shelf, product)
 	local function update()
@@ -92,6 +98,9 @@ local function bindCrate(crate: Instance, product: Products.Product): () -> ()
 	table.sort(boxes, function(a: BasePart, b: BasePart)
 		return a.Position.Y < b.Position.Y
 	end)
+	for _, box in boxes do
+		box.Color = Color3.fromHex(product.BoxColor)
+	end
 	local sign = crate:FindFirstChild("Sign") :: BasePart
 	local label = SurfaceText.create(sign, Enum.NormalId.Back, CRATE_LABEL_SIZE / 2)
 	local function update()

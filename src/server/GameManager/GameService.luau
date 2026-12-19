@@ -13,6 +13,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CollisionGroups = require(script.Parent.CollisionGroups)
+local SessionMemory = require(script.Parent.SessionMemory)
 local GameConfig = require(ReplicatedStorage.Configs.GameConfig)
 local Text = require(ReplicatedStorage.Modules.Text)
 
@@ -32,16 +33,35 @@ local function onCharacterAdded(character: Model)
 	end
 end
 
+-- Avisa os outros jogadores, e não quem entrou ou saiu.
+local function announce(player: Player, textKey: string)
+	for _, other in Players:GetPlayers() do
+		if other ~= player then
+			ReplicatedStorage.Remotes.Notify:FireClient(other, textKey, { name = player.DisplayName })
+		end
+	end
+end
+
 local function onPlayerAdded(player: Player)
 	if #Players:GetPlayers() > GameConfig.MaxPlayers then
 		player:Kick(Text.get("kick.storeFull"))
 		return
 	end
 	player:SetAttribute("Money", 0)
+	SessionMemory.restore(player)
 	player:SetAttribute("State", "Active")
 	player.CharacterAdded:Connect(onCharacterAdded)
 	if player.Character then
 		onCharacterAdded(player.Character)
+	end
+	announce(player, "notify.playerJoined")
+end
+
+local function onPlayerRemoving(player: Player)
+	-- Sem State: foi recusado na entrada porque a loja estava cheia.
+	if player:GetAttribute("State") then
+		SessionMemory.remember(player)
+		announce(player, "notify.playerLeft")
 	end
 end
 
@@ -59,6 +79,7 @@ function GameService.Start()
 		)
 	end
 	Players.PlayerAdded:Connect(onPlayerAdded)
+	Players.PlayerRemoving:Connect(onPlayerRemoving)
 	for _, player in Players:GetPlayers() do
 		task.spawn(onPlayerAdded, player)
 	end

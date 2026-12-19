@@ -7,7 +7,15 @@
 local TaskBoard = {}
 TaskBoard.__index = TaskBoard
 
-export type Task = { Id: string, Work: string, Goal: number, Progress: number, Reward: number }
+export type Task = {
+	Id: string,
+	Work: string,
+	Goal: number,
+	BaseGoal: number,
+	GoalPerPlayer: number,
+	Progress: number,
+	Reward: number,
+}
 
 type Definition = { Id: string, Work: string, Goal: number, GoalPerPlayer: number?, Reward: number }
 
@@ -20,11 +28,23 @@ function TaskBoard.new(definitions: { Definition }, playerCount: number): TaskBo
 			Id = definition.Id,
 			Work = definition.Work,
 			Goal = definition.Goal + (definition.GoalPerPlayer or 0) * playerCount,
+			BaseGoal = definition.Goal,
+			GoalPerPlayer = definition.GoalPerPlayer or 0,
 			Progress = 0,
 			Reward = definition.Reward,
 		})
 	end
 	return setmetatable({ Tasks = tasks }, TaskBoard)
+end
+
+-- Ajusta as metas ao número de jogadores. Sem canGrow só diminui: quem entra no meio do
+-- expediente não pode desfazer uma tarefa que a equipe já concluiu.
+function TaskBoard.Resize(self: TaskBoard, playerCount: number, canGrow: boolean)
+	for _, task in self.Tasks do
+		local goal = task.BaseGoal + task.GoalPerPlayer * playerCount
+		task.Goal = if canGrow then goal else math.min(task.Goal, goal)
+		task.Progress = math.min(task.Progress, task.Goal)
+	end
 end
 
 -- Soma trabalho às tarefas daquele tipo.

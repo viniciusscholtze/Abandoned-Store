@@ -16,6 +16,8 @@ local TaskBoard = require(ServerScriptService.Data.TaskBoard)
 local NightService = require(ServerScriptService.GameManager.NightService)
 
 local DERIVED_WORK = "AllTeamTasks"
+-- Por quanto tempo a lista da equipe mostra a última atividade de cada um.
+local ACTIVITY_SECONDS = 12
 
 type Record = {
 	Board: TaskBoard.TaskBoard,
@@ -36,6 +38,9 @@ local TaskService = {}
 
 local random = Random.new()
 local records: { [Player]: Record } = {}
+-- Quadros de quem saiu nesta noite, para não sortear tarefas novas se voltar.
+local leftRecords: { [number]: Record } = {}
+local activityCounts: { [Player]: number } = {}
 local team: Record
 local isNightOpen = false
 local messCount = 0
@@ -51,6 +56,7 @@ local function publish(record: Record)
 	for _, item in record.Board.Tasks do
 		local state = record.Folder:FindFirstChild(item.Id)
 		if state then
+			state:SetAttribute("Goal", item.Goal)
 			state:SetAttribute("Progress", item.Progress)
 		else
 			local created = Instance.new("Configuration")
@@ -92,15 +98,58 @@ local function updateTeam()
 	publish(team)
 end
 
-local function onPlayerAdded(player: Player)
-	records[player] = newRecord("Tasks", player)
-	if isNightOpen then
-		start(records[player], drawIndividualTasks(), 1)
+-- A equipe se forma durante a preparação, então só nela a meta cresce com quem chega.
+local function resizeTeam()
+	local playerCount = 0
+	for _ in records do
+		playerCount += 1
 	end
+	team.Board:Resize(math.max(1, playerCount), NightService.GetPhase() == "Preparation")
+	updateTeam()
+end
+
+local function onPlayerAdded(player: Player)
+	local record = newRecord("Tasks", player)
+	local left = leftRecords[player.UserId]
+	records[player] = record
+	if left then
+		leftRecords[player.UserId] = nil
+		record.Board, record.Work, record.Actions = left.Board, left.Work, left.Actions
+		publish(record)
+	elseif isNightOpen then
+		start(record, drawIndividualTasks(), 1)
+	end
+	if isNightOpen then
+		resizeTeam()
+	end
+end
+
+local function onPlayerRemoving(player: Player)
+	if isNightOpen then
+		leftRecords[player.UserId] = records[player]
+	end
+	records[player] = nil
+	activityCounts[player] = nil
+	if isNightOpen then
+		resizeTeam()
+	end
+end
+
+-- Publica o que o jogador acabou de fazer e apaga depois, se nada novo acontecer.
+local function showActivity(player: Player, work: string)
+	local count = (activityCounts[player] or 0) + 1
+	activityCounts[player] = count
+	player:SetAttribute("Activity", work)
+	task.delay(ACTIVITY_SECONDS, function()
+		if activityCounts[player] == count then
+			player:SetAttribute("Activity", nil)
+		end
+	end)
 end
 
 local function startNight()
 	isNightOpen = true
+	table.clear(leftRecords)
 	start(team, getDefinitions("Team"), #Players:GetPlayers())
 	updateTeam()
 	for _, record in records do
@@ -134,6 +183,7 @@ function TaskService.Report(player: Player, work: string, amount: number)
 	if not (isNightOpen and record) or amount <= 0 then
 		return
 	end
+	showActivity(player, work)
 	addWork(record, work, amount)
 	publish(record)
 	addWork(team, work, amount)
@@ -170,9 +220,7 @@ end
 
 function TaskService.Start()
 	Players.PlayerAdded:Connect(onPlayerAdded)
-	Players.PlayerRemoving:Connect(function(player: Player)
-		records[player] = nil
-	end)
+	Players.PlayerRemoving:Connect(onPlayerRemoving)
 	for _, player in Players:GetPlayers() do
 		onPlayerAdded(player)
 	end

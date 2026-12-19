@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local EconomyConfig = require(ReplicatedStorage.Configs.EconomyConfig)
+local MovementConfig = require(ReplicatedStorage.Configs.MovementConfig)
 local Messes = require(ReplicatedStorage.Configs.Messes)
 local Products = require(ReplicatedStorage.Configs.Products)
 local Tags = require(ReplicatedStorage.Configs.Tags)
@@ -143,7 +144,7 @@ return function()
 		end
 		assert(player:GetAttribute("Money") == 650, tostring(player:GetAttribute("Money")))
 		expect(function()
-			return math.abs(Harness.humanoid.WalkSpeed - 10.6) < 0.01
+			return math.abs(Harness.humanoid.WalkSpeed - MovementConfig.WalkSpeed * 1.06) < 0.01
 		end, `velocidade {Harness.humanoid.WalkSpeed}`)
 	end)
 

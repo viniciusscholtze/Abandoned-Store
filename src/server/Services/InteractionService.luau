@@ -38,6 +38,8 @@ local InteractionService = {}
 
 local handlers: { [string]: Handler } = {}
 local bindings: { [Instance]: Binding } = {}
+-- Quando cada jogador começou a segurar a tecla no prompt atual.
+local holds: { [Player]: { Prompt: ProximityPrompt, Since: number } } = {}
 local limiter = RateLimiter.new(InteractionConfig.MinInterval)
 
 local function findAnchors(target: Instance): { BasePart }
@@ -60,12 +62,16 @@ local function getRejection(player: Player, prompt: ProximityPrompt): string?
 	if not (root and root:IsA("BasePart") and humanoid) then
 		return "NotAlive"
 	end
+	local hold = holds[player]
 	return InteractionRules.getRejection({
 		IsAlive = humanoid.Health > 0,
 		IsEnabled = prompt.Enabled,
 		Distance = (root.Position - (prompt.Parent :: BasePart).Position).Magnitude,
 		MaxDistance = prompt.MaxActivationDistance,
 		Tolerance = InteractionConfig.DistanceTolerance,
+		HoldDuration = prompt.HoldDuration,
+		HeldFor = if hold and hold.Prompt == prompt then os.clock() - hold.Since else 0,
+		HoldTolerance = InteractionConfig.HoldTolerance,
 	})
 end
 
@@ -107,7 +113,15 @@ local function bind(target: Instance)
 		prompt.GamepadKeyCode = Enum.KeyCode.ButtonX
 		prompt.MaxActivationDistance = typeConfig.MaxDistance
 		prompt.HoldDuration = (target:GetAttribute("HoldDuration") or typeConfig.HoldDuration) :: number
-		prompt.RequiresLineOfSight = typeConfig.RequiresLineOfSight
+		-- A do Roblox é bloqueada por pessoas; quem confere é o PromptSightController.
+		prompt.RequiresLineOfSight = false
+		if typeConfig.RequiresLineOfSight then
+			prompt:SetAttribute("Reach", typeConfig.MaxDistance)
+			prompt:AddTag(Tags.SightPrompt)
+		end
+		prompt.PromptButtonHoldBegan:Connect(function(player: Player)
+			holds[player] = { Prompt = prompt, Since = os.clock() }
+		end)
 		prompt.Triggered:Connect(function(player: Player)
 			onTriggered(player, target, prompt, handler)
 		end)
@@ -162,6 +176,7 @@ function InteractionService.Start()
 	end
 	Players.PlayerRemoving:Connect(function(player: Player)
 		limiter:Clear(player.UserId)
+		holds[player] = nil
 	end)
 end
 

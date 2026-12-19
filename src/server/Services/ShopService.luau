@@ -62,8 +62,20 @@ local function onRequest(player: Player, kind: unknown, id: unknown)
 		return
 	end
 	local textKey, values = handle(player, kind, id)
-	if textKey then
-		Remotes.Notify:FireClient(player, textKey, values)
+	if not textKey then
+		return
+	end
+	-- O caixa da equipe é de todos, então todos sabem quem gastou e em quê.
+	local isTeamPurchase = textKey == "notify.shop.Ordered"
+		or (textKey == "notify.shop.Bought" and Upgrades[id].Scope == "Team")
+	Remotes.Notify:FireClient(player, textKey, values)
+	if isTeamPurchase then
+		for _, other in Players:GetPlayers() do
+			if other ~= player then
+				local name = (values :: any).name
+				Remotes.Notify:FireClient(other, "notify.team.purchase", { player = player.DisplayName, name = name })
+			end
+		end
 	end
 end
 

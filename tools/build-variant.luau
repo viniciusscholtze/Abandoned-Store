@@ -4,6 +4,7 @@
 	  lune run tools/build-variant stage1   build/TesteEtapa1.rbxl
 	  lune run tools/build-variant stage2   build/TesteEtapa2.rbxl
 	  lune run tools/build-variant stage3   build/TesteEtapa3.rbxl
+	  lune run tools/build-variant multi 3  build/TesteMultijogador.rbxl: com 3 jogadores
 	  lune run tools/build-variant remote   build/AbandonedStoreRemoto.rbxl: câmera para acesso remoto
 ]]
 local fs = require("@lune/fs")
@@ -31,6 +32,10 @@ local function addTests(scripts, stages)
 	folder.Parent = scripts
 end
 
+local function addServerSide(game)
+	addScript(game:GetService("ServerScriptService"), "Script", "TestServer", "tests/ingame/Server.server.luau")
+end
+
 -- Troca valores de um módulo de configuração; cada texto precisa aparecer uma única vez.
 local function configure(game, moduleName, replacements)
 	local config = game:GetService("ReplicatedStorage").Configs:FindFirstChild(moduleName)
@@ -52,6 +57,7 @@ local VARIANTS = {
 		Output = "build/TesteEtapa1.rbxl",
 		Apply = function(game, scripts)
 			addTests(scripts, { "Stage1" })
+			addServerSide(game)
 			configure(game, "CustomerConfig", { ["Enabled = true"] = "Enabled = false" })
 			removeMesses(game)
 		end,
@@ -60,6 +66,7 @@ local VARIANTS = {
 		Output = "build/TesteEtapa2.rbxl",
 		Apply = function(game, scripts)
 			addTests(scripts, { "Stage2" })
+			addServerSide(game)
 			configure(game, "NightConfig", {
 				['"Preparation", Seconds = 180'] = '"Preparation", Seconds = 3',
 				['"Shift", Seconds = 360'] = '"Shift", Seconds = 900',
@@ -72,15 +79,33 @@ local VARIANTS = {
 		Output = "build/TesteEtapa3.rbxl",
 		Apply = function(game, scripts)
 			addTests(scripts, { "Stage3" })
-			addScript(game:GetService("ServerScriptService"), "Script", "TestGrant", "tests/ingame/Grant.server.luau")
+			addServerSide(game)
 			configure(game, "NightConfig", {
 				['"Preparation", Seconds = 180'] = '"Preparation", Seconds = 120',
 				['"Shift", Seconds = 360'] = '"Shift", Seconds = 120',
 				['"Closing", Seconds = 180'] = '"Closing", Seconds = 15',
-				["ResultsSeconds = 25"] = "ResultsSeconds = 12",
 			})
 			-- 11 bagunças no começo: uma rodada completa do sorteio, com todos os tipos.
 			configure(game, "Messes", { ["InitialBase = 4"] = "InitialBase = 9", ["MaxBase = 6"] = "MaxBase = 9" })
+		end,
+	},
+	-- Vários clientes reais ao mesmo tempo; o segundo argumento é quantos (padrão 2).
+	multi = {
+		Output = "build/TesteMultijogador.rbxl",
+		Apply = function(game, scripts)
+			local folder = Instance.new("Folder")
+			folder.Name = "InGameTests"
+			addScript(folder, "ModuleScript", "Harness", "tests/ingame/Harness.luau")
+			addScript(folder, "LocalScript", "Multi", "tests/ingame/Multi.client.luau")
+			folder.Parent = scripts
+			local server = game:GetService("ServerScriptService")
+			addScript(server, "Script", "MultiTest", "tests/ingame/Multi.server.luau")
+			server:SetAttribute("TestPlayers", tonumber(process.args[2]) or 2)
+			configure(game, "NightConfig", {
+				['"Preparation", Seconds = 180'] = '"Preparation", Seconds = 200',
+				['"Shift", Seconds = 360'] = '"Shift", Seconds = 200',
+				['"Closing", Seconds = 180'] = '"Closing", Seconds = 15',
+			})
 		end,
 	},
 	remote = {
@@ -94,7 +119,7 @@ local VARIANTS = {
 }
 
 local variant = VARIANTS[process.args[1]]
-assert(variant, "informe a variante: stage1, stage2, stage3 ou remote")
+assert(variant, "informe a variante: stage1, stage2, stage3, multi ou remote")
 
 local game = roblox.deserializePlace(fs.readFile("build/AbandonedStore.rbxl"))
 variant.Apply(game, game:GetService("StarterPlayer"):FindFirstChild("StarterPlayerScripts"))

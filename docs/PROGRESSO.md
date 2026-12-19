@@ -8,6 +8,10 @@
 | 4. Multiplayer | Próxima |
 | 5 a 9 | Não iniciadas |
 
+## Pedidos para mais adiante
+
+- **Gráficos** semelhantes aos dos jogos *Shift At Midnight* e *Corner Shop: NightShift* (pedido do usuário em 19/12/2026, sem etapa definida). A referência é o estilo; os assets continuam sendo próprios ou de procedência verificada.
+
 ## Etapa 1: Fundação
 
 ### Pronto
