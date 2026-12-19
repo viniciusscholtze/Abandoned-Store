@@ -27,6 +27,9 @@ local Apparition = {}
 local STEP = 0.1
 local LUNGE_STOP = 2.6
 local SCARE_RANGE = 38
+-- Até onde o HorrorEffectsController faz o susto ser sentido, com folga.
+local FELT_RANGE = 50
+local lastFeltAt = 0
 local folder = Instance.new("Folder")
 folder.Name = "Creatures"
 folder.Parent = workspace
@@ -38,8 +41,17 @@ function Apparition.create(creatureId: string, cframe: CFrame): Model
 	return creature
 end
 
+-- Quando alguém sentiu um susto pela última vez (os.clock).
+function Apparition.getLastFeltAt(): number
+	return lastFeltAt
+end
+
 -- Susto sentido por quem está perto: som, tranco na câmera e bordas escuras.
 function Apparition.scare(position: Vector3, strength: number)
+	local _, distance = Observers.nearest(position)
+	if distance < FELT_RANGE then
+		lastFeltAt = os.clock()
+	end
 	ReplicatedStorage.Remotes.HorrorCue:FireAllClients("Scare", position, strength)
 end
 

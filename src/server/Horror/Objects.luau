@@ -51,7 +51,8 @@ function Effects.DoorOpens(): boolean
 end
 
 -- Um carrinho estacionado desliza sozinho. Volta ao lugar na noite seguinte.
-local CART_DISTANCE, CART_SECONDS = 8, 3.2
+-- Curta o bastante para o carrinho não fechar a entrada do corredor.
+local CART_DISTANCE, CART_SECONDS = 4.5, 2.4
 local homes: { [Model]: CFrame } = {}
 function Effects.CartRolls(): boolean
 	local cart = pick(CollectionService:GetTagged(Tags.Cart), function(candidate)

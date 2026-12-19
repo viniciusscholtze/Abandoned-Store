@@ -19,6 +19,7 @@ local HorrorConfig = require(ReplicatedStorage.Configs.HorrorConfig)
 local HorrorEvents = require(ReplicatedStorage.Configs.HorrorEvents)
 local Tags = require(ReplicatedStorage.Configs.Tags)
 local HorrorModel = require(ServerScriptService.Data.HorrorModel)
+local Apparition = require(ServerScriptService.AI.Apparition)
 local NightService = require(ServerScriptService.GameManager.NightService)
 local DockService = require(ServerScriptService.Services.DockService)
 local DoorService = require(ServerScriptService.Services.DoorService)
@@ -101,7 +102,8 @@ local function perform(event: HorrorEvents.Event, tension: number, context: any?
 	if hasHappened then
 		relief += event.Relief
 		if event.Major then
-			lastScareAt = os.clock()
+			-- Vale o momento em que alguém o sentiu; algo visto ao longe não conta.
+			lastScareAt = math.max(lastScareAt, Apparition.getLastFeltAt())
 			nextAt = math.max(nextAt, lastScareAt + HorrorConfig.MinSecondsBetweenScares)
 		end
 	else
