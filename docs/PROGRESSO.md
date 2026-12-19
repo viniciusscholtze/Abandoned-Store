@@ -5,13 +5,14 @@
 | 1. Fundação | Implementada e testada com 1 jogador; faltam as conferências manuais abaixo |
 | 2. Simulador | Aprovada em 19/12/2026 |
 | 3. Economia e tarefas | Aprovada em 19/12/2026, com ajustes |
-| 4. Multiplayer | Implementada e testada com 3 jogadores ao mesmo tempo |
-| 5. Terror | Próxima |
-| 6 a 9 | Não iniciadas |
+| 4. Multiplayer | Aprovada em 19/12/2026 |
+| 5. Terror | Implementada e testada com 1 jogador; falta a conferência manual abaixo |
+| 6. Criaturas | Próxima |
+| 7 a 9 | Não iniciadas |
 
 ## Pedidos para mais adiante
 
-- **Gráficos** semelhantes aos dos jogos *Shift At Midnight* e *Corner Shop: NightShift* (pedido do usuário em 19/12/2026, sem etapa definida). A referência é o estilo; os assets continuam sendo próprios ou de procedência verificada.
+- **Gráficos** no estilo de *Shift At Midnight* e *Corner Shop: NightShift*: a primeira passada entrou junto com a Etapa 5. Ainda podem melhorar os clientes (corpo padrão do Roblox), os cartazes e as embalagens, que não têm imagens.
 
 ## Etapa 1: Fundação
 
@@ -184,3 +185,59 @@ O teste com vários jogadores faz todos disputarem a mesma pilha, prateleira, su
 
 - **Cada servidor é uma loja**, sem lobby nem escolha de equipe, como pede a seção 3.2 para a primeira versão.
 - **Sem funções fixas:** qualquer um faz qualquer tarefa; a lista só mostra a atividade.
+
+## Etapa 5: Terror
+
+### Pronto
+
+- **HorrorDirector:** tensão de 0 a 100 por noite, com 20 acontecimentos. Escolhe por noite, fase, tensão e intervalo, não repete o último e dá alívio depois dos fortes.
+- **Fio condutor:** a loja tem seis corredores, mas placas, monitores, etiquetas e clientes insistem no corredor 7.
+- **Criaturas originais, que aparecem e somem:** o Gerente (escritório), a Carga (caminhão na doca), o Repositor (corredores, câmara fria, banheiro), o Rastejante (teto do corredor técnico) e o Vigia (estacionamento).
+- **Outros:** clientes sem rosto, falas impossíveis, visitante em área proibida, carro de que ninguém desce, batidas na porta lacrada, sussurros, carrinho que anda, portas, placas e prateleiras que mudam, monitores, silêncio total.
+- **Falta de energia:** apaga a loja e para os caixas até alguém religar o quadro no corredor técnico.
+- **Áudio:** 34 sons com volume por categoria nas opções (tecla M). Origem em [AUDIO.md](AUDIO.md).
+- **Conforto:** no máximo três piscadas por segundo e a opção de reduzi-las.
+- **Pedidos do usuário:** preparação de 1 min 30 s, clientes que chegam de carro, e os gráficos (produtos detalhados, forro, luz, objetos de cena).
+
+### Progressão
+
+| Noite | O que pode acontecer |
+|---|---|
+| 1 | Ruídos, luzes, portas, carrinho, placas; no fim, um vulto ao longe, uma vez |
+| 2 | Mais o Vigia, o Repositor, o Gerente, a Carga, clientes estranhos e luzes que apagam |
+| 3 | Mais o Rastejante |
+| 4 em diante | Mais o apagão, com intervalos cada vez menores |
+
+### Testes de 19/12/2026
+
+| Teste | Resultado |
+|---|---|
+| Unidade | 37 de 37 |
+| Arquivo montado | 11 de 11 |
+| Dentro do jogo, Etapa 5 | 13 de 13 |
+| Dentro do jogo, Etapas 1, 2 e 3 (regressão) | 27 de 27, 12 de 12 e 15 de 15 |
+| Dentro do jogo, com 2 jogadores e o terror da noite 1 ligado | 11 de 11 |
+| Desempenho em oito pontos da loja, com os gráficos novos | 39 a 58 FPS |
+
+### Falta conferir
+
+- [ ] **Como os sons soam.** O teste garante que carregam e tocam na hora certa, mas não avalia volume nem clima.
+- [ ] Ritmo dos sustos em noites inteiras.
+- [ ] As noites 2 em diante com vários jogadores. Com dois, só a noite 1 foi testada.
+- [ ] Toque e controle.
+
+### Problemas encontrados e resolvidos
+
+| Problema | Causa | Solução |
+|---|---|---|
+| Clientes sem rosto continuavam com rosto | O rosto é a textura da cabeça, e não um adesivo | Troca a textura e guarda a original |
+| Cliente preso ao descer do carro | Duas vagas vizinhas deixavam 4 studs | Vagas alternadas |
+| Carro dava um salto | O relógio do servidor é corrigido durante o jogo | A diferença é absorvida aos poucos |
+| Geladeiras mudas | O mapa chega ao cliente depois do controlador | Elas são ligadas conforme chegam |
+
+### Decisões
+
+- **As criaturas são próprias**, montadas com peças. Os jogos de referência inspiraram situações, e não personagens.
+- **Câmeras de segurança e passagens secretas** (seção 9.2) ficaram para a Etapa 7, com investigação e desbloqueios. Por enquanto só os monitores sofrem interferência.
+- **Nada machuca o jogador ainda.** Perseguição, ataque e resgate são da Etapa 6.
+

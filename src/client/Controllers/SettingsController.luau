@@ -143,7 +143,8 @@ function SettingsController.Start()
 	-- No PC serve de lembrete da tecla; no toque, é o botão.
 	local hint = Create("TextButton", {
 		Name = "MenuButton",
-		Position = UDim2.fromOffset(16, 4),
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -16, 1, -16),
 		Size = UDim2.fromOffset(104, 28),
 		BackgroundColor3 = Theme.Ink,
 		BackgroundTransparency = 0.45,

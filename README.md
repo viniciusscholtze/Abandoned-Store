@@ -21,7 +21,14 @@ O andamento por etapa está em [docs/PROGRESSO.md](docs/PROGRESSO.md).
 | Andar | WASD ou setas | Analógico | Analógico virtual |
 | Olhar | Mouse | Analógico direito | Arrastar na tela |
 | Correr | Shift | L3 | Botão CORRER |
+| Opções (volumes e luzes piscando) | M | Direcional para cima | Botão Opções |
 | Interagir / fechar tela | E (segurar para limpar) | X | Tocar no aviso / botão Fechar |
+
+Para ver o terror avançado sem jogar três noites antes, monte e abra `build/AbandonedStoreNoite4.rbxl`:
+
+```powershell
+.tools\lune\lune.exe run tools/build-variant night4
+```
 
 ### Por acesso remoto (AnyDesk e parecidos)
 
@@ -56,6 +63,7 @@ O código-fonte é a pasta `src`. **Alterações feitas nos scripts dentro do St
 - **Interações:** um objeto com a tag `Interactable` e o atributo `InteractionType` recebe um prompt do `InteractionService`, que valida vida, distância e frequência antes de chamar o serviço responsável.
 - **Só um RemoteEvent vai do cliente para o servidor:** `ShopRequest`, com o pedido ou a melhoria a comprar. O `ShopService` confere tipo, existência, distância, frequência e saldo. Os outros só descem.
 - **Linha de visão dos prompts:** é conferida no cliente pelo `PromptSightController`, porque a do Roblox também é bloqueada por pessoas.
+- **Terror:** o `HorrorDirector` calcula a tensão e sorteia um acontecimento; cada um é uma função nos módulos de `src/server/Horror`. Para criar outro, acrescente a função e a linha em `HorrorEvents`.
 - **Noite:** o `NightService` conduz as fases e avisa os outros serviços por `PhaseChanged`.
 - **Tarefas:** quem faz o trabalho acontecer (reposição, caixa, limpeza) chama `TaskService.Report`. O `RewardService` calcula e paga no fim da noite.
 - **Estoque:** só o `ProductService` mexe no `StockLedger`, que move unidades entre depósito, mão, prateleira, cliente e vendido. Só entra unidade por entrega e só sai por venda ou vencimento. Ele publica as quantidades em atributos, e cada cliente desenha os itens na própria máquina.
@@ -73,6 +81,11 @@ Preço, estoque, capacidade, aparência e cor da caixa ficam em `src/shared/Conf
 | Pagamento no fim da noite e preço dos pedidos | `EconomyConfig.luau` |
 | Melhorias, preços e efeitos | `Upgrades.luau` |
 | Bagunças e ritmo em que surgem | `Messes.luau` |
+| Tensão por noite, intervalo entre sustos e luz de cada fase | `HorrorConfig.luau` |
+| Quais acontecimentos existem e quando podem ocorrer | `HorrorEvents.luau` |
+| Volume e alcance de cada som | `Sounds.luau` |
+| Forma de cada produto | `ProductShapes.luau` |
+| Chance de o cliente vir de carro | `CustomerConfig.luau` |
 | Caixas carregadas por vez | `GameConfig.luau` (a posição de cada uma nas mãos está em `InventoryService`) |
 
 ### Criar um novo tipo de interação
@@ -83,7 +96,7 @@ Preço, estoque, capacidade, aparência e cor da caixa ficam em `src/shared/Conf
 
 ## Mapa
 
-`tools/map` gera `assets/maps/GreenMarket.rbxm` e os modelos de bagunça em `assets/Messes.rbxm`:
+`tools/map` gera `assets/maps/GreenMarket.rbxm` e os modelos de bagunças, criaturas e carros em `assets`:
 
 ```powershell
 .tools\lune\lune.exe run tools/build-map
@@ -113,6 +126,10 @@ Para testar dentro do jogo, rode depois um dos comandos abaixo. Ele abre o Studi
 
 ```powershell
 .\tools\studio-test.ps1 stage3
+```
+
+```powershell
+.\tools\studio-test.ps1 stage5 -TimeoutSeconds 900
 ```
 
 Com vários jogadores de verdade, cada um em sua janela (3 já pesam em um PC com 8 GB de memória):

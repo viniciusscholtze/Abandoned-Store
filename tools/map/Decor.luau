@@ -180,7 +180,7 @@ function Decor.wornTiles(parent, random, x0, x1, z0, z1, count)
 	for _ = 1, count do
 		local x = math.floor(random(x0, x1 - 4) / 4) * 4
 		local z = math.floor(random(z0, z1 - 4) / 4) * 4
-		local tone = random(0.72, 0.94)
+		local tone = random(0.84, 0.96)
 		Kit.box(parent, "WornTile", x, x + 4, 0, 0.015, z, z + 4, Kit.style(Styles.SalesFloor, {
 			Color = Color3.fromRGB(158 * tone, 154 * tone, 138 * tone),
 			CanCollide = false,

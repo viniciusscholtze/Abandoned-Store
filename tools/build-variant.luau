@@ -130,7 +130,6 @@ local VARIANTS = {
 			local server = game:GetService("ServerScriptService")
 			addScript(server, "Script", "MultiTest", "tests/ingame/Multi.server.luau")
 			server:SetAttribute("TestPlayers", tonumber(process.args[2]) or 2)
-			removeHorror(game)
 			configure(game, "NightConfig", {
 				['"Preparation", Seconds = 90'] = '"Preparation", Seconds = 200',
 				['"Shift", Seconds = 360'] = '"Shift", Seconds = 260',
