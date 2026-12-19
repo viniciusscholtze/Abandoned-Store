@@ -63,7 +63,7 @@ O código-fonte é a pasta `src`. **Alterações feitas nos scripts dentro do St
 - **Interações:** um objeto com a tag `Interactable` e o atributo `InteractionType` recebe um prompt do `InteractionService`, que valida vida, distância e frequência antes de chamar o serviço responsável.
 - **Só um RemoteEvent vai do cliente para o servidor:** `ShopRequest`, com o pedido ou a melhoria a comprar. O `ShopService` confere tipo, existência, distância, frequência e saldo. Os outros só descem.
 - **Linha de visão dos prompts:** é conferida no cliente pelo `PromptSightController`, porque a do Roblox também é bloqueada por pessoas.
-- **Terror:** o `HorrorDirector` calcula a tensão e sorteia um acontecimento; cada um é uma função nos módulos de `src/server/Horror`. Os que têm `Trigger` respondem ao jogador (abrir porta, abastecer, receber pedido). Para criar outro, acrescente a função e a linha em `HorrorEvents`.
+- **Terror:** o `HorrorDirector` calcula a tensão e sorteia um acontecimento; cada um é uma função nos módulos de `src/server/Horror`. Os que têm `Trigger` respondem ao jogador (abrir porta, abastecer, receber pedido). Só há um susto (`Major`) por vez. Para criar outro, acrescente a função e a linha em `HorrorEvents`.
 - **Noite:** o `NightService` conduz as fases e avisa os outros serviços por `PhaseChanged`.
 - **Tarefas:** quem faz o trabalho acontecer (reposição, caixa, limpeza) chama `TaskService.Report`. O `RewardService` calcula e paga no fim da noite.
 - **Estoque:** só o `ProductService` mexe no `StockLedger`, que move unidades entre depósito, mão, prateleira, cliente e vendido. Só entra unidade por entrega e só sai por venda ou vencimento. Ele publica as quantidades em atributos, e cada cliente desenha os itens na própria máquina.

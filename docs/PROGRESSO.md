@@ -245,6 +245,8 @@ O teste com vários jogadores faz todos disputarem a mesma pilha, prateleira, su
 
 ## Revisão depois da primeira partida (19/12/2026)
 
+> O ritmo dos sustos e das tarefas mudou de novo: veja a segunda revisão, logo abaixo desta.
+
 O usuário jogou três noites e só viu um monstro, uma vez. O registro mostrou 52 acontecimentos, quase todos longe ou fora da vista. Também pediu loja menor, posto de gasolina, noites mais curtas e passos audíveis.
 
 ### O que mudou
@@ -294,3 +296,42 @@ A versão final foi medida uma vez na noite 1 e na Etapa 5. Os outros testes sã
 - [ ] Celular de verdade, inclusive a lista de tarefas compacta.
 - [ ] Noites 3 em diante.
 
+## Segunda revisão: menos coisa ao mesmo tempo (19/12/2026)
+
+Depois de jogar a versão anterior, o usuário achou que havia coisa demais acontecendo junto e que o Repositor, de tanto aparecer, não dava mais medo. Pediu também portas que se fechem sozinhas, menos a da frente.
+
+### O que mudou
+
+- **Portas:** fecham 2,5 s depois de abertas, se nenhum jogador estiver na passagem. A da frente fica como a deixarem, inclusive aberta depois que um cliente entra.
+- **Repositor:** saiu de todos os outros sustos. Só aparece atrás de uma porta que alguém abre, no máximo duas vezes por noite. Está de costas, vira só a cabeça e avança.
+- **Um susto por vez**, com pelo menos 40 s de respiro depois, sem nenhum outro acontecimento estranho. Cada susto tem limite por noite. Um susto só é forçado depois de 95 s, e não mais 50.
+- **Posto, clientes e sujeira:** chegam mais espaçados. Nunca há mais motoristas esperando ajuda do que jogadores, e as buzinadas são mais raras.
+
+### Defeitos encontrados no registro da partida
+
+| Problema | Causa | Solução |
+|---|---|---|
+| Luzes piscando e rosnados a cada 4 s no fim da noite | Um susto sem espaço para acontecer piscava a luz, desistia e tentava de novo | Só começa se houver espaço, e espera 20 s para tentar outra vez |
+| Acontecimentos empilhados | Um susto que ninguém via fazia o próximo vir em 3 s | Se ele durou, vem uma pausa de 10 s |
+| A cabeça do Repositor virava para longe do jogador | Ele já nascia de frente | Nasce de costas |
+
+### Testes
+
+| Teste | Resultado |
+|---|---|
+| Unidade / arquivo montado | 40 de 40 / 11 de 11 |
+| Etapas 1, 2, 3 e 5 | 28 de 28, 12 de 12, 15 de 15 e 20 de 20 |
+| Dois jogadores, sem o posto | 11 de 11 |
+| Noite 1 inteira, jogador automático | 5 sustos, intervalos de 42 a 93 s, Repositor 2 vezes |
+| Noite 3 inteira, jogador automático | 5 sustos, intervalos de 40 a 127 s, Repositor 2 vezes |
+
+Cada noite foi medida uma vez; o sorteio muda a cada partida. Nas duas, as tarefas da equipe ficaram prontas, menos a conferência do estoque, que o jogador automático não faz.
+
+O desempenho com clientes mediu 33 FPS, contra 38 e 42 antes. Havia outra janela do jogo aberta, o que pode explicar a diferença. **Falta medir de novo só com uma.**
+
+### Falta conferir
+
+- [ ] Se o ritmo ficou bom, e se o Repositor voltou a assustar.
+- [ ] Se abrir portas carregando caixas não ficou cansativo.
+- [ ] Desempenho com uma só janela aberta.
+- [ ] O que já faltava: volume dos sons, posto com dois ou mais jogadores e celular de verdade.
