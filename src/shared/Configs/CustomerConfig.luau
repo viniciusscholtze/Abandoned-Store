@@ -9,7 +9,7 @@ local CustomerConfig = {
 	MaxActive = 8,
 
 	-- Só chegam clientes durante o expediente, mais rápido com mais jogadores.
-	SpawnInterval = { Min = 9, Max = 18 },
+	SpawnInterval = { Min = 13, Max = 22 },
 	SpeedPerExtraPlayer = 0.25,
 
 	-- Chance de vir de carro só para comprar, se houver vaga. MaxCars inclui os das bombas.

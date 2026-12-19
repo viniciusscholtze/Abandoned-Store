@@ -46,7 +46,7 @@ local Messes = {
 	MaxBase = 6,
 	MaxPerPlayer = 2,
 	-- Durante o expediente surge uma a cada intervalo, mais rápido com mais gente.
-	SpawnInterval = { Min = 14, Max = 22 },
+	SpawnInterval = { Min = 24, Max = 36 },
 	SpeedPerExtraPlayer = 0.35,
 	-- Nada surge a menos desta distância de um jogador.
 	MinPlayerDistance = 12,

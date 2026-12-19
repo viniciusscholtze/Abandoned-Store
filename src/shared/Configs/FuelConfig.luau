@@ -4,10 +4,11 @@ local FuelConfig = {
 	Enabled = true,
 
 	-- Durante o expediente chega um carro a cada intervalo, se houver bomba livre.
-	SpawnInterval = { Min = 26, Max = 42 },
+	SpawnInterval = { Min = 42, Max = 60 },
 	SpeedPerExtraPlayer = 0.3,
 
 	-- Chance de o motorista não saber abastecer e esperar por um funcionário.
+	-- Nunca há mais motoristas esperando do que jogadores, nem dois seguidos que se viram sozinhos.
 	NeedsHelpChance = 0.65,
 	Amounts = { 30, 40, 50, 60 },
 	PricePerLiter = 5.89,
@@ -19,8 +20,8 @@ local FuelConfig = {
 	Reach = 13,
 
 	-- Quanto espera antes de desistir, e de quanto em quanto tempo buzina.
-	Patience = 70,
-	HonkInterval = 16,
+	Patience = 90,
+	HonkInterval = 28,
 	-- Chance de entrar na loja depois de abastecer.
 	ShopAfterChance = 0.45,
 }

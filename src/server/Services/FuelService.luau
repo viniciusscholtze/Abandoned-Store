@@ -113,6 +113,20 @@ local function serve(pump: Instance, car: CarService.Car, rig: Model): boolean
 	return true
 end
 
+local lastNeededHelp = false
+local function needsHelp(): boolean
+	local unattended = 0
+	for _, pump in pumps do
+		local state = pump:GetAttribute("State")
+		if state ~= nil and state ~= "SelfService" then
+			unattended += 1
+		end
+	end
+	lastNeededHelp = unattended < #Players:GetPlayers()
+		and (not lastNeededHelp or random:NextNumber() < FuelConfig.NeedsHelpChance)
+	return lastNeededHelp
+end
+
 local function runVisit()
 	local car = CarService.Arrive("Pump")
 	if not car then
@@ -128,10 +142,10 @@ local function runVisit()
 		CustomerRigs.setFaceless(rig, traits ~= nil and traits.IsFaceless)
 		pump:SetAttribute("Progress", 0)
 		pump:SetAttribute("Amount", FuelConfig.Amounts[random:NextInteger(1, #FuelConfig.Amounts)])
-		local needsHelp = random:NextNumber() < FuelConfig.NeedsHelpChance
+		local isHelpNeeded = needsHelp()
 		local hasFinished, err = pcall(function()
 			local isServed = true
-			if needsHelp then
+			if isHelpNeeded then
 				isServed = serve(pump, car, rig)
 			else
 				setState(pump, "SelfService")
