@@ -18,6 +18,7 @@ local Texts: { [string]: string } = {
 	["action.read"] = "Ler",
 	["action.takeBox"] = "Pegar caixa",
 	["action.restock"] = "Repor",
+	["action.returnBoxes"] = "Devolver caixas",
 	["action.scan"] = "Registrar item ({scanned}/{total})",
 	["action.charge"] = "Receber {total}",
 
@@ -35,6 +36,7 @@ local Texts: { [string]: string } = {
 	["object.notice"] = "Aviso",
 	["object.memo"] = "Memorando",
 	["object.crate"] = "{product}: {quantity} no estoque",
+	["object.returnPoint"] = "Devolução",
 	["object.shelf"] = "{product}: {quantity} de {capacity}",
 	["object.checkout"] = "Caixa {number}",
 
@@ -50,15 +52,16 @@ local Texts: { [string]: string } = {
 
 	["notify.doorLocked"] = "Trancada. A fechadura é nova, e o resto da porta não.",
 
-	["notify.handsFull"] = "Você já está com uma caixa de {product}.",
-	["notify.boxReturned"] = "Caixa de {product} devolvida ao estoque.",
+	["notify.handsFull"] = "Você já está com {count} caixas, o máximo que dá para carregar.",
+	["notify.boxesReturned"] = "Caixas devolvidas ao estoque: {count}.",
+	["notify.nothingToReturn"] = "Você não está carregando nenhuma caixa.",
 	["notify.storageEmpty"] = "Acabou o estoque de {product}.",
 	["notify.needBox"] = "Pegue uma caixa de {product} no depósito.",
 	["notify.wrongShelf"] = "Esta prateleira é de {product}.",
 	["notify.shelfFull"] = "A prateleira de {product} já está cheia.",
 
+	["carry.title"] = "CAIXAS {count}/{max}",
 	["carry.label"] = "{product} × {quantity}",
-	["carry.hint"] = "Leve até a prateleira ou devolva no depósito",
 
 	["shelf.tag"] = "{product}   {price}",
 	["crate.tag"] = "{product}\n{quantity}",

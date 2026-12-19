@@ -11,6 +11,7 @@ local function load(name, folder)
 end
 
 local CheckoutOrder = load("CheckoutOrder", "src/server/Data/")
+local CarriedBoxes = load("CarriedBoxes")
 local StockLedger = load("StockLedger", "src/server/Data/")
 local Products = load("Products", "src/shared/Configs/")
 local Format = load("Format")
@@ -220,6 +221,18 @@ test("StockLedger nunca cria nem perde unidades em 5000 operações aleatórias"
 			assert(value >= 0, "quantidade negativa")
 		end
 	end
+end)
+
+test("CarriedBoxes codifica, soma por produto e esvazia as caixas mais novas primeiro", function()
+	local boxes = CarriedBoxes.decode("Milk:12,Bread:5,Milk:12")
+	equal(#boxes, 3)
+	equal(CarriedBoxes.count(boxes, "Milk"), 24)
+	CarriedBoxes.remove(boxes, "Milk", 15)
+	equal(CarriedBoxes.encode(boxes), "Milk:9,Bread:5")
+	CarriedBoxes.remove(boxes, "Milk", 9)
+	equal(CarriedBoxes.encode(boxes), "Bread:5")
+	equal(pcall(CarriedBoxes.remove, boxes, "Bread", 6), false)
+	equal(#CarriedBoxes.decode(nil), 0)
 end)
 
 test("CheckoutOrder registra um a um e soma o total", function()

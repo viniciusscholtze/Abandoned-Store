@@ -5,7 +5,7 @@
 	O estado é publicado em atributos, que o Roblox replica sozinho, inclusive para
 	quem entra no meio da partida:
 	  ReplicatedStorage.SessionState: StoreId, Night, ClockMinutes, TeamMoney
-	  Player: Money, State, CarriedProduct, CarriedQuantity
+	  Player: Money, State, CarriedBoxes
 	Só o servidor escreve nesses atributos; mudanças feitas por um cliente não replicam.
 ]]
 local Players = game:GetService("Players")

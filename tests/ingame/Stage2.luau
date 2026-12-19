@@ -31,20 +31,56 @@ local function expect(condition, message, timeout)
 	assert(waitUntil(condition, timeout or 3), message)
 end
 
-local function expectNotice(key, productId)
-	local text = Text.get(key, { product = Products[productId].Name })
+local function expectNotice(key, values)
+	local text = Text.get(key, values)
 	local label = playerGui.InteractionUI.Notification
 	expect(function()
 		return label.Text == text
 	end, `aviso "{text}" não apareceu; está "{label.Text}"`)
 end
 
-local function carried()
-	return player:GetAttribute("CarriedProduct"), player:GetAttribute("CarriedQuantity")
+local function isCarrying(expected)
+	return function()
+		return player:GetAttribute("CarriedBoxes") == expected
+	end
 end
 
-local function isCarrying(productId, amount)
-	return function()
+local function countPileBoxes()
+	local pile = workspace.CarriedBoxes:FindFirstChild("CarriedPile")
+	return if pile then #pile:GetChildren() else 0
+end
+
+local function findReturnPoint()
+	for _, instance in CollectionService:GetTagged(Tags.Interactable) do
+		if instance:GetAttribute("InteractionType") == "ReturnPoint" then
+			return instance
+		end
+	end
+	error("ponto de devolução não encontrado")
+end
+
+-- Produto com espaço para uma caixa inteira, para o resultado não depender dos clientes.
+local function testRestock(productId)
+	local product = Products[productId]
+	local crate, shelf = find(Tags.StockCrate, productId), find(Tags.ProductShelf, productId)
+
+	local storage = quantity(crate)
+	trigger(approach(crate))
+	expect(isCarrying(`{productId}:{product.BoxSize}`), "não pegou a caixa")
+	assert(quantity(crate) == storage - product.BoxSize, "o depósito não diminuiu")
+	assert(playerGui.MainHUD.Carried.Visible, "indicador de carga não apareceu")
+	assert(countPileBoxes() == 1, "a caixa não aparece nas mãos")
+
+	local before = quantity(shelf)
+	trigger(approach(shelf))
+	expect(isCarrying(nil), "continuou com a caixa")
+	-- Um cliente pode ter levado até 2 unidades neste intervalo.
+	local gained = quantity(shelf) - before
+	assert(gained <= product.BoxSize and gained >= product.BoxSize - 2, `a prateleira ganhou {gained}`)
+	assert(countPileBoxes() == 0, "a caixa continuou nas mãos")
+end
+
+return function()
 		local id, count = carried()
 		return id == productId and count == amount
 	end
@@ -93,7 +129,7 @@ return function()
 
 	test("sem caixa, a prateleira avisa o que buscar", function()
 		trigger(approach(find(Tags.ProductShelf, "Cereal")))
-		expectNotice("notify.needBox", "Cereal")
+		expectNotice("notify.needBox", { product = Products.Cereal.Name })
 	end)
 
 	for _, productId in { "Cereal", "Milk", "PetFood" } do
@@ -102,42 +138,53 @@ return function()
 		end)
 	end
 
-	test("mãos ocupadas, prateleira errada e devolução", function()
-		local crate = find(Tags.StockCrate, "Detergent")
-		local storage = quantity(crate)
-		trigger(approach(crate))
-		expect(isCarrying("Detergent", 12), "não pegou a caixa")
-		trigger(approach(find(Tags.StockCrate, "Shampoo")))
-		expectNotice("notify.handsFull", "Detergent")
+	test("três caixas de produtos diferentes, e a quarta é recusada", function()
+		local detergent, shampoo = find(Tags.StockCrate, "Detergent"), find(Tags.StockCrate, "Shampoo")
+		local storage = { quantity(detergent), quantity(shampoo) }
+		local prompt = approach(detergent)
+		trigger(prompt)
+		expect(isCarrying("Detergent:12"), "não pegou a 1ª caixa")
+		task.wait(0.3)
+		trigger(prompt)
+		expect(isCarrying("Detergent:12,Detergent:12"), "não pegou a 2ª caixa")
+		prompt = approach(shampoo)
+		trigger(prompt)
+		expect(isCarrying("Detergent:12,Detergent:12,Shampoo:12"), "não pegou a 3ª caixa")
+		assert(countPileBoxes() == 3, `{countPileBoxes()} caixas nas mãos`)
+		task.wait(0.3)
+		trigger(prompt)
+		expectNotice("notify.handsFull", { count = 3 })
+		assert(quantity(shampoo) == storage[2] - 12, "a 4ª caixa saiu do depósito")
+
 		trigger(approach(find(Tags.ProductShelf, "Bread")))
-		expectNotice("notify.wrongShelf", "Bread")
-		assert(isCarrying("Detergent", 12)(), "perdeu a caixa")
-		trigger(approach(crate))
+		expectNotice("notify.wrongShelf", { product = Products.Bread.Name })
+		trigger(approach(find(Tags.ProductShelf, "Shampoo")))
+		expect(isCarrying("Detergent:12,Detergent:12"), "a prateleira levou as caixas erradas")
+		trigger(approach(findReturnPoint()))
+		expect(isCarrying(nil), "não devolveu")
 		expect(function()
-			return carried() == nil and quantity(crate) == storage
+			return quantity(detergent) == storage[1]
 		end, "a devolução não bateu")
+		trigger(approach(findReturnPoint()))
+		expectNotice("notify.nothingToReturn")
 	end)
 
 	test("prateleira cheia recusa e o resto fica na mão", function()
 		local product = Products.LaundrySoap
 		local crate, shelf = find(Tags.StockCrate, "LaundrySoap"), find(Tags.ProductShelf, "LaundrySoap")
-		for _ = 1, 4 do
-			if not carried() then
-				trigger(approach(crate))
-				expect(isCarrying("LaundrySoap", product.BoxSize), "não pegou a caixa")
-			end
-			trigger(approach(shelf))
-			task.wait(0.5)
-			if carried() then
-				break
-			end
+		local prompt = approach(crate)
+		for _ = 1, 3 do
+			trigger(prompt)
+			task.wait(0.4)
 		end
-		assert(carried() == "LaundrySoap", "nunca encheu")
-		assert(quantity(shelf) <= product.ShelfCapacity, `passou da capacidade: {quantity(shelf)}`)
-		trigger(approach(crate))
+		trigger(approach(shelf))
 		expect(function()
-			return carried() == nil
-		end, "não devolveu o resto")
+			return quantity(shelf) >= product.ShelfCapacity - 2
+		end, `não encheu: {quantity(shelf)}`)
+		assert(quantity(shelf) <= product.ShelfCapacity, `passou da capacidade: {quantity(shelf)}`)
+		assert(player:GetAttribute("CarriedBoxes"), "o resto sumiu das mãos")
+		trigger(approach(findReturnPoint()))
+		expect(isCarrying(nil), "não devolveu o resto")
 	end)
 
 	local checkout = nil

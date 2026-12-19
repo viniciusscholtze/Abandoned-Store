@@ -1,34 +1,37 @@
 --!strict
 --[[
-	O que cada jogador carrega. Nesta etapa é só a caixa de mercadoria, uma por vez.
-	Publica CarriedProduct e CarriedQuantity no Player e mostra a caixa nas mãos.
-	Quem morre ou sai devolve a caixa ao depósito.
+	O que cada jogador carrega: até GameConfig.MaxCarriedBoxes caixas, de qualquer produto.
+	Publica o atributo CarriedBoxes no Player e mostra a pilha nas mãos.
+	Quem morre ou sai devolve tudo ao depósito.
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local GameConfig = require(ReplicatedStorage.Configs.GameConfig)
 local Products = require(ReplicatedStorage.Configs.Products)
+local CarriedBoxes = require(ReplicatedStorage.Modules.CarriedBoxes)
 local ProductService = require(script.Parent.ProductService)
-
-export type Carried = { ProductId: string, Quantity: number }
 
 local InventoryService = {}
 
--- Em frente ao peito, baixo o bastante para não cobrir a visão em primeira pessoa.
-local HOLD_OFFSET = CFrame.new(0, -0.6, -2)
 local BOX_SIZE = Vector3.new(1.8, 1.1, 1.2)
+-- Em frente ao peito. A caixa de cima fica sempre na mesma altura e as outras vão por
+-- baixo, para a pilha não cobrir a visão em primeira pessoa.
+local TOP, MIDDLE = Vector3.new(0, -0.6, -2), Vector3.new(0, -1.72, -2)
+local SIDE = Vector3.new(0.93, 0, 0)
+local POSES = {
+	{ TOP },
+	{ MIDDLE, TOP },
+	{ MIDDLE - SIDE, MIDDLE + SIDE, TOP },
+}
 
-local carried: { [Player]: Carried } = {}
-local boxes: { [Player]: BasePart } = {}
-local boxFolder: Folder
+local carried: { [Player]: { CarriedBoxes.Box } } = {}
+local piles: { [Player]: Model } = {}
+local pileFolder: Folder
 
-local function showBox(player: Player, productId: string)
-	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	if not (root and root:IsA("BasePart")) then
-		return
-	end
+local function createBox(productId: string, root: BasePart, offset: Vector3): BasePart
 	local box = Instance.new("Part")
-	box.Name = "CarriedBox"
+	box.Name = "Box"
 	box.Size = BOX_SIZE
 	box.Material = Enum.Material.Cardboard
 	box.Color = Color3.fromRGB(176, 136, 92)
@@ -41,83 +44,100 @@ local function showBox(player: Player, productId: string)
 	band.Material = Enum.Material.SmoothPlastic
 	band.Color = Color3.fromHex(Products[productId].Visual.Color)
 
-	local function weld(part: BasePart, to: BasePart, offset: CFrame)
+	local function weld(part: BasePart, to: BasePart, position: Vector3)
 		local joint = Instance.new("Weld")
-		joint.Part0, joint.Part1, joint.C0 = to, part, offset
+		joint.Part0, joint.Part1, joint.C0 = to, part, CFrame.new(position)
 		joint.Parent = part
 	end
-	weld(box, root, HOLD_OFFSET)
-	weld(band, box, CFrame.identity)
+	weld(box, root, offset)
+	weld(band, box, Vector3.zero)
 	band.Parent = box
+	return box
+end
+
+local function showPile(player: Player)
+	if piles[player] then
+		piles[player]:Destroy()
+		piles[player] = nil
+	end
+	local boxes = carried[player] or {}
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if #boxes == 0 or not (root and root:IsA("BasePart")) then
+		return
+	end
+	local pile = Instance.new("Model")
+	pile.Name = "CarriedPile"
+	for index, box in boxes do
+		createBox(box.ProductId, root, POSES[#boxes][index]).Parent = pile
+	end
 	-- Fora do personagem: em primeira pessoa o Roblox esconde tudo que está dentro dele.
-	box.Parent = boxFolder
-	boxes[player] = box
+	pile.Parent = pileFolder
+	piles[player] = pile
 end
 
-local function set(player: Player, value: Carried?)
-	carried[player] = value
-	player:SetAttribute("CarriedProduct", if value then value.ProductId else nil)
-	player:SetAttribute("CarriedQuantity", if value then value.Quantity else nil)
-	if not value and boxes[player] then
-		boxes[player]:Destroy()
-		boxes[player] = nil
-	end
+local function publish(player: Player)
+	local boxes = carried[player]
+	player:SetAttribute("CarriedBoxes", if boxes and #boxes > 0 then CarriedBoxes.encode(boxes) else nil)
+	showPile(player)
 end
 
-local function returnBox(player: Player)
-	local current = carried[player]
-	if current then
-		ProductService.ReturnBox(current.ProductId, current.Quantity)
-		set(player, nil)
+-- Retorna quantas caixas voltaram ao depósito.
+function InventoryService.ReturnAll(player: Player): number
+	local boxes = carried[player] or {}
+	carried[player] = nil
+	for _, box in boxes do
+		ProductService.ReturnBox(box.ProductId, box.Quantity)
 	end
+	publish(player)
+	return #boxes
 end
 
 local function onCharacterAdded(player: Player, character: Model)
-	returnBox(player)
+	InventoryService.ReturnAll(player)
 	local humanoid = character:WaitForChild("Humanoid", 10)
 	if humanoid and humanoid:IsA("Humanoid") then
 		humanoid.Died:Connect(function()
-			returnBox(player)
+			InventoryService.ReturnAll(player)
 		end)
 	end
 end
 
-function InventoryService.GetCarried(player: Player): Carried?
-	return carried[player]
+function InventoryService.GetBoxes(player: Player): { CarriedBoxes.Box }
+	return carried[player] or {}
 end
 
--- Retorna false se o jogador já tiver algo nas mãos ou o estoque acabou.
-function InventoryService.TakeBox(player: Player, productId: string): boolean
-	if carried[player] then
-		return false
+function InventoryService.TakeBox(player: Player, productId: string): "Taken" | "HandsFull" | "OutOfStock"
+	local boxes = carried[player] or {}
+	if #boxes >= GameConfig.MaxCarriedBoxes then
+		return "HandsFull"
 	end
 	local quantity = ProductService.TakeBox(productId)
 	if quantity == 0 then
-		return false
+		return "OutOfStock"
 	end
-	set(player, { ProductId = productId, Quantity = quantity })
-	showBox(player, productId)
-	return true
+	table.insert(boxes, { ProductId = productId, Quantity = quantity })
+	carried[player] = boxes
+	publish(player)
+	return "Taken"
 end
 
-InventoryService.ReturnBox = returnBox
-
--- Coloca na prateleira o que couber e fica com o resto. Retorna quantas unidades entraram.
-function InventoryService.RestockFromHands(player: Player): number
-	local current = carried[player]
-	if not current then
-		return 0
-	end
-	local placed = ProductService.Restock(current.ProductId, current.Quantity)
-	local left = current.Quantity - placed
-	set(player, if left > 0 then { ProductId = current.ProductId, Quantity = left } else nil)
+-- Põe na prateleira o que couber de todas as caixas do produto. Retorna quantas entraram.
+function InventoryService.Restock(player: Player, productId: string): number
+	local boxes = carried[player] or {}
+	local placed = ProductService.Restock(productId, CarriedBoxes.count(boxes, productId))
+	CarriedBoxes.remove(boxes, productId, placed)
+	publish(player)
 	return placed
 end
 
+function InventoryService.Init()
+	assert(POSES[GameConfig.MaxCarriedBoxes], "MaxCarriedBoxes sem posição definida em POSES")
+end
+
 function InventoryService.Start()
-	boxFolder = Instance.new("Folder")
-	boxFolder.Name = "CarriedBoxes"
-	boxFolder.Parent = workspace
+	pileFolder = Instance.new("Folder")
+	pileFolder.Name = "CarriedBoxes"
+	pileFolder.Parent = workspace
 
 	local function onPlayerAdded(player: Player)
 		player.CharacterAdded:Connect(function(character)
@@ -128,7 +148,9 @@ function InventoryService.Start()
 		end
 	end
 	Players.PlayerAdded:Connect(onPlayerAdded)
-	Players.PlayerRemoving:Connect(returnBox)
+	Players.PlayerRemoving:Connect(function(player: Player)
+		InventoryService.ReturnAll(player)
+	end)
 	for _, player in Players:GetPlayers() do
 		task.spawn(onPlayerAdded, player)
 	end

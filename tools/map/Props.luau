@@ -141,6 +141,18 @@ function Props.stockCrate(parent, productId, x, z)
 	return model
 end
 
+-- Ponto do depósito onde se devolvem caixas, encostado em uma parede e voltado para -Z.
+function Props.returnPoint(parent, x, zWall)
+	local model = Kit.model(parent, "ReturnPoint")
+	Kit.markInteractable(model, "ReturnPoint", {})
+	Kit.box(model, "Platform", x - 2, x + 2, 0, 0.5, zWall - 2.6, zWall - 0.2, Styles.Wood)
+	Kit.box(model, "Edge", x - 2, x + 2, 0.5, 0.56, zWall - 2.6, zWall - 2.4, Styles.PriceStrip)
+	local sign = Kit.box(model, "Sign", x - 2, x + 2, 4.6, 5.9, zWall - 0.1, zWall, Styles.PriceStrip)
+	Kit.label(sign, { Enum.NormalId.Front }, "DEVOLUÇÃO", { TextSize = 30, Color = Styles.Black.Color })
+	Kit.promptAnchor(model, Vector3.new(x, 3, zWall - 1.6), Vector3.new(0, 0, -1))
+	return model
+end
+
 --[[
 	Caixa registradora ao longo de Z. O operador fica do lado +X; os clientes fazem fila do
 	lado -X, nos pontos Queue_1 (sendo atendido) em diante.

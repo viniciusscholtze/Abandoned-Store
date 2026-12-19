@@ -233,6 +233,7 @@ local function buildBackRooms(root)
 		Props.stockCrate(storage, productId, -53 + (index - 1) * 4.8, -98)
 	end
 	Props.rack(storage, random, -58, -44, -86.3, -83.2)
+	Props.returnPoint(storage, -13.5, -82.5)
 	Props.pallet(storage, random, -16, -98)
 	Props.pallet(storage, random, -8, -90)
 	local dock = Kit.box(storage, "DockDoor", -10.5, -1.5, 0, 10, -111.5, -111.2, Styles.Steel)

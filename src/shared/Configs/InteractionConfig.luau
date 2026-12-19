@@ -12,6 +12,7 @@ local Types: { [string]: TypeConfig } = {
 	LightSwitch = { MaxDistance = 6, HoldDuration = 0, RequiresLineOfSight = true },
 	Document = { MaxDistance = 7, HoldDuration = 0, RequiresLineOfSight = true },
 	StockCrate = { MaxDistance = 6, HoldDuration = 0, RequiresLineOfSight = true },
+	ReturnPoint = { MaxDistance = 7, HoldDuration = 0, RequiresLineOfSight = true },
 	Shelf = { MaxDistance = 8, HoldDuration = 0, RequiresLineOfSight = true },
 	Checkout = { MaxDistance = 7, HoldDuration = 0, RequiresLineOfSight = true },
 }
