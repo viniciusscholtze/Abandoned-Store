@@ -14,7 +14,6 @@ local Theme = require(UI.Theme)
 
 local CheckoutVisualController = {}
 
-local ITEM_DEPTH = 0.9
 local ITEM_SPACING = 0.75
 local ATTRIBUTES = { "IsOpen", "Items", "Scanned", "Subtotal" }
 
@@ -38,9 +37,8 @@ local function bind(checkout: Instance): () -> ()
 		-- O próximo item fica junto do leitor, na ponta +Z da esteira.
 		local front = belt.CFrame * CFrame.new(0, belt.Size.Y / 2, belt.Size.Z / 2 - 0.6)
 		for index = scanned + 1, #units do
-			local product = Products[units[index]]
-			if product then
-				local item = ItemFactory.create(product, ITEM_DEPTH)
+			if Products[units[index]] then
+				local item = ItemFactory.create(units[index])
 				local slot = index - scanned - 1
 				local side = if slot % 2 == 0 then -0.5 else 0.5
 				ItemFactory.place(item, front * CFrame.new(side, 0, -slot * ITEM_SPACING))

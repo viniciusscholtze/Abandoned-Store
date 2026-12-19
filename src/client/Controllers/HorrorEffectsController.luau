@@ -8,6 +8,7 @@
 ]]
 local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -150,16 +151,52 @@ local function updateMood()
 	local grading = Lighting:FindFirstChildOfClass("ColorCorrectionEffect")
 	if grading then
 		TweenService:Create(grading, info, {
-			Saturation = -0.06 - level * 0.34,
-			Contrast = 0.06 + level * 0.12,
-			TintColor = Color3.new(1, 1, 1):Lerp(Color3.fromRGB(214, 226, 218), level),
+			Saturation = -0.1 - level * 0.3,
+			Contrast = 0.12 + level * 0.1,
+			TintColor = Color3.new(0.96, 1, 0.94):Lerp(Color3.fromRGB(208, 226, 214), level),
 		}):Play()
 	end
 	local shade = if hasPower then 1 - level * 0.45 else 0.2
-	TweenService:Create(Lighting, info, { Ambient = Color3.new(0.16 * shade, 0.17 * shade, 0.18 * shade) }):Play()
+	TweenService:Create(Lighting, info, { Ambient = Color3.new(0.115 * shade, 0.125 * shade, 0.115 * shade) }):Play()
+end
+
+-- Bordas escuras, um pouco mais fechadas conforme a tensão. Fica atrás do HUD.
+local function createVignette(): (number) -> ()
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "Vignette"
+	gui.IgnoreGuiInset, gui.ResetOnSpawn, gui.DisplayOrder = true, false, -1
+	local edges = {}
+	for _, edge in { { Rotation = 0 }, { Rotation = 180 }, { Rotation = 90 }, { Rotation = 270 } } do
+		local frame = Instance.new("Frame")
+		frame.Size = UDim2.fromScale(1, 1)
+		frame.BackgroundColor3 = Color3.new(0, 0, 0)
+		frame.BorderSizePixel = 0
+		local gradient = Instance.new("UIGradient")
+		gradient.Rotation = edge.Rotation
+		gradient.Parent = frame
+		frame.Parent = gui
+		table.insert(edges, gradient)
+	end
+	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	return function(strength: number)
+		for _, gradient in edges do
+			gradient.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1 - strength),
+				NumberSequenceKeypoint.new(0.22, 1 - strength * 0.25),
+				NumberSequenceKeypoint.new(0.4, 1),
+				NumberSequenceKeypoint.new(1, 1),
+			})
+		end
+	end
 end
 
 function HorrorEffectsController.Start()
+	local setVignette = createVignette()
+	local function updateVignette()
+		setVignette(0.45 + ((sessionState:GetAttribute("Tension") or 0) :: number) / 100 * 0.35)
+	end
+	sessionState:GetAttributeChangedSignal("Tension"):Connect(updateVignette)
+	updateVignette()
 	ReplicatedStorage.Remotes.HorrorCue.OnClientEvent:Connect(function(name: string, ...: any)
 		cues[name](...)
 	end)

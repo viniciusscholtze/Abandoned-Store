@@ -12,20 +12,20 @@ Kit.roblox = roblox
 Kit.WALL_HEIGHT = 14
 
 Kit.Styles = {
-	Wall = { Material = Material.Plaster, Color = Color3.fromRGB(222, 224, 214) },
-	ServiceWall = { Material = Material.Concrete, Color = Color3.fromRGB(150, 153, 148) },
-	SalesFloor = { Material = Material.CeramicTiles, Color = Color3.fromRGB(205, 207, 198), Reflectance = 0.04 },
+	Wall = { Material = Material.Plaster, Color = Color3.fromRGB(192, 188, 166) },
+	ServiceWall = { Material = Material.Concrete, Color = Color3.fromRGB(128, 130, 120) },
+	SalesFloor = { Material = Material.CeramicTiles, Color = Color3.fromRGB(158, 154, 138), Reflectance = 0.07 },
 	ServiceFloor = { Material = Material.Concrete, Color = Color3.fromRGB(122, 124, 120) },
 	ColdFloor = { Material = Material.DiamondPlate, Color = Color3.fromRGB(150, 160, 166) },
 	BathroomFloor = { Material = Material.CeramicTiles, Color = Color3.fromRGB(150, 172, 168) },
-	Ceiling = { Material = Material.Plaster, Color = Color3.fromRGB(200, 202, 196) },
-	Green = { Material = Material.SmoothPlastic, Color = Color3.fromRGB(46, 125, 72) },
-	ShelfMetal = { Material = Material.Metal, Color = Color3.fromRGB(214, 216, 210) },
+	Ceiling = { Material = Material.Plaster, Color = Color3.fromRGB(162, 162, 146) },
+	Green = { Material = Material.SmoothPlastic, Color = Color3.fromRGB(32, 92, 58) },
+	ShelfMetal = { Material = Material.Metal, Color = Color3.fromRGB(178, 176, 160) },
 	DarkMetal = { Material = Material.Metal, Color = Color3.fromRGB(62, 66, 66) },
 	Steel = { Material = Material.Metal, Color = Color3.fromRGB(168, 174, 176) },
 	Black = { Material = Material.SmoothPlastic, Color = Color3.fromRGB(28, 30, 30) },
 	White = { Material = Material.SmoothPlastic, Color = Color3.fromRGB(236, 238, 234) },
-	PriceStrip = { Material = Material.SmoothPlastic, Color = Color3.fromRGB(244, 222, 120) },
+	PriceStrip = { Material = Material.SmoothPlastic, Color = Color3.fromRGB(206, 182, 92) },
 	-- Não usa Material.Glass: ele esconde textos e outras transparências que estejam atrás.
 	Glass = {
 		Material = Material.SmoothPlastic,
@@ -192,7 +192,7 @@ function Kit.ceilingLight(parent, zone, x, z, options)
 		zone,
 		Vector3.new(options.SizeX or 2, 0.2, options.SizeZ or 8),
 		CFrame.new(x, Kit.WALL_HEIGHT - 0.1, z),
-		options.Color or Color3.fromRGB(248, 250, 240),
+		options.Color or Color3.fromRGB(232, 244, 214),
 		-- PointLight também ilumina teto e superfícies verticais, que a SurfaceLight deixa pretos.
 		{ Class = "PointLight", Range = options.Range or 24, Brightness = options.Brightness or 0.5 }
 	)

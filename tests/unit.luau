@@ -415,6 +415,22 @@ test("os testes que rodam no Studio não têm erro de sintaxe", function()
 	end
 end)
 
+test("cada produto tem forma detalhada que cabe na prateleira", function()
+	local shapes = load("ProductShapes", "src/shared/Configs/")
+	for id, product in Products do
+		local pieces = assert(shapes[id], `{id} sem forma`)
+		assert(#pieces >= 4, `{id}: só {#pieces} peças`)
+		for _, piece in pieces do
+			assert(#piece.Color == 6 and #piece.Size == 3 and #piece.At == 3, `{id}: peça malformada`)
+			local isTurned = piece.Turn ~= nil and (piece.Turn[1] ~= 0 or piece.Turn[3] ~= 0)
+			local height = if isTurned then math.max(piece.Size[1], piece.Size[3]) else piece.Size[2]
+			assert(piece.At[2] + height / 2 <= 1.56, `{id}: alto demais`)
+			local width = if isTurned and piece.Turn[3] ~= 0 then piece.Size[2] else piece.Size[1]
+			assert(math.abs(piece.At[1]) + width / 2 <= product.Visual.Width / 2 + 0.16, `{id}: largo demais`)
+		end
+	end
+end)
+
 test("as cores das caixas são bem diferentes entre si", function()
 	local function channels(hex)
 		return { tonumber(hex:sub(1, 2), 16), tonumber(hex:sub(3, 4), 16), tonumber(hex:sub(5, 6), 16) }

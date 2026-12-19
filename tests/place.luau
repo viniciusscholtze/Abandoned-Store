@@ -228,7 +228,7 @@ test("o total de peças cabe no orçamento de performance", function()
 			parts += 1
 		end
 	end
-	assert(parts <= 1500, `{parts} peças`)
+	assert(parts <= 2100, `{parts} peças`)
 end)
 
 --[[

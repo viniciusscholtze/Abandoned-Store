@@ -8,6 +8,7 @@
 ]]
 local Kit = require("./Kit")
 local Props = require("./Props")
+local Decor = require("./Decor")
 local Tags = require("../../src/shared/Configs/Tags")
 
 local roblox = Kit.roblox
@@ -108,7 +109,7 @@ local function buildLights(root)
 	local lights = Kit.folder(root, "Lights")
 	for _, x in { -52, -37.5, -22.5, -7.5, 7.5, 22.5, 38 } do
 		for _, z in { -11, -33, -55 } do
-			Kit.ceilingLight(lights, "Sales", x, z, { Brightness = 0.45 })
+			Kit.ceilingLight(lights, "Sales", x, z, { Brightness = 0.4 })
 		end
 	end
 	for _, x in { -45, -15, 15, 45 } do
@@ -186,7 +187,9 @@ local function buildSales(root)
 		Props.pallet(sales, random, x, -68.7)
 	end
 	for number = 1, 3 do
-		Props.checkout(sales, number, -12 + (number - 1) * 16, -19, -10)
+		local x = -12 + (number - 1) * 16
+		Props.checkout(sales, number, x, -19, -10)
+		Decor.candyRack(sales, x - 1.4, -16)
 	end
 
 	Kit.box(sales, "Mat", -41, -31, 0, 0.06, -7.5, -1, Styles.Black)
@@ -467,6 +470,75 @@ local function buildHorrorSpots(root)
 	add("Forbidden", -4, 0, -85.5, 90)
 end
 
+-- O que faz a loja parecer usada.
+local function buildDecor(root)
+	local decor = Kit.folder(root, "Decor")
+	local random = Kit.random(88)
+	local dado = Kit.style(Styles.Wall, { Color = Color3.fromRGB(74, 96, 74) })
+	local skirting = Kit.style(Styles.Black, { CastShadow = false })
+
+	-- Barrado escuro nas paredes da área de vendas, com vãos nas portas.
+	for _, span in { { -60, 32 }, { 40, 44 } } do
+		Kit.box(decor, "Dado", span[1], span[2], 0, 3.2, -71.5, -71.42, dado)
+		Kit.box(decor, "Skirting", span[1], span[2], 0, 0.5, -71.42, -71.36, skirting)
+	end
+	for _, span in { { -71.5, -66.5 }, { -61.5, -49.5 }, { -44.5, -31.5 }, { -26.5, -12.5 }, { -7.5, -0.5 } } do
+		Kit.box(decor, "Dado", 43.42, 43.5, 0, 3.2, span[1], span[2], dado)
+		Kit.box(decor, "Skirting", 43.36, 43.42, 0, 0.5, span[1], span[2], skirting)
+	end
+	Decor.ceilingGrid(decor, -59.5, 43.5, -71.5, -0.5, Kit.WALL_HEIGHT, 6)
+	Decor.wornTiles(decor, random, -56, 40, -70, -2, 46)
+
+	-- Interior
+	Decor.atm(decor, CFrame.new(-58.3, 0, -14) * CFrame.Angles(0, math.rad(-90), 0))
+	Decor.baskets(decor, -44.5, -12)
+	Decor.coffeeStation(decor, CFrame.new(42.2, 0, -20) * CFrame.Angles(0, math.rad(90), 0))
+	Decor.magazineRack(decor, CFrame.new(35, 0, -1.4))
+	Decor.trashBin(decor, 41.8, -15)
+	Decor.trashBin(decor, -28, -2.4)
+	Decor.neonOpen(decor, CFrame.new(-18, 8.4, -0.75))
+	for _, at in { { -46, "LEVE 3\nPAGUE 2" }, { -38, "PROIBIDO\nFUMAR" }, { 12, "OFERTA\nDA SEMANA" }, { 28, "SORRIA\nVOCÊ ESTÁ\nSENDO\nFILMADO" } } do
+		Decor.poster(decor, CFrame.new(at[1], 6, -71.4) * HALF_TURN, at[2])
+	end
+	Decor.poster(decor, CFrame.new(43.36, 6, -38) * CFrame.Angles(0, math.rad(90), 0), "DESAPARECIDO\n\nVISTO PELA\nÚLTIMA VEZ\nNESTA LOJA")
+	Decor.poster(decor, CFrame.new(43.36, 6, -55.5) * CFrame.Angles(0, math.rad(90), 0), "CONTRATA-SE\n\nTURNO DA\nMADRUGADA")
+	Decor.extinguisher(decor, CFrame.new(30.6, 0, -71) * HALF_TURN)
+	Decor.extinguisher(decor, CFrame.new(-8, 0, -81.2))
+	Decor.camera(decor, Vector3.new(-58, 12.4, -2), Vector3.new(-20, 0, -40))
+	Decor.camera(decor, Vector3.new(42.4, 12.4, -2), Vector3.new(0, 0, -40))
+	Decor.camera(decor, Vector3.new(42.4, 12.4, -70), Vector3.new(0, 0, -30))
+	Decor.camera(decor, Vector3.new(-2, 12.4, -84), Vector3.new(-40, 0, -108))
+
+	-- Corredor técnico e depósito
+	Decor.pipes(decor, -59, 59, 12.6, -74.4)
+	Decor.pipes(decor, -59, -1, 12.8, -111)
+	Decor.trashBin(decor, 57.5, -74.5)
+
+	-- Lado de fora
+	Decor.vendingMachine(decor, CFrame.new(45, 0, 1.8) * HALF_TURN, "REFRESCO", Color3.fromRGB(150, 34, 32))
+	Decor.vendingMachine(decor, CFrame.new(49, 0, 1.8) * HALF_TURN, "LANCHES", Color3.fromRGB(38, 74, 120))
+	Decor.iceBox(decor, CFrame.new(55, 0, 1.9) * HALF_TURN)
+	Decor.trashBin(decor, -44, 1.8)
+	Decor.dumpster(decor, 74, 4)
+	for index = 0, 13 do
+		local side = if index % 2 == 0 then -1 else 1
+		Decor.tree(decor, side * (104 + index * 6), random(10, 130), random(20, 30))
+	end
+	for index = 0, 9 do
+		Decor.tree(decor, -110 + index * 25, random(96, 125), random(20, 32))
+	end
+	-- Manchas de óleo nas vagas.
+	for _, x in { -45, -25, -5, 15, 35 } do
+		local stain = Kit.part(decor, "Oil", Vector3.new(0.03, random(2, 4), random(2, 4)), CFrame.new(x + random(-1, 1), -0.28, 50) * CFrame.Angles(0, 0, math.rad(90)), {
+			Material = Enum.Material.Slate,
+			Color = Color3.fromRGB(26, 26, 28),
+			CanCollide = false,
+			CastShadow = false,
+		})
+		stain.Shape = Enum.PartType.Cylinder
+	end
+end
+
 local function buildSpawns(root)
 	local spawns = Kit.folder(root, "PlayerSpawns")
 	local style = Kit.style(Styles.Invisible, { CanCollide = false })
@@ -491,6 +563,7 @@ return function()
 	buildExterior(root)
 	buildMessSpots(root)
 	buildHorrorSpots(root)
+	buildDecor(root)
 	buildSpawns(root)
 	buildCustomerPoints(root)
 	return root

@@ -19,6 +19,7 @@ Lifecycle.run({
 	{ Name = "InvestigationService", Module = require(Services.InvestigationService) },
 	{ Name = "TaskService", Module = require(Services.TaskService) },
 	{ Name = "PowerService", Module = require(Services.PowerService) },
+	{ Name = "ProductModelService", Module = require(Services.ProductModelService) },
 	{ Name = "ProductService", Module = require(Services.ProductService) },
 	{ Name = "InventoryService", Module = require(Services.InventoryService) },
 	{ Name = "RestockService", Module = require(Services.RestockService) },

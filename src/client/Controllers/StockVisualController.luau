@@ -18,9 +18,13 @@ local SurfaceText = require(UI.SurfaceText)
 
 local StockVisualController = {}
 
-local ITEM_GAP = 0.45
+local ITEM_GAP = 0.22
+-- Distância de cada fileira até o meio da tábua, para o lado do corredor.
+local ROWS = 2
+local ROW_DEPTHS = { 0.42, -0.4 }
 local CRATE_LABEL_SIZE = 46
 local TAG_LABEL_SIZE = 30
+local SWATCH = 0.09 -- largura da faixa de cor na etiqueta
 local CORRUPTED_COLOR = Color3.fromRGB(14, 12, 12)
 
 local itemFolder = Instance.new("Folder")
@@ -36,22 +40,30 @@ local function getParts(model: Instance, name: string): { BasePart }
 	return parts
 end
 
--- Uma fileira de itens em cada tábua, ao longo do lado mais comprido dela.
-local function createShelfItems(shelf: Instance, product: Products.Product): { BasePart }
+-- Fileiras de itens em cada tábua, ao longo do lado mais comprido dela e de frente para o
+-- corredor, com pequenas imperfeições de arrumação.
+local function createShelfItems(shelf: Instance, productId: string): { BasePart }
+	local product = Products[productId]
 	local items = {}
+	local random = Random.new(#productId * 31)
+	local outward = (shelf:FindFirstChild("PromptAnchor") :: BasePart).CFrame.LookVector
 	local pitch = product.Visual.Width + ITEM_GAP
 	for _, board in getParts(shelf, "Board") do
 		local alongX = board.Size.X > board.Size.Z
 		local length = if alongX then board.Size.X else board.Size.Z
-		local depth = if alongX then board.Size.Z else board.Size.X
+		local axis = if alongX then Vector3.xAxis else Vector3.zAxis
 		local count = math.floor((length - ITEM_GAP) / pitch)
-		for index = 1, count do
-			local along = (index - (count + 1) / 2) * pitch
-			local item = ItemFactory.create(product, depth * 0.85)
-			local offset = if alongX then Vector3.new(along, 0, 0) else Vector3.new(0, 0, along)
-			local facing = if alongX then CFrame.identity else CFrame.Angles(0, math.pi / 2, 0)
-			ItemFactory.place(item, board.CFrame * CFrame.new(offset + Vector3.new(0, board.Size.Y / 2, 0)) * facing)
-			table.insert(items, item)
+		local top = board.Position + Vector3.new(0, board.Size.Y / 2, 0)
+		for row = 1, ROWS do
+			for index = 1, count do
+				local along = (index - (count + 1) / 2) * pitch + random:NextNumber(-0.06, 0.06)
+				local depth = ROW_DEPTHS[row] + random:NextNumber(-0.04, 0.04)
+				local position = top + axis * along + outward * depth
+				local turn = CFrame.Angles(0, math.rad(random:NextNumber(-7, 7)), 0)
+				local item = ItemFactory.create(productId)
+				ItemFactory.place(item, CFrame.lookAt(position, position + outward) * turn)
+				table.insert(items, item)
+			end
 		end
 	end
 	-- Ordem fixa e embaralhada: a prateleira vai ficando falhada, e não vazia por blocos.
@@ -65,15 +77,17 @@ local function bindShelf(shelf: Instance, product: Products.Product): () -> ()
 	for _, tag in getParts(shelf, "ProductTag") do
 		local label = SurfaceText.create(tag, Enum.NormalId.Front, TAG_LABEL_SIZE)
 		label.Text = tagText
+		label.TextScaled = true
+		label.Position, label.Size = UDim2.fromScale(SWATCH * 1.4, 0.08), UDim2.fromScale(1 - SWATCH * 1.8, 0.84)
 		table.insert(labels, label)
 		-- A mesma cor da caixa, para achar a prateleira sem ler.
 		local swatch = Instance.new("Frame")
-		swatch.Size = UDim2.fromScale(0.1, 1)
+		swatch.Size = UDim2.fromScale(SWATCH, 1)
 		swatch.BackgroundColor3 = Color3.fromHex(product.BoxColor)
 		swatch.BorderSizePixel = 0
 		swatch.Parent = label.Parent
 	end
-	local items = createShelfItems(shelf, product)
+	local items = createShelfItems(shelf, tostring(shelf:GetAttribute("ProductId")))
 	local function update()
 		local quantity = shelf:GetAttribute("Quantity") or 0
 		local capacity = shelf:GetAttribute("Capacity") or 1
@@ -86,6 +100,10 @@ local function bindShelf(shelf: Instance, product: Products.Product): () -> ()
 	local function updateLook()
 		local isCorrupted = shelf:GetAttribute("Corrupted") == true
 		for _, item in items do
+			if item:IsA("PartOperation") then
+				-- Com UsePartColor, a peça perde as cores próprias e fica toda desta cor.
+				item.UsePartColor = isCorrupted
+			end
 			item.Color = if isCorrupted then CORRUPTED_COLOR else Color3.fromHex(product.Visual.Color)
 			item.Material = if isCorrupted then Enum.Material.Slate else Enum.Material.SmoothPlastic
 		end
