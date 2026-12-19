@@ -335,3 +335,19 @@ O desempenho com clientes mediu 33 FPS, contra 38 e 42 antes. Havia outra janela
 - [ ] Se abrir portas carregando caixas não ficou cansativo.
 - [ ] Desempenho com uma só janela aberta.
 - [ ] O que já faltava: volume dos sons, posto com dois ou mais jogadores e celular de verdade.
+
+## Conferência por imagem (19/12/2026)
+
+A pedido do usuário, o jogador automático jogou 2 minutos no Studio e cada criatura foi fotografada em seu lugar. As fotos mostraram o que os testes não viam:
+
+| Problema | Solução |
+|---|---|
+| No avanço, a tela mostrava o peito da criatura, e não o rosto | Ela se abaixa até a altura dos olhos, com uma luz fraca no rosto |
+| O aviso de interação cobria o rosto | Some por 1,3 s durante um susto |
+| Vigia escondido atrás do letreiro e das revistas | Passou para o lado livre da janela |
+| No susto das luzes, uma placa cobria a cabeça do Gerente | Ele agora avança |
+| Pontinhos brancos nas roupas escuras | Eram fios claros do material Fabric; trocado por Rubber |
+| Rastejante quase da cor do forro | Pele escura |
+| "Bomba N: abastecer" aparecia nos corredores e sobre a fala do motorista | Só até 38 studs, e mais alto |
+
+Depois disso: unidade 40 de 40, arquivo 11 de 11, Etapa 1 28 de 28 e Etapa 5 20 de 20. As noites inteiras e as Etapas 2 e 3 não foram repetidas. O cliente sem rosto não saiu nas fotos. O desempenho mediu 32 FPS, de novo com outra partida aberta.
