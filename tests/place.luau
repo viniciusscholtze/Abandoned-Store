@@ -12,6 +12,7 @@ local roblox = require("@lune/roblox")
 local Documents = require("../src/shared/Configs/Documents")
 local GameConfig = require("../src/shared/Configs/GameConfig")
 local InteractionConfig = require("../src/shared/Configs/InteractionConfig")
+local Messes = require("../src/shared/Configs/Messes")
 local Products = require("../src/shared/Configs/Products")
 local Tags = require("../src/shared/Configs/Tags")
 local Texts = require("../src/shared/Configs/Texts")
@@ -48,6 +49,9 @@ test("a estrutura de pastas do projeto existe", function()
 			"ReplicatedStorage/Configs",
 			"ReplicatedStorage/Remotes/Notify",
 			"ReplicatedStorage/Remotes/ShowDocument",
+			"ReplicatedStorage/Remotes/NightResults",
+			"ReplicatedStorage/Remotes/OpenShop",
+			"ReplicatedStorage/Remotes/ShopRequest",
 			"ReplicatedStorage/SessionState",
 			"ServerScriptService/ServerMain",
 			"ServerScriptService/Services/InteractionService",
@@ -58,6 +62,8 @@ test("a estrutura de pastas do projeto existe", function()
 			"StarterGui/TaskUI",
 			"StarterGui/InteractionUI",
 			"StarterGui/InvestigationUI",
+			"StarterGui/ShopUI",
+			"StarterGui/ResultsUI",
 		}
 	do
 		local current = game
@@ -92,7 +98,7 @@ test("cada interativo tem tipo, âncora, rótulo e dados válidos", function()
 		local kind = target:GetAttribute("InteractionType")
 		byType[kind] = (byType[kind] or 0) + 1
 	end
-	for kind, expected in { Door = 10, LightSwitch = 9, Document = 3, Shelf = 15, StockCrate = 15, Checkout = 3, ReturnPoint = 1 } do
+	for kind, expected in { Door = 10, LightSwitch = 9, Document = 3, Shelf = 15, StockCrate = 15, Checkout = 3, ReturnPoint = 1, Terminal = 1 } do
 		assert(byType[kind] == expected, `{kind}: esperados {expected}, há {byType[kind]}`)
 	end
 	for _, target in interactables do
@@ -142,6 +148,33 @@ test("cada produto tem uma prateleira e uma pilha no depósito", function()
 			assert(found[productId], `{productId} sem {tag}`)
 		end
 	end
+end)
+
+test("cada tipo de bagunça tem modelo interativo e pontos suficientes no mapa", function()
+	local models = game:GetService("ServerStorage"):FindFirstChild("Messes")
+	local spots, total = {}, 0
+	for _, spot in tagged(Tags.MessSpot) do
+		local kind = spot:GetAttribute("Kind")
+		assert(Messes.Kinds[kind], `{spot.Name}: tipo {kind} inexistente`)
+		assert(kind ~= "Expired" or Products[spot:GetAttribute("ProductId")], "ponto de vencidos sem produto")
+		spots[kind] = (spots[kind] or 0) + 1
+		total += 1
+	end
+	for kind, mess in Messes.Kinds do
+		assert(spots[kind], `{kind}: sem pontos`)
+		assert(Texts[mess.ActionKey] and Texts[mess.ObjectKey], `{kind}: sem texto`)
+		local model = models:FindFirstChild(kind)
+		assert(model and model:HasTag(Tags.Interactable), `{kind}: sem modelo interativo`)
+		assert(model:GetAttribute("InteractionType") == "Mess", `{kind}: tipo de interação`)
+		assert(model:FindFirstChild("PromptAnchor"), `{kind}: sem âncora`)
+		local base = model.PrimaryPart
+		assert(base and base.CFrame.Position.Magnitude == 0, `{kind}: sem pivô na origem, afundaria no piso`)
+		for _, part in model:GetDescendants() do
+			assert(not part:IsA("BasePart") or part.Anchored, `{kind}: peça solta`)
+		end
+	end
+	local most = Messes.MaxBase + Messes.MaxPerPlayer * GameConfig.MaxPlayers
+	assert(total >= most, `{total} pontos para até {most} bagunças`)
 end)
 
 test("há um ponto de entrada por jogador", function()
@@ -264,6 +297,16 @@ test("todas as áreas são alcançáveis a pé e a sala lacrada não é", functi
 		elseif target:HasTag(Tags.CustomerSpawn) or string.match(target.Name, "^Queue_") then
 			local spot = target.CFrame.Position
 			assert(isReached(snap(spot.X), snap(spot.Z)), `ponto inalcançável: {target:GetFullName()}`)
+		elseif target:HasTag(Tags.MessSpot) then
+			-- Alguns ficam sobre móveis: basta alcançar um lugar ao lado.
+			local position = target.CFrame.Position
+			local found = false
+			for dx = -3, 3, 0.5 do
+				for dz = -3, 3, 0.5 do
+					found = found or isReached(snap(position.X + dx), snap(position.Z + dz))
+				end
+			end
+			assert(found, `bagunça inalcançável: {target.Name} em {position}`)
 		end
 	end
 end)

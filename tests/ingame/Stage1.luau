@@ -1,11 +1,11 @@
 -- Etapa 1: entrada, movimento, HUD, portas, luzes, documentos e desempenho.
 -- A loja roda sem clientes nesta variante, para ninguém mexer na porta durante o teste.
 local CollectionService = game:GetService("CollectionService")
-local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Documents = require(ReplicatedStorage.Configs.Documents)
+local Format = require(ReplicatedStorage.Modules.Format)
 local DoorMotion = require(ReplicatedStorage.Modules.DoorMotion)
 local MovementConfig = require(ReplicatedStorage.Configs.MovementConfig)
 local Tags = require(ReplicatedStorage.Configs.Tags)
@@ -100,9 +100,7 @@ local function testDocument(target: Instance)
 	end
 	assert(foundTitle, "título errado")
 	-- O botão só responde a entrada real; o fechamento é conferido à mão.
-	screen.Enabled = false
-	ProximityPromptService.Enabled = true
-	task.wait(0.3)
+	Harness.dismiss(screen)
 end
 
 return function()
@@ -121,9 +119,10 @@ return function()
 
 	test("HUD mostra noite, horário e dinheiro do servidor", function()
 		assert(hasText(playerGui.MainHUD, "NOITE 1"), "noite")
-		assert(hasText(playerGui.MainHUD, "22:00"), "horário")
+		local minutes = ReplicatedStorage.SessionState:GetAttribute("ClockMinutes")
+		assert(minutes < 22 * 60 + 30 and hasText(playerGui.MainHUD, Format.clock(minutes)), "horário")
 		assert(hasText(playerGui.MainHUD, "$0"), "dinheiro")
-		assert(hasText(playerGui.TaskUI, Text.get("hud.noTasks")), "tarefas")
+		assert(hasText(playerGui.TaskUI, Text.get("hud.tasks")), "tarefas")
 	end)
 
 	test("HUD acompanha mudanças de dinheiro", function()

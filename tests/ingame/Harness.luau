@@ -103,7 +103,7 @@ end
 
 local function trigger(prompt: ProximityPrompt)
 	prompt:InputHoldBegin()
-	task.wait()
+	task.wait(if prompt.HoldDuration > 0 then prompt.HoldDuration + 0.3 else 0)
 	prompt:InputHoldEnd()
 end
 
@@ -112,6 +112,13 @@ Harness.character, Harness.humanoid, Harness.root = character, humanoid, root
 Harness.camera = camera
 Harness.report, Harness.test, Harness.waitUntil = report, test, waitUntil
 Harness.approach, Harness.trigger = approach, trigger
+
+-- Fecha uma tela sem usar o botão, que só responde a entrada real.
+function Harness.dismiss(screen: ScreenGui)
+	screen.Enabled = false
+	ProximityPromptService.Enabled = true
+	task.wait(0.3)
+end
 
 function Harness.hasText(gui: Instance, text: string): boolean
 	for _, descendant in gui:GetDescendants() do

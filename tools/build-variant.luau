@@ -3,6 +3,7 @@
 	Uso, depois de montar o jogo:
 	  lune run tools/build-variant stage1   build/TesteEtapa1.rbxl
 	  lune run tools/build-variant stage2   build/TesteEtapa2.rbxl
+	  lune run tools/build-variant stage3   build/TesteEtapa3.rbxl
 	  lune run tools/build-variant remote   build/AbandonedStoreRemoto.rbxl: câmera para acesso remoto
 ]]
 local fs = require("@lune/fs")
@@ -30,21 +31,56 @@ local function addTests(scripts, stages)
 	folder.Parent = scripts
 end
 
+-- Troca valores de um módulo de configuração; cada texto precisa aparecer uma única vez.
+local function configure(game, moduleName, replacements)
+	local config = game:GetService("ReplicatedStorage").Configs:FindFirstChild(moduleName)
+	local source = config.Source
+	for old, new in replacements do
+		local from, to = string.find(source, old, 1, true)
+		assert(from and not string.find(source, old, to, true), `{moduleName}: "{old}" não é único`)
+		source = string.sub(source, 1, from - 1) .. new .. string.sub(source, to + 1)
+	end
+	config.Source = source
+end
+
+local function removeMesses(game)
+	configure(game, "Messes", { ["MaxBase = 6"] = "MaxBase = 0", ["MaxPerPlayer = 2"] = "MaxPerPlayer = 0" })
+end
+
 local VARIANTS = {
 	stage1 = {
 		Output = "build/TesteEtapa1.rbxl",
 		Apply = function(game, scripts)
 			addTests(scripts, { "Stage1" })
-			local config = game:GetService("ReplicatedStorage").Configs.CustomerConfig
-			local source, count = string.gsub(config.Source, "Enabled = true", "Enabled = false")
-			assert(count == 1, "CustomerConfig.Enabled não encontrado")
-			config.Source = source
+			configure(game, "CustomerConfig", { ["Enabled = true"] = "Enabled = false" })
+			removeMesses(game)
 		end,
 	},
 	stage2 = {
 		Output = "build/TesteEtapa2.rbxl",
-		Apply = function(_, scripts)
+		Apply = function(game, scripts)
 			addTests(scripts, { "Stage2" })
+			configure(game, "NightConfig", {
+				['"Preparation", Seconds = 180'] = '"Preparation", Seconds = 3',
+				['"Shift", Seconds = 360'] = '"Shift", Seconds = 900',
+			})
+			removeMesses(game)
+		end,
+	},
+	-- Uma noite curta, inteira, com um script de servidor que dá dinheiro ao teste.
+	stage3 = {
+		Output = "build/TesteEtapa3.rbxl",
+		Apply = function(game, scripts)
+			addTests(scripts, { "Stage3" })
+			addScript(game:GetService("ServerScriptService"), "Script", "TestGrant", "tests/ingame/Grant.server.luau")
+			configure(game, "NightConfig", {
+				['"Preparation", Seconds = 180'] = '"Preparation", Seconds = 120',
+				['"Shift", Seconds = 360'] = '"Shift", Seconds = 120',
+				['"Closing", Seconds = 180'] = '"Closing", Seconds = 15',
+				["ResultsSeconds = 25"] = "ResultsSeconds = 12",
+			})
+			-- 11 bagunças no começo: uma rodada completa do sorteio, com todos os tipos.
+			configure(game, "Messes", { ["InitialBase = 4"] = "InitialBase = 9", ["MaxBase = 6"] = "MaxBase = 9" })
 		end,
 	},
 	remote = {
@@ -58,7 +94,7 @@ local VARIANTS = {
 }
 
 local variant = VARIANTS[process.args[1]]
-assert(variant, "informe a variante: stage1, stage2 ou remote")
+assert(variant, "informe a variante: stage1, stage2, stage3 ou remote")
 
 local game = roblox.deserializePlace(fs.readFile("build/AbandonedStore.rbxl"))
 variant.Apply(game, game:GetService("StarterPlayer"):FindFirstChild("StarterPlayerScripts"))

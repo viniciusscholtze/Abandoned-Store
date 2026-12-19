@@ -12,6 +12,14 @@ end
 
 local CheckoutOrder = load("CheckoutOrder", "src/server/Data/")
 local CarriedBoxes = load("CarriedBoxes")
+local NightClock = load("NightClock", "src/server/Data/")
+local RewardCalculator = load("RewardCalculator", "src/server/Data/")
+local TaskBoard = load("TaskBoard", "src/server/Data/")
+local EconomyConfig = load("EconomyConfig", "src/shared/Configs/")
+local NightConfig = load("NightConfig", "src/shared/Configs/")
+local Tasks = load("Tasks", "src/shared/Configs/")
+local Upgrades = load("Upgrades", "src/shared/Configs/")
+local UpgradeRules = load("UpgradeRules")
 local StockLedger = load("StockLedger", "src/server/Data/")
 local Products = load("Products", "src/shared/Configs/")
 local Format = load("Format")
@@ -42,6 +50,12 @@ test("Format.clock formata e passa da meia-noite", function()
 	equal(Format.clock(22 * 60), "22:00")
 	equal(Format.clock(24 * 60 + 5), "00:05")
 	equal(Format.clock(90.9), "01:30")
+end)
+
+test("Format.countdown mostra minutos e segundos", function()
+	equal(Format.countdown(0), "0:00")
+	equal(Format.countdown(95), "1:35")
+	equal(Format.countdown(360), "6:00")
 end)
 
 test("Format.money agrupa milhares", function()
@@ -104,6 +118,12 @@ test("Stamina esgota, bloqueia a corrida e libera após recuperar", function()
 	stamina:Step(1, false)
 	equal(stamina.IsExhausted, false)
 	equal(stamina:Step(0.1, true), true)
+end)
+
+test("Stamina gasta menos com a melhoria de fôlego", function()
+	local stamina = Stamina.new(STAMINA)
+	stamina:Step(1, true, 0.6)
+	equal(stamina.Value, 0.7)
 end)
 
 test("Stamina nunca sai de 0 a 1", function()
@@ -212,10 +232,11 @@ test("StockLedger nunca cria nem perde unidades em 5000 operações aleatórias"
 	local ledger = newLedger()
 	local milk = ledger:Get("Milk")
 	local operations =
-		{ "TakeFromStorage", "ReturnToStorage", "PlaceOnShelf", "Reserve", "Release", "Sell" }
+		{ "TakeFromStorage", "ReturnToStorage", "PlaceOnShelf", "Reserve", "Release", "Sell", "Discard", "Receive" }
 	for _ = 1, 5000 do
 		ledger[operations[math.random(#operations)]](ledger, "Milk", math.random(0, 5))
-		equal(milk.Storage + milk.InTransit + milk.Shelf + milk.Reserved + milk.Sold, 24)
+		local total = milk.Storage + milk.InTransit + milk.Shelf + milk.Reserved + milk.Sold + milk.Discarded
+		equal(total, 24 + milk.Received)
 		assert(milk.Shelf <= milk.ShelfCapacity, "prateleira acima da capacidade")
 		for _, value in milk do
 			assert(value >= 0, "quantidade negativa")
@@ -260,6 +281,152 @@ test("o catálogo tem de 10 a 15 produtos coerentes", function()
 		assert(product.Visual.Height <= 1.45, `{id}: alto demais para a prateleira`)
 	end
 	assert(count >= 10 and count <= 15, `{count} produtos`)
+end)
+
+test("NightClock divide a noite em fases e leva o relógio de 22:00 a 06:00", function()
+	equal(NightClock.getDuration(NightConfig), 12 * 60)
+	local function at(elapsed, phase, remaining)
+		local id, left = NightClock.getPhase(NightConfig, elapsed)
+		equal(id, phase)
+		equal(left, remaining)
+	end
+	at(0, "Preparation", 180)
+	at(179, "Preparation", 1)
+	at(180, "Shift", 360)
+	at(540, "Closing", 180)
+	at(720, nil, 0)
+	equal(Format.clock(NightClock.getClockMinutes(NightConfig, 0)), "22:00")
+	equal(Format.clock(NightClock.getClockMinutes(NightConfig, 360)), "02:00")
+	equal(Format.clock(NightClock.getClockMinutes(NightConfig, 9999)), "06:00")
+end)
+
+test("TaskBoard soma, para na meta e deixa um estado voltar atrás", function()
+	local board = TaskBoard.new({
+		{ Id = "A", Work = "Restock", Goal = 10, GoalPerPlayer = 5, Reward = 30 },
+		{ Id = "B", Work = "Tidy", Goal = 1, Reward = 20 },
+		{ Id = "C", Work = "AllTeamTasks", Goal = 2, Reward = 40 },
+	}, 2)
+	equal(board.Tasks[1].Goal, 20)
+	board:Add("Restock", 12)
+	equal(board.Tasks[1].Progress, 12)
+	equal(board:GetCompleted(), 0)
+	board:Add("Restock", 12)
+	equal(board.Tasks[1].Progress, 20)
+	board:Set("Tidy", 1)
+	equal(board:GetCompleted("AllTeamTasks"), 2)
+	board:Set("AllTeamTasks", 2)
+	equal(select(2, board:GetCompleted()), 90)
+	board:Set("Tidy", 0)
+	equal(board.Tasks[2].Progress, 0)
+	equal(board:GetCompleted("AllTeamTasks"), 1)
+end)
+
+test("a meta de concluir tudo é igual ao número de tarefas da equipe", function()
+	local team, individual, ids = 0, 0, {}
+	for _, definition in Tasks.Definitions do
+		assert(not ids[definition.Id], `{definition.Id} repetida`)
+		ids[definition.Id] = true
+		assert(definition.Name ~= "" and definition.Description ~= "" and definition.Reward > 0, definition.Id)
+		if definition.Type == "Individual" then
+			individual += 1
+		elseif definition.Work ~= "AllTeamTasks" then
+			team += 1
+		end
+	end
+	equal(ids.AllTeam, true)
+	for _, definition in Tasks.Definitions do
+		if definition.Work == "AllTeamTasks" then
+			equal(definition.Goal, team)
+		end
+	end
+	assert(individual >= Tasks.IndividualPerNight, "faltam tarefas individuais")
+end)
+
+local function reward(overrides)
+	local input = {
+		Actions = 10,
+		Work = { Restock = 40, Serve = 5 },
+		IndividualReward = 55,
+		TeamReward = 90,
+		HasSurvived = true,
+		Multiplier = 1,
+	}
+	for key, value in overrides do
+		input[key] = value
+	end
+	return RewardCalculator.calculate(EconomyConfig, input)
+end
+
+test("RewardCalculator soma participação, tarefas, sobrevivência e desempenho", function()
+	local result = reward({})
+	equal(result.Performance, 25) -- 40 * 0,25 + 5 * 3
+	equal(result.Total, 30 + 55 + 90 + 20 + 25)
+	equal(reward({ HasSurvived = false }).Total, 200)
+	equal(reward({ Work = { Serve = 999 } }).Performance, EconomyConfig.MaxPerformance)
+	equal(reward({ Multiplier = 1.1 }).Bonus, 22)
+	equal(reward({ Multiplier = 1.1 }).Total, 242)
+end)
+
+test("RewardCalculator não paga participação nem bônus da equipe a quem ficou parado", function()
+	local result = reward({ Actions = EconomyConfig.MinActions - 1, IndividualReward = 0 })
+	equal(result.IsActive, false)
+	equal(result.Total, 0)
+end)
+
+test("cada melhoria tem um preço por nível e efeito crescente", function()
+	for id, upgrade in Upgrades do
+		equal(#upgrade.Prices, #upgrade.Values)
+		equal(UpgradeRules.getValue(upgrade, 0), upgrade.Base)
+		equal(UpgradeRules.getValue(upgrade, 99), upgrade.Values[#upgrade.Values])
+		equal(UpgradeRules.getNextPrice(upgrade, #upgrade.Values), nil)
+		for level, price in upgrade.Prices do
+			assert(price > (upgrade.Prices[level - 1] or 0), `{id}: preço do nível {level}`)
+			assert(upgrade.Values[level] ~= (upgrade.Values[level - 1] or upgrade.Base), `{id}: nível {level} sem efeito`)
+		end
+	end
+end)
+
+test("os testes que rodam no Studio não têm erro de sintaxe", function()
+	for _, name in fs.readDir("tests/ingame") do
+		luau.compile(fs.readFile(`tests/ingame/{name}`))
+	end
+end)
+
+test("todo texto pedido pelo código existe em Texts", function()
+	local Texts = load("Texts", "src/shared/Configs/")
+	local count = 0
+	local function scan(folder)
+		for _, name in fs.readDir(folder) do
+			local path = `{folder}/{name}`
+			if fs.isDir(path) then
+				scan(path)
+			elseif name ~= "Texts.luau" then
+				-- Chaves têm a forma "grupo.nome"; as terminadas em ponto são completadas no código.
+				for group, rest in string.gmatch(fs.readFile(path), '"(%l+)%.([%w%.]+)"') do
+					if Texts[`{group}.{rest}`] then
+						count += 1
+					else
+						local isPrefix = string.sub(rest, -1) == "."
+						assert(isPrefix or group == "src", `{path}: chave inexistente "{group}.{rest}"`)
+					end
+				end
+			end
+		end
+	end
+	scan("src")
+	assert(count > 40, `só {count} chaves encontradas`)
+	for _, key in
+		{
+			"notify.phase.Preparation", "notify.phase.Shift", "notify.phase.Closing", "notify.phase.Results",
+			"hud.phase.Preparation", "hud.phase.Shift", "hud.phase.Closing", "hud.phase.Results",
+			"notify.shop.Ordered", "notify.shop.StorageFull", "notify.shop.NoMoney", "notify.shop.Bought",
+			"notify.shop.MaxLevel", "shop.tab.Order", "shop.tab.Team", "shop.tab.Personal",
+			"results.Participation", "results.Individual", "results.Team", "results.Survival",
+			"results.Performance", "results.Bonus",
+		}
+	do
+		assert(Texts[key], `falta {key}`)
+	end
 end)
 
 print(`\n{total - failures}/{total} testes passaram`)

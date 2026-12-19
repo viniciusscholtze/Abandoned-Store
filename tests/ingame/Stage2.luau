@@ -81,35 +81,6 @@ local function testRestock(productId)
 end
 
 return function()
-		local id, count = carried()
-		return id == productId and count == amount
-	end
-end
-
--- Produto com espaço para uma caixa inteira, para o resultado não depender dos clientes.
-local function testRestock(productId)
-	local product = Products[productId]
-	local crate, shelf = find(Tags.StockCrate, productId), find(Tags.ProductShelf, productId)
-
-	local storage = quantity(crate)
-	trigger(approach(crate))
-	expect(isCarrying(productId, product.BoxSize), "não pegou a caixa")
-	assert(quantity(crate) == storage - product.BoxSize, "o depósito não diminuiu")
-	assert(playerGui.MainHUD.Carried.Visible, "indicador de carga não apareceu")
-	assert(#workspace.CarriedBoxes:GetChildren() == 1, "a caixa não aparece nas mãos")
-
-	local before = quantity(shelf)
-	trigger(approach(shelf))
-	expect(function()
-		return carried() == nil
-	end, "continuou com a caixa")
-	-- Um cliente pode ter levado até 2 unidades neste intervalo.
-	local gained = quantity(shelf) - before
-	assert(gained <= product.BoxSize and gained >= product.BoxSize - 2, `a prateleira ganhou {gained}`)
-	assert(#workspace.CarriedBoxes:GetChildren() == 0, "a caixa continuou nas mãos")
-end
-
-return function()
 	character:PivotTo(CFrame.new(5, 3.2, -45))
 	task.wait(2)
 
