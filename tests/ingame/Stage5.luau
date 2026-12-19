@@ -288,6 +288,7 @@ return function()
 	testCreature("StockerSeen", "Stocker", Vector3.new(-13, 3.2, -4), Vector3.new(-13, 5, 20), { Approach = 14 })
 	testCreature("WindowKnock", "Watcher", Vector3.new(0, 3.2, -9.5), Vector3.new(0, 5, 2))
 	testCreature("LightsChase", "Stocker", Vector3.new(-13, 3.2, -24), Vector3.new(-13, 5, -2))
+	testCreature("InYourFace", nil, Vector3.new(-13, 3.2, -30), Vector3.new(-13, 5, -5))
 	testCreature("BehindYou", nil, Vector3.new(-13, 3.2, -14), Vector3.new(-13, 5, -33))
 	local office = find(Tags.Door, function(door)
 		return door.Name == "Office"

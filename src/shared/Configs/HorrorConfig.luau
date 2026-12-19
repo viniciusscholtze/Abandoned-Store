@@ -24,9 +24,13 @@ local HorrorConfig = {
 	Interval = { Calm = 22, Intense = 9 },
 	FirstEventDelay = 12,
 	-- Passado este tempo sem ninguém ver um susto, o próximo é obrigatoriamente um (Major).
-	MaxSecondsWithoutScare = 40,
+	MaxSecondsWithoutScare = 28,
+	-- E, passado este, vem o que funciona em qualquer lugar (Trigger = "Overdue").
+	GuaranteedScareSeconds = 50,
+	-- Depois de falhar, um acontecimento espera isto antes de ser tentado de novo.
+	FailureCooldown = 20,
 	-- Respiro mínimo entre dois sustos.
-	MinSecondsBetweenScares = 11,
+	MinSecondsBetweenScares = 12,
 	-- O alívio depois de um evento forte some ao longo destes segundos.
 	ReliefSeconds = 45,
 

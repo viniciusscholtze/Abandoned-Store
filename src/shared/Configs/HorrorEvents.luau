@@ -5,6 +5,7 @@
 	Sem Trigger, são sorteados pelo HorrorDirector de tempos em tempos. Com Trigger, respondem a
 	algo que um jogador acabou de fazer:
 	  Door (abriu uma porta de serviço), Fueling (ligou uma bomba), Delivery (chegou um pedido)
+	Overdue é do próprio diretor: faz tempo demais que ninguém leva um susto.
 ]]
 export type Event = {
 	Id: string,
@@ -24,6 +25,7 @@ export type Event = {
 	Trigger: string?,
 	Chance: number?, -- de responder ao Trigger
 	Major: boolean?, -- susto: alguém precisa ver para contar
+	Waits: boolean?, -- fica à espera de ser visto, sem impedir outros enquanto isso
 }
 
 local WITH_CUSTOMERS = { "Shift" }
@@ -35,14 +37,16 @@ local HorrorEvents: { Event } = {
 	{ Id = "PumpStalker", Trigger = "Fueling", Chance = 0.7, Min = 14, MinNight = 1, Cooldown = 45, Weight = 1, Relief = 5, Major = true },
 	{ Id = "CargoThing", Trigger = "Delivery", Chance = 0.6, Min = 14, MinNight = 1, Cooldown = 60, Weight = 1, Relief = 5, Major = true },
 
+	{ Id = "InYourFace", Trigger = "Overdue", Min = 10, MinNight = 1, Cooldown = 0, Weight = 1, Relief = 3, Major = true },
+
 	-- Sustos sorteados
 	{ Id = "BehindYou", Min = 18, MinNight = 1, Cooldown = 45, Weight = 4, Relief = 4, Major = true },
-	{ Id = "WindowKnock", Min = 15, MinNight = 1, Cooldown = 55, Weight = 3, Relief = 2, Major = true },
-	{ Id = "StockerSeen", Min = 16, MinNight = 1, Cooldown = 45, Weight = 4, Relief = 4, Major = true },
-	{ Id = "Watcher", Min = 15, MinNight = 1, Cooldown = 60, Weight = 2, Relief = 2, Major = true },
+	{ Id = "WindowKnock", Min = 15, MinNight = 1, Cooldown = 55, Weight = 3, Relief = 2, Major = true, Waits = true },
+	{ Id = "StockerSeen", Min = 16, MinNight = 1, Cooldown = 45, Weight = 4, Relief = 4, Major = true, Waits = true },
+	{ Id = "Watcher", Min = 15, MinNight = 1, Cooldown = 60, Weight = 2, Relief = 2, Major = true, Waits = true },
 	{ Id = "CeilingCrawler", Min = 24, MinNight = 1, Cooldown = 60, Weight = 4, Relief = 4, Major = true },
-	{ Id = "ManagerInOffice", Min = 22, MinNight = 1, Cooldown = 110, Weight = 2, Relief = 5, Major = true },
-	{ Id = "ForbiddenVisitor", Min = 24, MinNight = 1, Phases = AFTER_OPENING, Cooldown = 70, Weight = 2, Relief = 3, Major = true },
+	{ Id = "ManagerInOffice", Min = 22, MinNight = 1, Cooldown = 110, Weight = 2, Relief = 5, Major = true, Waits = true },
+	{ Id = "ForbiddenVisitor", Min = 24, MinNight = 1, Phases = AFTER_OPENING, Cooldown = 70, Weight = 2, Relief = 3, Major = true, Waits = true },
 	{ Id = "LightsChase", Min = 26, MinNight = 1, Cooldown = 75, Weight = 3, Relief = 4, Major = true },
 
 	-- Clima

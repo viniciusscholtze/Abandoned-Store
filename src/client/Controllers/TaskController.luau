@@ -2,6 +2,7 @@
 -- Lista de tarefas. Acompanha Player/Tasks e SessionState/TeamTasks (ver TaskService).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Tasks = require(ReplicatedStorage.Configs.Tasks)
 local Format = require(ReplicatedStorage.Modules.Format)
@@ -58,6 +59,17 @@ local function createRow(state: Instance): Frame?
 		name.TextColor3 = if isDone then Theme.Done else Theme.Light
 		progress.TextColor3 = name.TextColor3
 	end
+	-- Na tela do celular, só o essencial: nome e progresso.
+	local function fit()
+		local isTouch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+		bottom.Visible = not isTouch
+		row.Size = UDim2.new(1, 0, 0, if isTouch then 21 else 38)
+	end
+	local connection = UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(fit)
+	row.Destroying:Once(function()
+		connection:Disconnect()
+	end)
+	fit()
 	state:GetAttributeChangedSignal("Progress"):Connect(update)
 	state:GetAttributeChangedSignal("Goal"):Connect(update)
 	update()

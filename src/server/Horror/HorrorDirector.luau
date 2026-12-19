@@ -85,13 +85,14 @@ end
 
 -- Registra e roda. Se não der certo, desfaz o registro e deixa outro tentar logo.
 local function perform(event: HorrorEvents.Event, tension: number, context: any?)
-	local previousId, previousAt = lastId, lastAt[event.Id]
+	local previousId = lastId
 	lastId, lastAt[event.Id] = event.Id, os.clock()
 	counts[event.Id] = (counts[event.Id] or 0) + 1
 	nextAt = os.clock() + HorrorModel.getInterval(HorrorConfig, tension) * random:NextNumber(0.75, 1.25)
-	isScaring = event.Major == true
+	local isExclusive = event.Major == true and not event.Waits
+	isScaring = isScaring or isExclusive
 	local hasHappened = run(event, context)
-	if event.Major then
+	if isExclusive then
 		isScaring = false
 	end
 	if RunService:IsStudio() then
@@ -105,19 +106,22 @@ local function perform(event: HorrorEvents.Event, tension: number, context: any?
 		end
 	else
 		lastId = previousId
-		-- Um susto que ninguém viu ainda espera um pouco; o que nem começou fica livre já.
-		lastAt[event.Id] = if os.clock() - (lastAt[event.Id] :: number) > 2 then lastAt[event.Id] else previousAt
+		-- Espera um pouco antes de tentar o mesmo de novo.
+		lastAt[event.Id] = os.clock() - math.max(0, event.Cooldown - HorrorConfig.FailureCooldown)
 		counts[event.Id] -= 1
-		nextAt = os.clock() + RETRY_SECONDS
+		-- Quem ficou à espera não atrasa os que vieram depois.
+		nextAt = math.min(nextAt, os.clock() + RETRY_SECONDS)
 	end
 end
 
 local function tryNext(now: number, phase: string, tension: number)
-	local needsScare = now - lastScareAt > HorrorConfig.MaxSecondsWithoutScare
+	local calmSeconds = now - lastScareAt
+	local needsScare = calmSeconds > HorrorConfig.MaxSecondsWithoutScare
+	local trigger = if calmSeconds > HorrorConfig.GuaranteedScareSeconds then "Overdue" else nil
 	local state = getState(now, phase, tension)
-	local picked = HorrorModel.pick(HorrorEvents :: any, state, random:NextNumber(), nil, needsScare)
+	local picked = HorrorModel.pick(HorrorEvents :: any, state, random:NextNumber(), trigger, needsScare)
 	nextAt = now + RETRY_SECONDS
-	if picked and not (isScaring and picked.Major) then
+	if picked and not (isScaring and picked.Major and not findEvent(picked.Id).Waits) then
 		task.spawn(perform, findEvent(picked.Id), tension)
 	end
 end

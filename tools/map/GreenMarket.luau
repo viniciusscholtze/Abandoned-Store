@@ -24,7 +24,7 @@ local TOWARD_LEFT = CFrame.Angles(0, math.rad(90), 0) -- de frente para -X
 -- Vagas e bombas: X de cada uma. Os carros param de frente para a loja (ver CarPath).
 local PARKING, PARKING_Z = { -52, -40, -28 }, 46
 local PUMPS, PUMP_Z = { 4, 20, 36 }, 32
-local ISLAND_OFFSET = -7.5 -- a bomba fica do lado do motorista
+local ISLAND_OFFSET = -8.6 -- a bomba fica do lado do motorista
 local LANE_Z0, LANE_Z1 = 64, 76
 
 local function buildStructure(root)

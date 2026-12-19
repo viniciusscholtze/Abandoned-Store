@@ -82,15 +82,30 @@ function Effects.DoorAmbush(context: { Player: Player, Door: Instance }): boolea
 	return true
 end
 
+-- Um lugar livre às costas de alguém: o mais longe que couber, ou um pouco para o lado.
+local BEHIND_DISTANCES, BEHIND_ANGLES = { 8, 6, 4.5 }, { 0, 25, -25, 45, -45 }
+local function findBehind(observer: Observers.Observer): Vector3?
+	for _, distance in BEHIND_DISTANCES do
+		for _, angle in BEHIND_ANGLES do
+			local direction = CFrame.Angles(0, math.rad(angle), 0) * -flat(observer.Look)
+			if isOpen(observer.Position, direction, distance + 1.2) then
+				return observer.Position + direction * distance
+			end
+		end
+	end
+	return nil
+end
+
 -- Algo chega por trás de quem está sozinho, e espera a pessoa se virar.
-local BEHIND_DISTANCE, BEHIND_SECONDS = 8, 13
+local BEHIND_SECONDS, FOLLOW_DISTANCE = 13, 10
 function Effects.BehindYou(): boolean
 	local target, isolation = Observers.mostIsolated()
-	if not target or isolation < 12 or not isOpen(target.Position, -target.Look, BEHIND_DISTANCE + 2) then
+	local place = target and findBehind(target)
+	if not (target and place) or isolation < 12 then
 		return false
 	end
 	local name = if random:NextNumber() < 0.5 then "Stocker" else "Watcher"
-	local creature = Apparition.create(name, standing(target.Position - target.Look * BEHIND_DISTANCE, target.Position))
+	local creature = Apparition.create(name, standing(place, target.Position))
 	local root = creature.PrimaryPart :: BasePart
 	AudioService.PlayTo(target.Player, "Breath", root.Position + Vector3.new(0, 5, 0))
 	local deadline = os.clock() + BEHIND_SECONDS
@@ -112,9 +127,10 @@ function Effects.BehindYou(): boolean
 			return true
 		end
 		-- Continua logo atrás se a pessoa andar.
-		if Observers.flatDistance(root.Position, observer.Position) > BEHIND_DISTANCE + 2 then
-			if isOpen(observer.Position, -observer.Look, BEHIND_DISTANCE + 1) then
-				root.CFrame = standing(observer.Position - observer.Look * BEHIND_DISTANCE, observer.Position)
+		if Observers.flatDistance(root.Position, observer.Position) > FOLLOW_DISTANCE then
+			local following = findBehind(observer)
+			if following then
+				root.CFrame = standing(following, observer.Position)
 			end
 		end
 		if os.clock() > nextBreath then
@@ -123,6 +139,39 @@ function Effects.BehindYou(): boolean
 		end
 	end
 	creature:Destroy()
+	return false
+end
+
+-- A luz falha, e quando volta há algo bem na frente de quem está sozinho.
+local FACE_DISTANCES = { 10, 7.5, 5.5, 4 }
+function Effects.InYourFace(): boolean
+	local target = Observers.mostIsolated()
+	if not target then
+		return false
+	end
+	Lights.flickerAt(target.Position, 0.8)
+	AudioService.PlayTo(target.Player, "Growl", target.Position)
+	task.wait(0.5)
+	local observer = getObserver(target.Player)
+	if not observer then
+		return false
+	end
+	for _, distance in FACE_DISTANCES do
+		if isOpen(observer.Position, flat(observer.Look), distance + 1) then
+			local position = observer.Position + flat(observer.Look) * distance
+			local creature = Apparition.create(
+				DOOR_CREATURES[random:NextInteger(1, #DOOR_CREATURES)],
+				standing(position, observer.Position)
+			)
+			task.wait(0.15)
+			creature:SetAttribute("Noticed", true)
+			Apparition.scare(position, 1)
+			task.wait(0.4)
+			Apparition.lunge(creature, observer.Position, 0.3)
+			creature:Destroy()
+			return true
+		end
+	end
 	return false
 end
 

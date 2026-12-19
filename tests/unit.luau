@@ -562,7 +562,7 @@ test("a escolha varia, não repete o último e nunca sai do permitido em 3000 so
 end)
 
 test("cada ação do jogador rende o susto dela, já na primeira noite", function()
-	for trigger, id in { Door = "DoorAmbush", Fueling = "PumpStalker", Delivery = "CargoThing" } do
+	for trigger, id in { Door = "DoorAmbush", Fueling = "PumpStalker", Delivery = "CargoThing", Overdue = "InYourFace" } do
 		local event = HorrorModel.pick(HorrorEvents, horrorState({ Night = 1, Tension = 20 }), 0.5, trigger)
 		equal(event and event.Id, id)
 	end

@@ -10,6 +10,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local CustomerConfig = require(ReplicatedStorage.Configs.CustomerConfig)
 local Tags = require(ReplicatedStorage.Configs.Tags)
 local CarPath = require(ReplicatedStorage.Modules.CarPath)
+local CollisionGroups = require(script.Parent.Parent.GameManager.CollisionGroups)
 local AudioService = require(script.Parent.AudioService)
 
 export type Car = { Model: Model, Stall: BasePart }
@@ -79,8 +80,12 @@ function CarService.Arrive(kind: StallKind): Car?
 	local model = models[random:NextInteger(1, #models)]:Clone() :: Model
 	local color = Color3.fromHex(CustomerConfig.CarColors[random:NextInteger(1, #CustomerConfig.CarColors)])
 	for _, part in model:GetDescendants() do
-		if part:IsA("BasePart") and part.Name == "Paint" then
-			part.Color = color
+		if part:IsA("BasePart") then
+			-- Um cliente esbarrando no próprio carro subiria nele.
+			part.CollisionGroup = CollisionGroups.Cars
+			if part.Name == "Paint" then
+				part.Color = color
+			end
 		end
 	end
 	local car: Car = { Model = model, Stall = stall }
@@ -98,7 +103,7 @@ end
 
 -- Onde o motorista desce e volta a entrar.
 function CarService.GetDoor(car: Car): Vector3
-	return car.Stall.Position + Vector3.new(-4.6, 0, 0)
+	return car.Stall.Position + Vector3.new(-5.3, 0, 0)
 end
 
 function CarService.Slam(car: Car)

@@ -15,7 +15,7 @@ local AudioController = require(script.Parent.AudioController)
 local FuelVisualController = {}
 
 -- Do bico até o bocal do carro, que para ao lado da bomba.
-local HOSE_REACH = Vector3.new(3.4, -0.2, 3.6)
+local HOSE_REACH = Vector3.new(4.4, -0.2, 3.6)
 local ATTRIBUTES = { "State", "Progress", "Amount" }
 local bound: { [Instance]: boolean } = {}
 
