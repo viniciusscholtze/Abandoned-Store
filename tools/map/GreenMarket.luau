@@ -180,10 +180,8 @@ local function buildSales(root)
 		Props.cart(sales, CFrame.new(-56.5 + index * 2.5, 0, -4) * HALF_TURN)
 	end
 
-	local stand = Kit.model(sales, "NoticeStand")
-	Kit.box(stand, "Foot", -28, -25, 0, 0.2, -9.5, -8, Styles.DarkMetal)
-	Kit.box(stand, "Post", -26.6, -26.4, 0.2, 3.4, -8.9, -8.7, Styles.DarkMetal)
-	local notice = Kit.box(stand, "Notice", -27.9, -25.1, 3.2, 6.8, -8.7, -8.5, Styles.White)
+	-- Na parede de fora, ao lado da porta: dentro da loja ela ficava no caminho dos clientes.
+	local notice = Kit.box(sales, "Notice", -28.9, -26.1, 3.4, 7, 0.5, 0.65, Styles.White)
 	Kit.label(notice, { Enum.NormalId.Back }, "ABERTO\n24 HORAS", { TextSize = 24, Color = Styles.Green.Color })
 	Kit.document(notice, "EntranceNotice", "object.notice")
 

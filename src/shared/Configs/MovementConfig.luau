@@ -1,8 +1,8 @@
 --!strict
 -- Velocidades em studs/s; fôlego normalizado de 0 a 1.
 local MovementConfig = {
-	WalkSpeed = 10,
-	SprintSpeed = 17,
+	WalkSpeed = 15,
+	SprintSpeed = 23,
 	JumpHeight = 3.5,
 
 	Stamina = {

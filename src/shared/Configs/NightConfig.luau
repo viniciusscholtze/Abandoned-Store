@@ -11,7 +11,7 @@ local Phases: { Phase } = {
 local NightConfig = {
 	Phases = Phases,
 	-- Tela de resultados entre uma noite e a próxima.
-	ResultsSeconds = 25,
+	ResultsSeconds = 10,
 
 	ClockStart = 22 * 60,
 	ClockEnd = 30 * 60, -- 6h da manhã seguinte

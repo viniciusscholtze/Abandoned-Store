@@ -7,7 +7,7 @@ local CameraConfig = {
 	HeadBob = {
 		Vertical = 0.09, -- studs
 		Horizontal = 0.05,
-		CyclesPerStud = 0.11,
+		CyclesPerStud = 0.08,
 		Response = 10,
 	},
 }

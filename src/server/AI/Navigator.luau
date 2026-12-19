@@ -16,21 +16,27 @@ local AGENT = {
 	WaypointSpacing = 6,
 }
 local ARRIVE_DISTANCE = 1
-local PASS_DISTANCE = 2
+-- Menor que AgentRadius: passar longe do ponto corta a quina e raspa no obstáculo.
+local PASS_DISTANCE = 1
+-- Sem avançar STALL_DISTANCE em STALL_SECONDS, está preso em algo: recalcula o caminho.
+local STALL_SECONDS = 0.6
+local STALL_DISTANCE = 0.5
 local MAX_ATTEMPTS = 3
 
 local function getFlatDistance(a: Vector3, b: Vector3): number
 	return Vector2.new(a.X - b.X, a.Z - b.Z).Magnitude
 end
 
--- Anda em linha reta até o ponto. Retorna false se demorar bem mais do que deveria.
+-- Anda em linha reta até o ponto. Retorna false se ficar preso.
 local function walkStraight(humanoid: Humanoid, root: BasePart, target: Vector3, tolerance: number): boolean
-	local expected = getFlatDistance(root.Position, target) / math.max(humanoid.WalkSpeed, 1)
-	local deadline = os.clock() + expected * 1.5 + 1.5
+	local checkedAt, checkedPosition = os.clock(), root.Position
 	humanoid:MoveTo(target)
 	while getFlatDistance(root.Position, target) > tolerance do
-		if os.clock() > deadline then
-			return false
+		if os.clock() - checkedAt > STALL_SECONDS then
+			if getFlatDistance(root.Position, checkedPosition) < STALL_DISTANCE then
+				return false
+			end
+			checkedAt, checkedPosition = os.clock(), root.Position
 		end
 		task.wait(0.05)
 	end
