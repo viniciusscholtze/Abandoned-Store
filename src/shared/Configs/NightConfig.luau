@@ -3,9 +3,9 @@
 export type Phase = { Id: string, Seconds: number }
 
 local Phases: { Phase } = {
-	{ Id = "Preparation", Seconds = 90 },
-	{ Id = "Shift", Seconds = 360 },
-	{ Id = "Closing", Seconds = 180 },
+	{ Id = "Preparation", Seconds = 60 },
+	{ Id = "Shift", Seconds = 270 },
+	{ Id = "Closing", Seconds = 90 },
 }
 
 local NightConfig = {

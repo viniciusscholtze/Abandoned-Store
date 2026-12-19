@@ -11,7 +11,15 @@ local CustomerLines = {
 		"Pode ser sem sacola.",
 		"Plantão puxado?",
 	},
-	-- A loja tem seis corredores.
+	-- Motoristas que não sabem abastecer.
+	Fuel = {
+		"Enche o tanque, por favor.",
+		"Eu não sei mexer nisso. Você me ajuda?",
+		"Completa pra mim?",
+		"Pode abastecer? Não quero sair daqui.",
+		"Coloca o de sempre.",
+	},
+	-- A loja tem três corredores.
 	Strange = {
 		"Onde fica o corredor 7?",
 		"O outro funcionário já foi embora?",

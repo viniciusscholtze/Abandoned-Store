@@ -102,7 +102,7 @@ test("cada interativo tem tipo, âncora, rótulo e dados válidos", function()
 		local kind = target:GetAttribute("InteractionType")
 		byType[kind] = (byType[kind] or 0) + 1
 	end
-	for kind, expected in { Door = 10, LightSwitch = 9, Document = 3, Shelf = 15, StockCrate = 15, Checkout = 3, ReturnPoint = 1, Terminal = 1, Breaker = 1 } do
+	for kind, expected in { Door = 10, LightSwitch = 9, Document = 3, Shelf = 15, StockCrate = 15, Checkout = 2, ReturnPoint = 1, Terminal = 1, Breaker = 1, Pump = 3 } do
 		assert(byType[kind] == expected, `{kind}: esperados {expected}, há {byType[kind]}`)
 	end
 	for _, target in interactables do
@@ -188,7 +188,7 @@ test("criaturas, carros e lugares do terror estão completos", function()
 		local kind = spot:GetAttribute("Kind")
 		spots[kind] = (spots[kind] or 0) + 1
 	end
-	for _, kind in { "Noise", "Watcher", "Stocker", "Manager", "Cargo", "CrawlStart", "CrawlEnd", "Forbidden" } do
+	for _, kind in { "Noise", "Watcher", "Window", "Stocker", "Manager", "Cargo", "CrawlStart", "CrawlEnd", "AisleCrawl", "Forbidden" } do
 		assert(spots[kind], `{kind}: sem lugar no mapa`)
 	end
 	for _, name in { "Manager", "Cargo", "Stocker", "Crawler", "Watcher" } do
@@ -207,7 +207,12 @@ test("criaturas, carros e lugares do terror estão completos", function()
 	for _, car in storage.Vehicles:GetChildren() do
 		assert(car:HasTag(Tags.Car) and car.PrimaryPart.Name == "Root", `{car.Name}: raiz`)
 	end
-	assert(#tagged(Tags.ParkingStall) >= 3 and #tagged(Tags.Cart) == 5 and #tagged(Tags.AisleSign) == 6, "vagas, carrinhos ou placas")
+	local stalls = { Parking = 0, Pump = 0 }
+	for _, stall in tagged(Tags.ParkingStall) do
+		stalls[stall:GetAttribute("Kind")] += 1
+	end
+	assert(stalls.Parking >= 2 and stalls.Pump == #tagged(Tags.FuelPump), "vagas ou bombas")
+	assert(#tagged(Tags.Cart) >= 3 and #tagged(Tags.AisleSign) == 3, "carrinhos ou placas")
 	assert(#tagged(Tags.SecurityScreen) == 6 and #tagged(Tags.DockDoor) == 1, "monitores ou doca")
 end)
 
@@ -294,31 +299,35 @@ local function flood(blocked, x, z)
 end
 
 test("todas as áreas são alcançáveis a pé e a sala lacrada não é", function()
-	local reached = flood(buildObstacles(), -36, 22)
+	local reached = flood(buildObstacles(), -13, 17)
 	local function isReached(x, z)
 		return reached[cellKey(x / CELL, z / CELL)] == true
 	end
 	for name, point in
 		{
-			["entrada"] = { -36, -10 },
-			["corredor de produtos 1"] = { -37, -40 },
-			["corredor de produtos 6"] = { 37, -40 },
-			["operador do caixa 1"] = { -8, -14 },
-			["operador do caixa 3"] = { 24, -14 },
-			["fundo da área de vendas"] = { 0, -65 },
-			["corredor técnico"] = { -50, -77 },
-			["depósito"] = { -30, -94 },
-			["câmara fria"] = { 14, -100 },
-			["funcionários"] = { 36, -92 },
-			["escritório"] = { 50, -94 },
-			["segurança"] = { 50, -8 },
-			["banheiro A"] = { 50, -28 },
-			["banheiro B"] = { 50, -46 },
+			["entrada"] = { -13, -8 },
+			["corredor 1"] = { -24, -20 },
+			["corredor 2"] = { -13, -20 },
+			["corredor 3"] = { -2, -20 },
+			["operador do caixa 1"] = { 14, -7 },
+			["operador do caixa 2"] = { 14, -22 },
+			["fundo da área de vendas"] = { -4, -31 },
+			["corredor técnico"] = { -28, -38 },
+			["depósito"] = { -14, -48 },
+			["fundo do depósito"] = { -20, -63.5 },
+			["câmara fria"] = { 9, -62 },
+			["funcionários"] = { 20, -50 },
+			["escritório"] = { 27, -50 },
+			["segurança"] = { 21, -3 },
+			["banheiro A"] = { 22, -13 },
+			["banheiro B"] = { 22, -21 },
+			["bomba 2"] = { 15.5, 32 },
+			["pátio do quadro de energia"] = { -36, -20 },
 		}
 	do
 		assert(isReached(point[1], point[2]), `inalcançável: {name}`)
 	end
-	assert(not isReached(50, -60), "a sala lacrada está acessível")
+	assert(not isReached(25, -30), "a sala lacrada está acessível")
 
 	-- Onde jogadores e clientes param: diante de cada prateleira, pilha e posição de fila.
 	local function snap(value)

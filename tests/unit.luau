@@ -291,19 +291,19 @@ test("o catálogo tem de 10 a 15 produtos coerentes", function()
 end)
 
 test("NightClock divide a noite em fases e leva o relógio de 22:00 a 06:00", function()
-	equal(NightClock.getDuration(NightConfig), 630)
+	equal(NightClock.getDuration(NightConfig), 420)
 	local function at(elapsed, phase, remaining)
 		local id, left = NightClock.getPhase(NightConfig, elapsed)
 		equal(id, phase)
 		equal(left, remaining)
 	end
-	at(0, "Preparation", 90)
-	at(89, "Preparation", 1)
-	at(90, "Shift", 360)
-	at(450, "Closing", 180)
-	at(630, nil, 0)
+	at(0, "Preparation", 60)
+	at(59, "Preparation", 1)
+	at(60, "Shift", 270)
+	at(330, "Closing", 90)
+	at(420, nil, 0)
 	equal(Format.clock(NightClock.getClockMinutes(NightConfig, 0)), "22:00")
-	equal(Format.clock(NightClock.getClockMinutes(NightConfig, 315)), "02:00")
+	equal(Format.clock(NightClock.getClockMinutes(NightConfig, 210)), "02:00")
 	equal(Format.clock(NightClock.getClockMinutes(NightConfig, 9999)), "06:00")
 end)
 
@@ -492,8 +492,8 @@ test("a tensão sobe na noite e de uma noite para a outra, e o alívio a derruba
 	local function tension(night, progress, players, relief)
 		return HorrorModel.getTension(HorrorConfig, night, progress, players or 1, relief or 0)
 	end
-	equal(tension(1, 0), 0)
-	equal(tension(1, 1), 35)
+	equal(tension(1, 0), HorrorConfig.Nights[1].From)
+	equal(tension(1, 1), HorrorConfig.Nights[1].To)
 	for night = 2, 6 do
 		assert(tension(night, 0.5) >= tension(night - 1, 0.5), `noite {night} mais calma que a anterior`)
 		assert(tension(night, 1) > tension(night, 0), `noite {night} não cresce`)
@@ -524,13 +524,13 @@ test("acontecimentos respeitam tensão, noite, fase, intervalo e limite por noit
 		end
 		error(id)
 	end
-	equal(can("Watcher", {}), true)
-	equal(can("Watcher", { Tension = 10 }), false)
-	equal(can("Watcher", { Night = 1 }), false)
-	equal(can("Watcher", { Phase = "Preparation" }), false)
-	equal(can("Watcher", { LastAt = { Watcher = 990 } }), false)
-	equal(can("Blackout", { Night = 4, Tension = 80 }), true)
-	equal(can("Blackout", { Night = 4, Tension = 80, Counts = { Blackout = 1 } }), false)
+	equal(can("ForbiddenVisitor", {}), true)
+	equal(can("ForbiddenVisitor", { Tension = 10 }), false)
+	equal(can("ForbiddenVisitor", { Phase = "Preparation" }), false)
+	equal(can("ForbiddenVisitor", { LastAt = { ForbiddenVisitor = 990 } }), false)
+	equal(can("Blackout", { Night = 1, Tension = 52 }), false)
+	equal(can("Blackout", { Night = 2, Tension = 60 }), true)
+	equal(can("Blackout", { Night = 2, Tension = 60, Counts = { Blackout = 1 } }), false)
 	equal(HorrorModel.canHappen(
 		{ Id = "X", Min = 0, MinNight = 1, Cooldown = 0, Weight = 1, Stores = { "SuperCenter" } },
 		horrorState({})
@@ -544,56 +544,98 @@ test("a escolha varia, não repete o último e nunca sai do permitido em 3000 so
 		local event = HorrorModel.pick(HorrorEvents, state, math.random())
 		if event then
 			assert(event.Id ~= state.LastId, `{event.Id} repetido`)
+			assert(event.Trigger == nil, `{event.Id} só deveria responder a {event.Trigger}`)
 			assert(HorrorModel.canHappen(event, state), `{event.Id} fora das regras`)
 			seen[event.Id] = true
 			state.LastId, state.LastAt[event.Id] = event.Id, state.Now
 			state.Counts[event.Id] = (state.Counts[event.Id] or 0) + 1
 		end
 		if step % 20 == 0 then
-			-- Noite seguinte; as fases se alternam dentro dela.
 			state.Counts = {}
-			state.Night = step // 20 % 5 + 1
-			state.Tension = if state.Night == 1 then 33 else 90
 		end
 		state.Phase = if step % 20 < 12 then "Shift" else "Closing"
 	end
 	for _, event in HorrorEvents do
-		assert(seen[event.Id], `{event.Id} nunca aconteceu`)
+		assert(event.Trigger or seen[event.Id], `{event.Id} nunca aconteceu`)
 	end
 	equal(HorrorModel.pick(HorrorEvents, horrorState({ Tension = -1 }), 0.5), nil)
 end)
 
-test("a noite 1 só tem ruídos e pequenas anomalias", function()
-	for _, event in HorrorEvents do
-		if event.MinNight == 1 then
-			assert(event.Min < 35, `{event.Id} nunca aconteceria na noite 1`)
-		end
+test("cada ação do jogador rende o susto dela, já na primeira noite", function()
+	for trigger, id in { Door = "DoorAmbush", Fueling = "PumpStalker", Delivery = "CargoThing" } do
+		local event = HorrorModel.pick(HorrorEvents, horrorState({ Night = 1, Tension = 20 }), 0.5, trigger)
+		equal(event and event.Id, id)
 	end
-	for _, id in { "Watcher", "FacelessCustomer", "Blackout", "ForbiddenVisitor" } do
-		for _, event in HorrorEvents do
-			assert(event.Id ~= id or event.MinNight > 1, `{id} na noite 1`)
+	equal(HorrorModel.pick(HorrorEvents, horrorState({}), 0.5, "Nada"), nil)
+end)
+
+test("quando falta susto, só sustos são sorteados, e a noite 1 tem vários", function()
+	local found = {}
+	for _ = 1, 400 do
+		local event = HorrorModel.pick(HorrorEvents, horrorState({ Night = 1, Tension = 30 }), math.random(), nil, true)
+		assert(event and event.Major, "veio algo que não é susto")
+		found[event.Id] = true
+	end
+	local count = 0
+	for _ in found do
+		count += 1
+	end
+	assert(count >= 6, `só {count} sustos diferentes na noite 1`)
+end)
+
+test("uma noite inteira rende sustos suficientes", function()
+	-- Simula o ritmo do diretor, supondo que metade dos sustos não é vista.
+	local duration = NightClock.getDuration(NightConfig)
+	for night = 1, 3 do
+		local total = 0
+		for _ = 1, 40 do
+			local state = horrorState({ Night = night, Now = 0 })
+			local nextAt, lastScareAt = HorrorConfig.FirstEventDelay, 0
+			while nextAt < duration do
+				state.Now = nextAt
+				state.Phase = NightClock.getPhase(NightConfig, nextAt)
+				state.Tension = HorrorModel.getTension(HorrorConfig, night, nextAt / duration, 1, 0)
+				local needsScare = nextAt - lastScareAt > HorrorConfig.MaxSecondsWithoutScare
+				local event = HorrorModel.pick(HorrorEvents, state, math.random(), nil, needsScare)
+				if event and event.Major and math.random() < 0.5 then
+					state.LastAt[event.Id] = nextAt
+					nextAt += 12
+				elseif event then
+					state.LastAt[event.Id], state.LastId = nextAt, event.Id
+					if event.Major then
+						total += 1
+						lastScareAt = nextAt
+					end
+					nextAt += math.max(HorrorModel.getInterval(HorrorConfig, state.Tension), 8)
+				else
+					nextAt += 3
+				end
+			end
 		end
+		assert(total / 40 >= 6, `noite {night}: só {total / 40} sustos sorteados em média`)
 	end
 end)
 
 test("o carro anda sem saltos, para na vaga e vai embora", function()
-	for _, stallX in { -45, -5 } do
-		for route, duration in CarPath.Duration do
-			local last = CarPath.getPose(route, stallX, 0)
-			for step = 1, duration * 60 do
-				local pose = CarPath.getPose(route, stallX, step / 60)
+	for _, at in { { -52, 46 }, { -28, 46 }, { 4, 32 }, { 36, 32 } } do
+		local stallX, stallZ = at[1], at[2]
+		for _, route in { "Arrive", "Leave" } do
+			local duration = CarPath.getDuration(route, stallZ)
+			local last = CarPath.getPose(route, stallX, stallZ, 0)
+			for step = 1, math.ceil(duration * 60) do
+				local pose = CarPath.getPose(route, stallX, stallZ, step / 60)
 				local moved = math.sqrt((pose.X - last.X) ^ 2 + (pose.Z - last.Z) ^ 2)
 				assert(moved < 1.2, `{route}: salto de {moved} studs`)
 				assert(math.abs(pose.Heading - last.Heading) < 0.1, `{route}: virada brusca`)
 				last = pose
 			end
 		end
-		local parked = CarPath.getPose("Arrive", stallX, 99)
+		local parked = CarPath.getPose("Arrive", stallX, stallZ, 99)
 		equal(parked.X, stallX)
-		assert(math.abs(parked.Z - CarPath.STALL_Z) < 1e-6 and parked.Heading == 0, "não parou na vaga")
-		local leaving = CarPath.getPose("Leave", stallX, 0)
+		assert(math.abs(parked.Z - stallZ) < 1e-6 and parked.Heading == 0, "não parou na vaga")
+		local leaving = CarPath.getPose("Leave", stallX, stallZ, 0)
 		assert(math.abs(leaving.Z - parked.Z) < 1e-6 and leaving.X == stallX, "a saída não começa na vaga")
-		equal(CarPath.getPose("Leave", stallX, 99).X, CarPath.EDGE_X)
+		equal(CarPath.getPose("Leave", stallX, stallZ, 99).X, CarPath.EDGE_X)
 	end
 end)
 
@@ -653,7 +695,8 @@ test("todo texto pedido pelo código existe em Texts", function()
 			"notify.shop.MaxLevel", "shop.tab.Order", "shop.tab.Team", "shop.tab.Personal",
 			"results.Participation", "results.Individual", "results.Team", "results.Survival",
 			"results.Performance", "results.Bonus", "team.activity.Restock", "team.activity.Serve",
-			"team.activity.Clean", "team.activity.TidyBox", "team.activity.CheckStock",
+			"team.activity.Clean", "team.activity.TidyBox", "team.activity.CheckStock", "team.activity.Fuel",
+			"pump.marker.Waiting", "pump.marker.Paused", "pump.marker.Ready",
 		}
 	do
 		assert(Texts[key], `falta {key}`)

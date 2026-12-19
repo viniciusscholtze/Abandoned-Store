@@ -6,7 +6,7 @@
 	  Manager  - o gerente, atrás da mesa do escritório, alto demais para a sala
 	  Cargo    - algo dobrado entre as caixas do caminhão, quando a doca abre
 	  Stocker  - um repositor de braços compridos, de costas, arrumando
-	  Crawler  - atravessa o teto do corredor técnico
+	  Crawler  - atravessa o teto por cima de quem está nos corredores
 	  Watcher  - parado sob o poste do estacionamento
 	Nesta etapa elas só aparecem e somem; a perseguição é da Etapa 6.
 ]]
@@ -53,51 +53,40 @@ local function findSpot(kind: string): BasePart
 	error(`Lugar inexistente no mapa: {kind}`)
 end
 
-local function showWatcher(seenSeconds: number): boolean
-	local spot = pickSpot("Watcher", 25, 130)
+function Effects.Watcher(): boolean
+	local spot = pickSpot("Watcher", 22, 90)
 	if not spot then
 		return false
 	end
-	Apparition.show("Watcher", spot.CFrame, {
-		VanishDistance = 22,
-		SeenSeconds = seenSeconds,
-		MaxSeconds = 45,
-		SeenRange = 130,
+	return Apparition.show("Watcher", spot.CFrame, {
+		VanishDistance = 18,
+		SeenSeconds = 3,
+		MaxSeconds = 30,
+		SeenRange = 100,
 		FacesPlayers = true,
 	})
-	return true
-end
-
-function Effects.Watcher(): boolean
-	return showWatcher(5)
-end
-
--- A única aparição da primeira noite: rápida, longe, e talvez não fosse nada.
-function Effects.FirstGlimpse(): boolean
-	return showWatcher(2)
 end
 
 function Effects.StockerSeen(): boolean
-	local spot = pickSpot("Stocker", 22, 75)
+	local spot = pickSpot("Stocker", 11, 45)
 	if not spot then
 		return false
 	end
-	Apparition.show("Stocker", spot.CFrame, {
-		VanishDistance = 13,
-		SeenSeconds = 3.5,
-		MaxSeconds = 50,
+	local wasSeen = Apparition.show("Stocker", spot.CFrame, {
+		VanishDistance = 10,
+		SeenSeconds = 1.8,
+		MaxSeconds = 22,
 		Sound = "Crack",
-		OnNoticed = function()
-			AudioService.Play("Breath", spot.Position)
-		end,
+		Strength = 1,
+		Lunges = true,
 	})
 	Lights.flickerAt(spot.Position, 1.2)
-	return true
+	return wasSeen
 end
 
 -- A sala escurece e o telefone toca. Quem for ver encontra o gerente atrás da mesa.
 function Effects.ManagerInOffice(): boolean
-	local spot = pickSpot("Manager", 20, 110)
+	local spot = pickSpot("Manager", 18, 80)
 	if not spot or not LightService.HasPower() then
 		return false
 	end
@@ -115,9 +104,11 @@ function Effects.ManagerInOffice(): boolean
 	end)
 	local wasSeen = Apparition.watch(manager, {
 		VanishDistance = 11,
-		SeenSeconds = 2.6,
-		MaxSeconds = 60,
+		SeenSeconds = 1.6,
+		MaxSeconds = 45,
 		Sound = "MetalBoom",
+		Strength = 1,
+		Lunges = true,
 		OnNoticed = function()
 			isRinging = false
 			AudioService.Play("Growl", spot.Position)
@@ -125,66 +116,82 @@ function Effects.ManagerInOffice(): boolean
 	})
 	isRinging = false
 	manager:Destroy()
+	LightService.SetZone("Office", true)
 	if wasSeen then
-		LightService.SetZone("Office", true)
 		Lights.flickerAt(spot.Position, 1.5)
 	end
-	return true
+	return wasSeen
 end
 
--- A doca abre sem nenhum pedido, e há algo no fundo do caminhão.
+-- Chegou um pedido, a doca abre, e há algo no fundo do caminhão.
 function Effects.CargoThing(): boolean
-	local _, distance = Observers.nearest(DockService.GetPosition())
-	if distance > 90 then
-		return false
-	end
 	local spot = findSpot("Cargo")
-	return DockService.Use(3, 0.45, function()
-		Apparition.show("Cargo", spot.CFrame, {
-			VanishDistance = 9,
-			SeenSeconds = 2.8,
-			MaxSeconds = 22,
+	local wasSeen = false
+	local hasOpened = DockService.Use(2.2, 0.45, function()
+		wasSeen = Apparition.show("Cargo", spot.CFrame, {
+			VanishDistance = 12,
+			SeenSeconds = 2.4,
+			MaxSeconds = 25,
 			Sound = "Growl",
+			Strength = 1,
+			Lunges = true,
 		})
 	end)
+	return hasOpened and wasSeen
 end
 
--- Corre pelo teto do corredor técnico quando alguém está nele.
-local CRAWL_SECONDS = 3.4
-local function findInCorridor(): Observers.Observer?
-	for _, observer in Observers.get() do
-		if observer.Position.Z < -72 and observer.Position.Z > -82 then
-			return observer
+-- Corre pelo teto: ao longo do corredor técnico ou sobre o corredor da loja em que alguém está.
+local CRAWL_SECONDS = 2.6
+local CEILING_Y = 13.9
+
+local function getCrawlPath(observer: Observers.Observer): (Vector3?, Vector3?)
+	local position = observer.Position
+	if position.Z < -34 and position.Z > -42 then
+		return findSpot("CrawlStart").Position, findSpot("CrawlEnd").Position
+	elseif position.Z < -2 and position.Z > -34 and position.X < 6 then
+		local x, best = position.X, math.huge
+		for _, spot in CollectionService:GetTagged(Tags.HorrorSpot) do
+			if spot:IsA("BasePart") and spot:GetAttribute("Kind") == "AisleCrawl" then
+				local offset = math.abs(spot.Position.X - position.X)
+				if offset < best then
+					x, best = spot.Position.X, offset
+				end
+			end
 		end
+		return Vector3.new(x, CEILING_Y, -33), Vector3.new(x, CEILING_Y, -1)
 	end
-	return nil
+	return nil, nil
 end
 
 function Effects.CeilingCrawler(): boolean
-	local target = findInCorridor()
-	if not target then
-		return false
+	for _, target in Observers.get() do
+		local from, to = getCrawlPath(target)
+		if not (from and to) then
+			continue
+		end
+		-- Vem de frente para quem está olhando.
+		if (to - target.Position):Dot(target.Look) > 0 then
+			from, to = to, from
+		end
+		local direction = CFrame.lookAt(from, to)
+		local crawler = Apparition.create("Crawler", direction)
+		crawler:SetAttribute("MoveTo", direction.Rotation + to)
+		crawler:SetAttribute("MoveSeconds", CRAWL_SECONDS)
+		crawler:SetAttribute("MoveStartedAt", workspace:GetServerTimeNow())
+		AudioService.Play("Skitter", target.Position + Vector3.new(0, 9, 0))
+		Lights.flickerAt(target.Position, CRAWL_SECONDS, 50)
+		task.wait(CRAWL_SECONDS * 0.45)
+		Apparition.scare(target.Position, 0.8)
+		task.wait(CRAWL_SECONDS * 0.55)
+		crawler:Destroy()
+		return true
 	end
-	local from, to = findSpot("CrawlStart").Position, findSpot("CrawlEnd").Position
-	-- Vem de frente para quem está olhando.
-	if (to - target.Position):Dot(target.Look) > 0 then
-		from, to = to, from
-	end
-	local direction = CFrame.lookAt(from, to)
-	local crawler = Apparition.create("Crawler", direction)
-	crawler:SetAttribute("MoveTo", direction.Rotation + to)
-	crawler:SetAttribute("MoveSeconds", CRAWL_SECONDS)
-	crawler:SetAttribute("MoveStartedAt", workspace:GetServerTimeNow())
-	AudioService.Play("Skitter", target.Position + Vector3.new(0, 9, 0))
-	Lights.flickerAt(target.Position, CRAWL_SECONDS, 60)
-	task.wait(CRAWL_SECONDS)
-	crawler:Destroy()
-	return true
+	return false
 end
 
 -- Um cliente sem rosto em uma área de funcionários.
 function Effects.ForbiddenVisitor(): boolean
-	local spot = pickSpot("Forbidden", 20, 80)
+	local spot = pickSpot("Forbidden", 12, 60)
 	if not spot then
 		return false
 	end
@@ -193,17 +200,18 @@ function Effects.ForbiddenVisitor(): boolean
 	CustomerRigs.setFaceless(rig, true)
 	root.Anchored = true
 	root.CFrame = spot.CFrame.Rotation + root.Position
-	Apparition.watch(rig, {
-		VanishDistance = 12,
-		SeenSeconds = 4,
-		MaxSeconds = 60,
+	local wasSeen = Apparition.watch(rig, {
+		VanishDistance = 9,
+		SeenSeconds = 2.5,
+		MaxSeconds = 35,
+		Strength = 0.7,
 		FacesPlayers = random:NextNumber() < 0.5,
 	})
 	root.Anchored = false
 	rig:SetAttribute("Noticed", nil)
 	CustomerRigs.setFaceless(rig, false)
 	CustomerRigs.release(rig)
-	return true
+	return wasSeen
 end
 
 function Effects.FacelessCustomer(): boolean

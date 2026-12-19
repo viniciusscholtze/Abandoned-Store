@@ -12,9 +12,9 @@ local CustomerConfig = {
 	SpawnInterval = { Min = 9, Max = 18 },
 	SpeedPerExtraPlayer = 0.25,
 
-	-- Chance de vir de carro, se houver vaga, e carros ao mesmo tempo.
-	CarChance = 0.5,
-	MaxCars = 3,
+	-- Chance de vir de carro só para comprar, se houver vaga. MaxCars inclui os das bombas.
+	CarChance = 0.35,
+	MaxCars = 5,
 	CarColors = { "7C1F24", "27406B", "C9CCD0", "2C2F33", "5F6B4E", "8A7B5E" },
 
 	WalkSpeed = 8,

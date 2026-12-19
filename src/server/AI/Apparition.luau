@@ -17,12 +17,16 @@ export type Options = {
 	SeenRange: number?,
 	FacesPlayers: boolean?,
 	Sound: string?, -- ao sumir depois de vista
+	Strength: number?, -- do susto em quem está perto, de 0 a 1
+	Lunges: boolean?, -- avança sobre a pessoa antes de sumir
 	OnNoticed: (() -> ())?, -- na primeira vez em que alguém a vê
 }
 
 local Apparition = {}
 
-local STEP = 0.15
+local STEP = 0.1
+local LUNGE_STOP = 2.6
+local SCARE_RANGE = 38
 local folder = Instance.new("Folder")
 folder.Name = "Creatures"
 folder.Parent = workspace
@@ -34,14 +38,42 @@ function Apparition.create(creatureId: string, cframe: CFrame): Model
 	return creature
 end
 
+-- Susto sentido por quem está perto: som, tranco na câmera e bordas escuras.
+function Apparition.scare(position: Vector3, strength: number)
+	ReplicatedStorage.Remotes.HorrorCue:FireAllClients("Scare", position, strength)
+end
+
+-- Avança até quase encostar no ponto dado. O CreatureController faz o movimento.
+function Apparition.lunge(body: Model, target: Vector3, seconds: number)
+	local root = body.PrimaryPart :: BasePart
+	local goal = Vector3.new(target.X, root.Position.Y, target.Z)
+	local toGoal = goal - root.Position
+	if toGoal.Magnitude > LUNGE_STOP then
+		local stop = goal - toGoal.Unit * LUNGE_STOP
+		body:SetAttribute("MoveTo", CFrame.lookAt(stop, goal))
+		body:SetAttribute("MoveSeconds", seconds)
+		body:SetAttribute("MoveStartedAt", workspace:GetServerTimeNow())
+	end
+	task.wait(seconds + 0.12)
+end
+
+-- É a cabeça que precisa estar à vista: a raiz das criaturas fica nos pés.
+local function getHead(body: Model): Vector3
+	local head = body:FindFirstChild("Head")
+	if head and (head:IsA("Model") or head:IsA("BasePart")) then
+		return head:GetPivot().Position
+	end
+	return (body.PrimaryPart :: BasePart).Position
+end
+Apparition.getHead = getHead
+
 -- Retorna true se alguém a viu. O corpo continua existindo; quem chamou decide o destino dele.
 function Apparition.watch(body: Model, options: Options): boolean
 	local root = body.PrimaryPart :: BasePart
 	local started, seenFor, wasSeen = os.clock(), 0, false
 	while true do
 		task.wait(STEP)
-		-- Olha para a cabeça, e não para o chão.
-		local focus = root.Position + Vector3.new(0, 1.5, 0)
+		local focus = getHead(body)
 		local nearest, distance = Observers.nearest(root.Position)
 		if Observers.isSeen(focus, options.SeenRange or 70, { body }) then
 			seenFor += STEP
@@ -61,6 +93,13 @@ function Apparition.watch(body: Model, options: Options): boolean
 		end
 		local isFound = wasSeen and (seenFor >= options.SeenSeconds or distance < options.VanishDistance)
 		if isFound then
+			if distance < SCARE_RANGE then
+				Apparition.scare(root.Position, options.Strength or 0.5)
+			end
+			if options.Lunges and nearest and distance < SCARE_RANGE then
+				task.wait(0.2)
+				Apparition.lunge(body, nearest.Position, 0.32)
+			end
 			ReplicatedStorage.Remotes.HorrorCue:FireAllClients("Vanish", root.Position)
 			AudioService.Play(options.Sound or "Static", root.Position)
 			return true

@@ -1,7 +1,7 @@
 --!strict
 --[[
 	Carros dos clientes. O servidor escolhe a vaga e publica a rota nos atributos do carro
-	(Route, StallX, StartedAt); o CarController de cada cliente faz o movimento (ver CarPath).
+	(Route, StallX, StallZ, StartedAt); o CarController de cada cliente faz o movimento (ver CarPath).
 ]]
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,6 +13,7 @@ local CarPath = require(ReplicatedStorage.Modules.CarPath)
 local AudioService = require(script.Parent.AudioService)
 
 export type Car = { Model: Model, Stall: BasePart }
+export type StallKind = "Parking" | "Pump"
 
 local CarService = {}
 
@@ -21,10 +22,10 @@ local folder: Folder
 local isTaken: { [Instance]: boolean } = {}
 local carCount = 0
 
-local function findFreeStall(): BasePart?
+local function findFreeStall(kind: StallKind): BasePart?
 	local free = {}
 	for _, stall in CollectionService:GetTagged(Tags.ParkingStall) do
-		if not isTaken[stall] then
+		if stall:GetAttribute("Kind") == kind and not isTaken[stall] then
 			table.insert(free, stall)
 		end
 	end
@@ -44,13 +45,15 @@ local function place(car: Car, pose: CarPath.Pose)
 end
 
 local function drive(car: Car, route: CarPath.Route)
-	local stallX = car.Stall.Position.X
+	local stall = car.Stall.Position
+	local seconds = CarPath.getDuration(route, stall.Z)
 	setSolid(car, false)
-	car.Model:SetAttribute("StallX", stallX)
+	car.Model:SetAttribute("StallX", stall.X)
+	car.Model:SetAttribute("StallZ", stall.Z)
 	car.Model:SetAttribute("StartedAt", workspace:GetServerTimeNow())
 	car.Model:SetAttribute("Route", route)
-	task.wait(CarPath.Duration[route])
-	place(car, CarPath.getPose(route, stallX, CarPath.Duration[route]))
+	task.wait(seconds)
+	place(car, CarPath.getPose(route, stall.X, stall.Z, seconds))
 	car.Model:SetAttribute("Route", nil)
 end
 
@@ -64,9 +67,9 @@ local function setLights(car: Car, isOn: boolean)
 	end
 end
 
--- Cede a execução até o carro parar. Retorna nil se não houver vaga.
-function CarService.Arrive(): Car?
-	local stall = if carCount < CustomerConfig.MaxCars then findFreeStall() else nil
+-- Cede a execução até o carro parar. Retorna nil se não houver vaga ou bomba livre.
+function CarService.Arrive(kind: StallKind): Car?
+	local stall = if carCount < CustomerConfig.MaxCars then findFreeStall(kind) else nil
 	if not stall then
 		return nil
 	end
@@ -81,7 +84,7 @@ function CarService.Arrive(): Car?
 		end
 	end
 	local car: Car = { Model = model, Stall = stall }
-	place(car, CarPath.getPose("Arrive", stall.Position.X, 0))
+	place(car, CarPath.getPose("Arrive", stall.Position.X, stall.Position.Z, 0))
 	model.Parent = folder
 	setLights(car, true)
 	drive(car, "Arrive")

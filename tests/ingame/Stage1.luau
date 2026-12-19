@@ -140,7 +140,7 @@ return function()
 
 	-- Com streaming, os objetos distantes só chegam ao cliente perto deles; o mapa é pequeno,
 	-- mas a lista é fechada depois de passar pelo centro da loja.
-	character:PivotTo(CFrame.new(5, 3.2, -45))
+	character:PivotTo(CFrame.new(-13, 3.2, -10))
 	task.wait(2)
 	local targets = {}
 	for _, target in CollectionService:GetTagged(Tags.Interactable) do
@@ -156,9 +156,9 @@ return function()
 	end
 
 	-- Desempenho no ponto com mais luzes e peças à vista.
-	character:PivotTo(CFrame.lookAt(Vector3.new(-36, 3.2, -10), Vector3.new(0, 3.2, -60)))
+	character:PivotTo(CFrame.lookAt(Vector3.new(-13, 3.2, -4), Vector3.new(-4, 3.2, -34)))
 	local function lookAtStore()
-		camera.CFrame = CFrame.lookAt(camera.CFrame.Position, Vector3.new(0, 4, -60))
+		camera.CFrame = CFrame.lookAt(camera.CFrame.Position, Vector3.new(-4, 4, -34))
 	end
 	for _ = 1, 60 do
 		lookAtStore()

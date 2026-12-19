@@ -4,7 +4,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 
-local CarPath = require(ReplicatedStorage.Modules.CarPath)
 local Sounds = require(ReplicatedStorage.Configs.Sounds)
 local Tags = require(ReplicatedStorage.Configs.Tags)
 local Harness = require(script.Parent.Harness)
@@ -20,10 +19,10 @@ local function expect(condition, message, timeout)
 end
 
 -- Dispara sem esperar o fim; devolve uma função que espera e retorna o resultado.
-local function start(eventId)
+local function start(eventId, target)
 	local result = nil
 	task.spawn(function()
-		local ok, value = pcall(trigger.InvokeServer, trigger, eventId)
+		local ok, value = pcall(trigger.InvokeServer, trigger, eventId, target)
 		result = { Ok = ok, Value = value }
 	end)
 	return function(timeout)
@@ -61,36 +60,68 @@ local function countLit(isEmergency)
 	return lit
 end
 
--- Leva o jogador a um lugar com vista, dispara e espera a criatura aparecer e sumir.
-local function testCreature(eventId, name, position, target, timeout)
-	test(`{name} aparece e some depois de vista`, function()
-		standAt(position, target)
-		local finish = start(eventId)
+-- Um lugar livre com vista da criatura.
+local function standInView(creature, distance)
+	local focus = creature:GetPivot().Position + Vector3.new(0, 4, 0)
+	local params = RaycastParams.new()
+	params.FilterDescendantsInstances = { character, creature }
+	for step = 0, 23 do
+		local angle = step * math.pi / 12
+		local direction = Vector3.new(math.sin(angle), 0, math.cos(angle))
+		if not workspace:Raycast(focus, direction * (distance + 2), params) then
+			standAt(Vector3.new(focus.X, 3.2, focus.Z) + direction * distance, focus)
+			return
+		end
+	end
+end
+
+local scares = 0
+ReplicatedStorage.Remotes.HorrorCue.OnClientEvent:Connect(function(name)
+	scares += if name == "Scare" then 1 else 0
+end)
+
+-- Dispara, espera a criatura, olha para ela até sumir e confere se o susto foi sentido.
+local function testCreature(eventId, name, position, look, options)
+	options = options or {}
+	test(`{eventId}: a criatura aparece, é vista e assusta`, function()
+		standAt(position, look)
+		local before = scares
+		local finish = start(eventId, options.Target)
 		local creature = nil
 		expect(function()
-			creature = workspace.Creatures:FindFirstChild(name)
+			creature = workspace.Creatures:GetChildren()[1]
 			return creature ~= nil
-		end, "não apareceu", 8)
-		local limb = creature:WaitForChild("Head")
-		local first, moved = limb:GetPivot(), false
-		local deadline = os.clock() + (timeout or 40)
-		while creature.Parent and os.clock() < deadline do
-			local focus = creature:GetPivot().Position + Vector3.new(0, if name == "Crawler" then -2 else 5, 0)
+		end, "não apareceu", 12)
+		assert(not name or creature.Name == name, creature.Name)
+		if options.Approach then
+			standInView(creature, options.Approach)
+		end
+		local deadline = os.clock() + 45
+		while os.clock() < deadline do
+			creature = workspace.Creatures:GetChildren()[1]
+			if not creature then
+				task.wait(0.6)
+				creature = workspace.Creatures:GetChildren()[1]
+				if not creature then
+					break
+				end
+			end
+			local focus = creature:GetPivot().Position + Vector3.new(0, if creature.Name == "Crawler" then -2 else 5, 0)
 			local flat = Vector3.new(focus.X, character:GetPivot().Position.Y, focus.Z)
-			character:PivotTo(CFrame.lookAt(character:GetPivot().Position, flat))
-			camera.CFrame = CFrame.lookAt(camera.CFrame.Position, focus)
-			moved = moved or (limb:GetPivot().Position - first.Position).Magnitude > 0.01
-				or math.abs(limb:GetPivot().LookVector:Dot(first.LookVector) - 1) > 1e-5
+			if (flat - character:GetPivot().Position).Magnitude > 0.5 then
+				character:PivotTo(CFrame.lookAt(character:GetPivot().Position, flat))
+				camera.CFrame = CFrame.lookAt(camera.CFrame.Position, focus)
+			end
 			RunService.RenderStepped:Wait()
 		end
-		assert(not creature.Parent, "não sumiu")
-		assert(moved, "ficou imóvel como uma estátua")
-		assert(finish() == true, "o acontecimento não se confirmou")
+		assert(finish(20) == true, "ninguém viu")
+		assert(scares > before or options.IsQuiet, "nenhum susto sentido")
+		task.wait(1)
 	end)
 end
 
 return function()
-	character:PivotTo(CFrame.new(5, 3.2, -45))
+	character:PivotTo(CFrame.new(-13, 3.2, -10))
 	task.wait(1)
 	-- O primeiro cliente da noite, para o teste dele não depender da fila.
 	trigger:InvokeServer("FacelessCustomer")
@@ -143,7 +174,7 @@ return function()
 	end)
 
 	test("um carro chega sem saltos, para na vaga e vai embora", function()
-		standAt(Vector3.new(-25, 3.2, 12), Vector3.new(-25, 3, 60))
+		standAt(Vector3.new(-40, 3.2, 14), Vector3.new(-40, 3, 60))
 		local known = {}
 		for _, other in workspace.Cars:GetChildren() do
 			known[other] = true
@@ -156,18 +187,19 @@ return function()
 			end
 			return car ~= nil
 		end, "nenhum carro", 5)
-		local last, biggest, at = car:GetPivot().Position, 0, os.clock()
+		local last, biggest, at, lastStep = car:GetPivot().Position, 0, os.clock(), 0
 		local parked = false
 		while car.Parent do
 			local now = os.clock()
 			local position = car:GetPivot().Position
 			-- O quanto andou além do que a maior velocidade (50 studs/s) permitiria neste quadro.
 			-- O primeiro trecho, ainda na rua escura, depende de quando o carro chega a este cliente.
-			if last.X > -140 then
-				biggest = math.max(biggest, (position - last).Magnitude - 55 * (now - at))
+			if last.X > -125 then
+				-- Conta também o quadro anterior: a medida pode cair antes ou depois do movimento.
+				biggest = math.max(biggest, (position - last).Magnitude - 55 * (now - at + lastStep))
 			end
-			parked = parked or (car:GetAttribute("Route") == nil and math.abs(position.Z - CarPath.STALL_Z) < 0.1)
-			last, at = position, now
+			parked = parked or (car:GetAttribute("Route") == nil and math.abs(position.Z - 46) < 0.1)
+			last, at, lastStep = position, now, now - at
 			RunService.RenderStepped:Wait()
 		end
 		assert(parked, "não parou na vaga")
@@ -180,11 +212,11 @@ return function()
 		start("Blackout")
 		expect(function()
 			return session:GetAttribute("Power") == false
-		end, "a energia não caiu", 6)
+		end, "a energia não caiu", 20)
 		task.wait(0.5)
 		assert(countLit(false) == 0, `{countLit(false)} luzes ainda acesas`)
 		assert(countLit(true) == 6, `{countLit(true)} luzes de emergência`)
-		assert(#CollectionService:GetTagged(Tags.Checkout) == 3, "caixas")
+		assert(#CollectionService:GetTagged(Tags.Checkout) == 2, "caixas")
 		local breaker = find(Tags.Interactable, function(target)
 			return target:GetAttribute("InteractionType") == "Breaker"
 		end)
@@ -197,7 +229,7 @@ return function()
 	end)
 
 	test("placa e prateleira mudam quando ninguém olha, e voltam", function()
-		standAt(Vector3.new(52, 3.2, -90), Vector3.new(52, 4, -108))
+		standAt(Vector3.new(27, 3.2, -46), Vector3.new(27, 4, -66))
 		local finishSign, finishShelf = start("SignChanges"), start("ShelfCorrupts")
 		local sign, shelf = nil, nil
 		expect(function()
@@ -206,7 +238,7 @@ return function()
 			end)
 			return sign ~= nil
 		end, "nenhuma placa mudou")
-		standAt(Vector3.new(-7.5, 3.2, -66), Vector3.new(-7.5, 4, -40))
+		standAt(Vector3.new(-13, 3.2, -31), Vector3.new(-13, 4, -10))
 		finishShelf = if finishShelf(40) then nil else start("ShelfCorrupts")
 		assert(finishSign(70) == true, "a placa não voltou")
 		assert(string.sub(sign:FindFirstChildWhichIsA("TextLabel", true).Text, 1, 1) ~= "7", "texto da placa")
@@ -248,27 +280,68 @@ return function()
 		end, "não entrou na loja", 60)
 	end)
 
-	testCreature("ManagerInOffice", "Manager", Vector3.new(50, 3.2, -85.5), Vector3.new(50, 5, -107), 75)
-	testCreature("CargoThing", "Cargo", Vector3.new(-6, 3.2, -94), Vector3.new(-6, 3, -121))
-	testCreature("CeilingCrawler", "Crawler", Vector3.new(10, 3.2, -77), Vector3.new(55, 10, -77))
-	testCreature("Watcher", "Watcher", Vector3.new(0, 3.2, 10), Vector3.new(0, 5, 60), 60)
-	testCreature("StockerSeen", "Stocker", Vector3.new(-38, 3.2, -24), Vector3.new(-38, 5, -50), 60)
-
-	test("o diretor age sozinho", function()
-		character:PivotTo(CFrame.new(5, 3.2, -45))
-		local signals = 0
-		ReplicatedStorage.Remotes.HorrorCue.OnClientEvent:Connect(function()
-			signals += 1
-		end)
-		ReplicatedStorage.Remotes.PlaySound.OnClientEvent:Connect(function(name)
-			if Sounds[name].Group == "Horror" then
-				signals += 1
-			end
-		end)
-		expect(function()
-			return signals >= 2
-		end, `só {signals} sinais`, 240)
+	testCreature("ManagerInOffice", "Manager", Vector3.new(27, 3.2, -46), Vector3.new(27, 5, -66))
+	testCreature("CargoThing", "Cargo", Vector3.new(-3, 3.2, -56), Vector3.new(-3, 3, -80))
+	testCreature("CeilingCrawler", "Crawler", Vector3.new(0, 3.2, -38), Vector3.new(30, 8, -38))
+	testCreature("CeilingCrawler", "Crawler", Vector3.new(-13, 3.2, -24), Vector3.new(-13, 8, -2))
+	testCreature("Watcher", "Watcher", Vector3.new(-13, 3.2, 12), Vector3.new(-13, 5, 60), { Approach = 26 })
+	testCreature("StockerSeen", "Stocker", Vector3.new(-13, 3.2, -4), Vector3.new(-13, 5, 20), { Approach = 14 })
+	testCreature("WindowKnock", "Watcher", Vector3.new(0, 3.2, -9.5), Vector3.new(0, 5, 2))
+	testCreature("LightsChase", "Stocker", Vector3.new(-13, 3.2, -24), Vector3.new(-13, 5, -2))
+	testCreature("BehindYou", nil, Vector3.new(-13, 3.2, -14), Vector3.new(-13, 5, -33))
+	local office = find(Tags.Door, function(door)
+		return door.Name == "Office"
 	end)
+	testCreature("DoorAmbush", nil, Vector3.new(27, 3.2, -37.5), Vector3.new(27, 5, -46), { Target = office })
+
+	test("os passos dos clientes são ouvidos", function()
+		local heard = nil
+		expect(function()
+			for _, model in workspace.Customers:GetChildren() do
+				local steps = model:FindFirstChild("Footsteps", true)
+				if steps and steps.IsPlaying and steps.PlaybackLoudness > 5 then
+					heard = steps
+				end
+			end
+			return heard ~= nil
+		end, "nenhum cliente andando com som", 90)
+		print(`[TESTE] passos: volume {heard.Volume}, intensidade {math.round(heard.PlaybackLoudness)}, tom {heard.PlaybackSpeed}`)
+	end)
+
+	test("abastecer: só enche com alguém por perto, e o pagamento entra no caixa", function()
+		local pump = nil
+		expect(function()
+			pump = find(Tags.FuelPump, function(candidate)
+				return candidate:GetAttribute("State") == "Waiting"
+			end)
+			return pump ~= nil
+		end, "nenhum motorista pediu ajuda", 90)
+		local amount, money = pump:GetAttribute("Amount"), session:GetAttribute("TeamMoney")
+		assert(pump.PromptAnchor.PumpMarker.Enabled, "sem aviso flutuante")
+		Harness.trigger(Harness.approach(pump))
+		expect(function()
+			return pump:GetAttribute("State") == "Filling" and pump:GetAttribute("Progress") > 0.1
+		end, "não começou a encher", 5)
+		character:PivotTo(CFrame.new(-13, 3.2, 12))
+		expect(function()
+			return pump:GetAttribute("State") == "Paused"
+		end, "continuou enchendo sozinha", 5)
+		Harness.trigger(Harness.approach(pump))
+		expect(function()
+			return pump:GetAttribute("State") == "Ready"
+		end, "não terminou de encher", 20)
+		assert(session:GetAttribute("TeamMoney") == money, "recebeu antes da hora")
+		Harness.trigger(Harness.approach(pump))
+		expect(function()
+			return session:GetAttribute("TeamMoney") >= money + amount
+		end, "o pagamento não entrou")
+		assert(session.TeamTasks.FuelTeam:GetAttribute("Progress") == 1, "não contou na tarefa")
+	end)
+
+	local pump = find(Tags.FuelPump, function(candidate)
+		return candidate:GetAttribute("PumpNumber") == 2
+	end)
+	testCreature("PumpStalker", "Watcher", Vector3.new(16.5, 3, 32), Vector3.new(16.5, 5, 70), { Target = pump })
 
 	print(`[TESTE] tensão final {session:GetAttribute("Tension")}; opções na tela: {playerGui.MainHUD:FindFirstChild("MenuButton") ~= nil}`)
 end

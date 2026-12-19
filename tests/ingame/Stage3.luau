@@ -73,7 +73,7 @@ local function openTerminal()
 end
 
 return function()
-	character:PivotTo(CFrame.new(5, 3.2, -45))
+	character:PivotTo(CFrame.new(-13, 3.2, -10))
 	task.wait(1)
 
 	test("a noite começa na preparação, com fase e cronômetro no HUD", function()
@@ -82,9 +82,9 @@ return function()
 		assert(hasText(playerGui.MainHUD, Text.get("hud.phase.Preparation")), "fase no HUD")
 	end)
 
-	test("3 tarefas individuais e 5 da equipe, com metas e nomes na tela", function()
+	test("3 tarefas individuais e 6 da equipe, com metas e nomes na tela", function()
 		assert(#player.Tasks:GetChildren() == 3, `{#player.Tasks:GetChildren()} individuais`)
-		assert(#session.TeamTasks:GetChildren() == 5, `{#session.TeamTasks:GetChildren()} da equipe`)
+		assert(#session.TeamTasks:GetChildren() == 6, `{#session.TeamTasks:GetChildren()} da equipe`)
 		for _, folder in { player.Tasks, session.TeamTasks } do
 			for _, state in folder:GetChildren() do
 				assert(state:GetAttribute("Goal") > 0, state.Name)
@@ -174,7 +174,7 @@ return function()
 
 	test("longe do computador, nada é vendido", function()
 		Harness.dismiss(playerGui.ShopUI)
-		character:PivotTo(CFrame.new(5, 3.2, -45))
+		character:PivotTo(CFrame.new(-13, 3.2, -10))
 		task.wait(1)
 		local before = money()
 		buy("Order", "Milk")
@@ -261,11 +261,11 @@ return function()
 		end, "o atendimento não contou")
 	end)
 
-	character:PivotTo(CFrame.new(-36, 3.2, -12))
+	character:PivotTo(CFrame.new(-13, 3.2, -4))
 	local frames, started, slowest = 0, os.clock(), 0
 	while os.clock() - started < 6 do
 		slowest = math.max(slowest, RunService.RenderStepped:Wait())
-		Harness.camera.CFrame = CFrame.lookAt(Harness.camera.CFrame.Position, Vector3.new(0, 4, -60))
+		Harness.camera.CFrame = CFrame.lookAt(Harness.camera.CFrame.Position, Vector3.new(-4, 4, -34))
 		frames += 1
 	end
 	print(

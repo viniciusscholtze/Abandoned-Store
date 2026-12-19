@@ -85,11 +85,11 @@ local function testRestock(productId)
 end
 
 return function()
-	character:PivotTo(CFrame.new(5, 3.2, -45))
+	character:PivotTo(CFrame.new(-13, 3.2, -10))
 	task.wait(2)
 
-	test("15 prateleiras, 15 pilhas e 3 caixas chegaram com estoque", function()
-		for tag, expected in { [Tags.ProductShelf] = 15, [Tags.StockCrate] = 15, [Tags.Checkout] = 3 } do
+	test("15 prateleiras, 15 pilhas e 2 caixas chegaram com estoque", function()
+		for tag, expected in { [Tags.ProductShelf] = 15, [Tags.StockCrate] = 15, [Tags.Checkout] = 2 } do
 			local count = #CollectionService:GetTagged(tag)
 			assert(count == expected, `{tag}: {count}`)
 		end
@@ -216,15 +216,15 @@ return function()
 		end, "ninguém saiu", 15)
 	end)
 
-	character:PivotTo(CFrame.new(-36, 3.2, -12))
+	character:PivotTo(CFrame.new(-13, 3.2, -4))
 	for _ = 1, 60 do
-		Harness.camera.CFrame = CFrame.lookAt(Harness.camera.CFrame.Position, Vector3.new(0, 4, -60))
+		Harness.camera.CFrame = CFrame.lookAt(Harness.camera.CFrame.Position, Vector3.new(-4, 4, -34))
 		task.wait()
 	end
 	local frames, started, slowest = 0, os.clock(), 0
 	while os.clock() - started < 10 do
 		slowest = math.max(slowest, RunService.RenderStepped:Wait())
-		Harness.camera.CFrame = CFrame.lookAt(Harness.camera.CFrame.Position, Vector3.new(0, 4, -60))
+		Harness.camera.CFrame = CFrame.lookAt(Harness.camera.CFrame.Position, Vector3.new(-4, 4, -34))
 		frames += 1
 	end
 	print(

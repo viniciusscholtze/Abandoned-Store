@@ -10,7 +10,11 @@ local CustomerPresenceController = {}
 
 -- Som padrão de passos, que vem com o Roblox.
 local FOOTSTEPS = "rbxasset://sounds/action_footsteps_plastic.mp3"
-local STEP_RANGE = 45
+local STEP_RANGE = 65
+-- O arquivo original é bem baixo.
+local STEP_VOLUME = 3
+-- Velocidade em que o som, no tom normal, acompanha as pernas.
+local STEP_SPEED = 9
 local MIN_SPEED = 1.5
 local SPEECH_RANGE = 45
 
@@ -68,10 +72,9 @@ local function bind(model: Instance)
 	steps.Name = "Footsteps"
 	steps.SoundId = FOOTSTEPS
 	steps.Looped = true
-	steps.Volume = 0.35
-	steps.PlaybackSpeed = 1.2
+	steps.Volume = STEP_VOLUME
 	steps.RollOffMode = Enum.RollOffMode.InverseTapered
-	steps.RollOffMinDistance = 5
+	steps.RollOffMinDistance = 10
 	steps.RollOffMaxDistance = STEP_RANGE
 	steps.SoundGroup = game:GetService("SoundService"):FindFirstChild("Effects") :: SoundGroup
 	steps.Parent = root
@@ -108,6 +111,9 @@ function CustomerPresenceController.Start()
 		for _, presence in presences do
 			local moved = (presence.Root.Position - presence.LastPosition).Magnitude / elapsed
 			presence.LastPosition = presence.Root.Position
+			if moved > MIN_SPEED then
+				presence.Steps.PlaybackSpeed = math.clamp(moved / STEP_SPEED, 0.6, 1.4)
+			end
 			if moved > MIN_SPEED and not presence.Steps.IsPlaying then
 				presence.Steps:Play()
 			elseif moved <= MIN_SPEED and presence.Steps.IsPlaying then

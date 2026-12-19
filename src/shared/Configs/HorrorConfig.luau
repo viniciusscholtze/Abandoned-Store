@@ -1,8 +1,8 @@
 --!strict
 --[[
-	Ritmo do terror. A tensão vai de 0 a 100:
-	  0-20 ruídos e pequenas falhas    21-40 luzes e anomalias    41-60 clientes estranhos
-	  61-80 criaturas (Etapa 6)        81-100 eventos críticos
+	Ritmo do terror. A tensão vai de 0 a 100, sobe durante a noite e de uma noite para a outra.
+	Além dos acontecimentos sorteados de tempos em tempos, há os que reagem ao jogador: abrir uma
+	porta, abastecer um carro, receber uma entrega (ver Trigger em HorrorEvents).
 ]]
 local HorrorConfig = {
 	Enabled = true,
@@ -11,20 +11,24 @@ local HorrorConfig = {
 
 	-- Tensão no começo e no fim de cada noite. A última linha vale para as seguintes.
 	Nights = {
-		{ From = 0, To = 35 },
-		{ From = 20, To = 65 },
-		{ From = 28, To = 75 },
-		{ From = 35, To = 92 },
-		{ From = 45, To = 100 },
+		{ From = 14, To = 52 },
+		{ From = 30, To = 70 },
+		{ From = 40, To = 82 },
+		{ From = 50, To = 92 },
+		{ From = 60, To = 100 },
 	},
 	-- Cada jogador além do primeiro soma um pouco, porque a equipe cobre mais da loja.
 	TensionPerExtraPlayer = 1.5,
 
 	-- Segundos entre acontecimentos, com tensão 0 e com tensão 100.
-	Interval = { Calm = 50, Intense = 16 },
-	FirstEventDelay = 20,
+	Interval = { Calm = 22, Intense = 9 },
+	FirstEventDelay = 12,
+	-- Passado este tempo sem ninguém ver um susto, o próximo é obrigatoriamente um (Major).
+	MaxSecondsWithoutScare = 40,
+	-- Respiro mínimo entre dois sustos.
+	MinSecondsBetweenScares = 11,
 	-- O alívio depois de um evento forte some ao longo destes segundos.
-	ReliefSeconds = 60,
+	ReliefSeconds = 45,
 
 	-- Brilho das luzes internas em cada fase.
 	LightLevel = { Preparation = 1, Shift = 1, Closing = 0.5, Results = 0.5 } :: { [string]: number },

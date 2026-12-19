@@ -13,6 +13,7 @@ local EconomyConfig = {
 		Clean = 3,
 		TidyBox = 2,
 		Repair = 10,
+		Fuel = 6,
 	} :: { [string]: number },
 	MaxPerformance = 50,
 

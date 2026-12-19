@@ -5,6 +5,7 @@
 	  lune run tools/build-variant stage2   build/TesteEtapa2.rbxl
 	  lune run tools/build-variant stage3   build/TesteEtapa3.rbxl
 	  lune run tools/build-variant stage5   build/TesteEtapa5.rbxl
+	  lune run tools/build-variant night 2  build/TesteNoite.rbxl: joga a noite 2 inteira
 	  lune run tools/build-variant night4   build/AbandonedStoreNoite4.rbxl: começa na noite 4
 	  lune run tools/build-variant multi 3  build/TesteMultijogador.rbxl: com 3 jogadores
 	  lune run tools/build-variant remote   build/AbandonedStoreRemoto.rbxl: câmera para acesso remoto
@@ -27,6 +28,7 @@ local function addTests(scripts, stages)
 	local folder = Instance.new("Folder")
 	folder.Name = "InGameTests"
 	addScript(folder, "ModuleScript", "Harness", "tests/ingame/Harness.luau")
+	addScript(folder, "ModuleScript", "Bot", "tests/ingame/Bot.luau")
 	for _, stage in stages do
 		addScript(folder, "ModuleScript", stage, `tests/ingame/{stage}.luau`)
 	end
@@ -54,6 +56,11 @@ local function removeHorror(game)
 	configure(game, "HorrorConfig", { ["Enabled = true"] = "Enabled = false" })
 end
 
+-- O posto põe dinheiro no caixa sozinho e atrapalharia as contas dos outros testes.
+local function removeFuel(game)
+	configure(game, "FuelConfig", { ["Enabled = true"] = "Enabled = false" })
+end
+
 local function removeMesses(game)
 	configure(game, "Messes", { ["MaxBase = 6"] = "MaxBase = 0", ["MaxPerPlayer = 2"] = "MaxPerPlayer = 0" })
 end
@@ -64,6 +71,7 @@ local VARIANTS = {
 		Apply = function(game, scripts)
 			addTests(scripts, { "Stage1" })
 			removeHorror(game)
+			removeFuel(game)
 			addServerSide(game)
 			configure(game, "CustomerConfig", { ["Enabled = true"] = "Enabled = false" })
 			removeMesses(game)
@@ -74,10 +82,11 @@ local VARIANTS = {
 		Apply = function(game, scripts)
 			addTests(scripts, { "Stage2" })
 			removeHorror(game)
+			removeFuel(game)
 			addServerSide(game)
 			configure(game, "NightConfig", {
-				['"Preparation", Seconds = 90'] = '"Preparation", Seconds = 3',
-				['"Shift", Seconds = 360'] = '"Shift", Seconds = 900',
+				['"Preparation", Seconds = 60'] = '"Preparation", Seconds = 3',
+				['"Shift", Seconds = 270'] = '"Shift", Seconds = 900',
 			})
 			removeMesses(game)
 		end,
@@ -88,17 +97,18 @@ local VARIANTS = {
 		Apply = function(game, scripts)
 			addTests(scripts, { "Stage3" })
 			removeHorror(game)
+			removeFuel(game)
 			addServerSide(game)
 			configure(game, "NightConfig", {
-				['"Preparation", Seconds = 90'] = '"Preparation", Seconds = 120',
-				['"Shift", Seconds = 360'] = '"Shift", Seconds = 120',
-				['"Closing", Seconds = 180'] = '"Closing", Seconds = 15',
+				['"Preparation", Seconds = 60'] = '"Preparation", Seconds = 120',
+				['"Shift", Seconds = 270'] = '"Shift", Seconds = 120',
+				['"Closing", Seconds = 90'] = '"Closing", Seconds = 15',
 			})
 			-- 11 bagunças no começo: uma rodada completa do sorteio, com todos os tipos.
 			configure(game, "Messes", { ["InitialBase = 4"] = "InitialBase = 9", ["MaxBase = 6"] = "MaxBase = 9" })
 		end,
 	},
-	-- Começa na noite 4, com clientes de carro. O diretor só age sozinho no fim do teste.
+	-- Começa na noite 4. O diretor não age sozinho: cada susto é disparado pelo teste.
 	stage5 = {
 		Output = "build/TesteEtapa5.rbxl",
 		Apply = function(game, scripts)
@@ -106,9 +116,20 @@ local VARIANTS = {
 			addServerSide(game)
 			removeMesses(game)
 			configure(game, "GameConfig", { ["InitialNight = 1"] = "InitialNight = 4" })
-			configure(game, "HorrorConfig", { ["FirstEventDelay = 20"] = "FirstEventDelay = 300" })
-			configure(game, "CustomerConfig", { ["CarChance = 0.5"] = "CarChance = 1", ["MaxCars = 3"] = "MaxCars = 4", ["PerPlayer = 1"] = "PerPlayer = 5" })
-			configure(game, "NightConfig", { ['"Shift", Seconds = 360'] = '"Shift", Seconds = 600' })
+			configure(game, "HorrorConfig", { ["FirstEventDelay = 12"] = "FirstEventDelay = 9999" })
+			configure(game, "CustomerConfig", { ["PerPlayer = 1"] = "PerPlayer = 4" })
+			configure(game, "FuelConfig", { ["NeedsHelpChance = 0.65"] = "NeedsHelpChance = 1" })
+			configure(game, "NightConfig", { ['"Shift", Seconds = 270'] = '"Shift", Seconds = 900' })
+		end,
+	},
+	-- Uma noite de verdade, sem mudar nada, com um jogador automático trabalhando. O segundo
+	-- argumento é a noite (padrão 1).
+	night = {
+		Output = "build/TesteNoite.rbxl",
+		Apply = function(game, scripts)
+			addTests(scripts, { "Night" })
+			addServerSide(game)
+			configure(game, "GameConfig", { ["InitialNight = 1"] = `InitialNight = {tonumber(process.args[2]) or 1}` })
 		end,
 	},
 	-- Para jogar já com o terror avançado, sem passar pelas primeiras noites.
@@ -125,15 +146,17 @@ local VARIANTS = {
 			local folder = Instance.new("Folder")
 			folder.Name = "InGameTests"
 			addScript(folder, "ModuleScript", "Harness", "tests/ingame/Harness.luau")
+			addScript(folder, "ModuleScript", "Bot", "tests/ingame/Bot.luau")
 			addScript(folder, "LocalScript", "Multi", "tests/ingame/Multi.client.luau")
 			folder.Parent = scripts
 			local server = game:GetService("ServerScriptService")
 			addScript(server, "Script", "MultiTest", "tests/ingame/Multi.server.luau")
 			server:SetAttribute("TestPlayers", tonumber(process.args[2]) or 2)
+			removeFuel(game)
 			configure(game, "NightConfig", {
-				['"Preparation", Seconds = 90'] = '"Preparation", Seconds = 200',
-				['"Shift", Seconds = 360'] = '"Shift", Seconds = 260',
-				['"Closing", Seconds = 180'] = '"Closing", Seconds = 15',
+				['"Preparation", Seconds = 60'] = '"Preparation", Seconds = 200',
+				['"Shift", Seconds = 270'] = '"Shift", Seconds = 260',
+				['"Closing", Seconds = 90'] = '"Closing", Seconds = 15',
 			})
 		end,
 	},
@@ -148,7 +171,7 @@ local VARIANTS = {
 }
 
 local variant = VARIANTS[process.args[1]]
-assert(variant, "informe a variante: stage1, stage2, stage3, stage5, night4, multi ou remote")
+assert(variant, "informe a variante: stage1, stage2, stage3, stage5, night, night4, multi ou remote")
 
 local game = roblox.deserializePlace(fs.readFile("build/AbandonedStore.rbxl"))
 variant.Apply(game, game:GetService("StarterPlayer"):FindFirstChild("StarterPlayerScripts"))

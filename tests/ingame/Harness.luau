@@ -71,9 +71,11 @@ end)
 -- Procura um ponto livre, a pé no chão e com visão do alvo.
 local function findStandingSpot(target: Instance, anchor: BasePart): Vector3?
 	local params = RaycastParams.new()
-	params.FilterDescendantsInstances = { character, target }
+	-- Pessoas não bloqueiam a interação no jogo (ver PromptSightController).
+	local people = workspace:FindFirstChild("Customers") or character
+	params.FilterDescendantsInstances = { character, target, people }
 	local overlap = OverlapParams.new()
-	overlap.FilterDescendantsInstances = { character }
+	overlap.FilterDescendantsInstances = { character, people }
 	for _, distance in { 4, 3, 5 } do
 		for step = 0, 7 do
 			local angle = step * math.pi / 4

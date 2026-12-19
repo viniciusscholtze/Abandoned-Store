@@ -19,8 +19,9 @@ end)
 -- Roda um acontecimento do terror e devolve se ele aconteceu.
 local trigger = Instance.new("RemoteFunction")
 trigger.Name = "TestTrigger"
-trigger.OnServerInvoke = function(_, eventId)
-	return require(game:GetService("ServerScriptService").Horror.HorrorDirector).Trigger(eventId)
+trigger.OnServerInvoke = function(player, eventId, target)
+	local context = { Player = player, Door = target, Pump = target }
+	return require(game:GetService("ServerScriptService").Horror.HorrorDirector).Trigger(eventId, context)
 end
 trigger.Parent = ReplicatedStorage
 

@@ -14,6 +14,7 @@ local Types: { [string]: TypeConfig } = {
 	StockCrate = { MaxDistance = 6, HoldDuration = 0, RequiresLineOfSight = true },
 	ReturnPoint = { MaxDistance = 7, HoldDuration = 0, RequiresLineOfSight = true },
 	Shelf = { MaxDistance = 8, HoldDuration = 0, RequiresLineOfSight = true },
+	Pump = { MaxDistance = 8, HoldDuration = 0, RequiresLineOfSight = true },
 	Breaker = { MaxDistance = 7, HoldDuration = 2, RequiresLineOfSight = true },
 	Terminal = { MaxDistance = 7, HoldDuration = 0, RequiresLineOfSight = true },
 	-- Cada bagunça define o próprio HoldDuration (ver Messes).

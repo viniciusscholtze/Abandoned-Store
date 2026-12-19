@@ -121,7 +121,7 @@ end
 
 -- Um carro chega, espera com os faróis acesos, e ninguém desce.
 function Effects.EmptyCar(): boolean
-	local car = CarService.Arrive()
+	local car = CarService.Arrive("Parking")
 	if not car then
 		return false
 	end

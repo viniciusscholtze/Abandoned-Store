@@ -36,7 +36,13 @@ local Sounds: { [string]: Sound } = {
 	CarEngine = { Id = 9112886237, Group = "Effects", Volume = 0.45, Range = 130 },
 	CarDoor = { Id = 9113022904, Group = "Effects", Volume = 0.4, Range = 70 },
 
+	Honk = { Id = 9114402205, Group = "Effects", Volume = 0.55, Range = 170, Speed = { Min = 0.72, Max = 0.85 } },
+	PumpRun = { Id = 9114883275, Group = "Effects", Volume = 0.3, Range = 45 },
+
 	-- Terror
+	Stinger = { Id = 9125736638, Group = "Horror", Volume = 0.65 },
+	Shriek = { Id = 9116876960, Group = "Horror", Volume = 0.6, Range = 90 },
+	GlassTap = { Id = 9119919230, Group = "Horror", Volume = 0.65, Range = 70, Speed = { Min = 0.8, Max = 0.9 } },
 	DoorCreak = { Id = 9120838740, Group = "Horror", Volume = 0.5, Range = 80, Speed = { Min = 0.75, Max = 0.95 } },
 	Knock = { Id = 9120918417, Group = "Horror", Volume = 0.6, Range = 85, Speed = { Min = 0.8, Max = 0.9 } },
 	Thud = { Id = 9113134899, Group = "Horror", Volume = 0.5, Range = 110 },

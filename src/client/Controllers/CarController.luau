@@ -55,7 +55,8 @@ local function update(dt: number)
 		end
 		if route then
 			local elapsed = getElapsed(car, route :: string, dt)
-			local pose = CarPath.getPose(route :: CarPath.Route, car:GetAttribute("StallX") :: number, elapsed)
+			local stallX, stallZ = car:GetAttribute("StallX") :: number, car:GetAttribute("StallZ") :: number
+			local pose = CarPath.getPose(route :: CarPath.Route, stallX, stallZ, elapsed)
 			local model = car :: Model
 			model:PivotTo(CFrame.new(pose.X, GROUND_Y, pose.Z) * CFrame.Angles(0, pose.Heading, 0))
 		end

@@ -37,46 +37,39 @@ local function shelfFront(model, x, z, normal)
 	)
 end
 
--- Gôndola de dois lados ao longo de Z, centrada em x, com um produto em cada lado.
-function Props.gondola(parent, name, x, z0, z1, productLeft, productRight)
-	local model = Kit.model(parent, name)
-	Kit.box(model, "Base", x - 2, x + 2, 0, 0.45, z0, z1, Styles.DarkMetal)
-	Kit.box(model, "Back", x - 0.12, x + 0.12, 0.45, 7, z0, z1, Styles.ShelfMetal)
-	Kit.box(model, "End", x - 2, x + 2, 0.45, 7, z0 - 0.15, z0, Styles.Green)
-	Kit.box(model, "End", x - 2, x + 2, 0.45, 7, z1, z1 + 0.15, Styles.Green)
-
-	local left, right = productShelf(parent, productLeft), productShelf(parent, productRight)
-	for _, y in SHELF_LEVELS do
-		Kit.box(left, "Board", x - 1.9, x - 0.12, y, y + 0.14, z0, z1, Styles.ShelfMetal)
-		Kit.box(right, "Board", x + 0.12, x + 1.9, y, y + 0.14, z0, z1, Styles.ShelfMetal)
-		Kit.box(left, "PriceStrip", x - 1.98, x - 1.9, y - 0.12, y + 0.2, z0, z1, Styles.PriceStrip)
-		Kit.box(right, "PriceStrip", x + 1.9, x + 1.98, y - 0.12, y + 0.2, z0, z1, Styles.PriceStrip)
+-- Um lado da gôndola, dividido em partes iguais entre os produtos. side: -1 esquerda, 1 direita.
+local function gondolaSide(parent, x, z0, z1, products, side)
+	local length = (z1 - z0) / #products
+	for index, productId in products do
+		local shelf = productShelf(parent, productId)
+		local from, to = z0 + (index - 1) * length + 0.08, z0 + index * length - 0.08
+		local inner, outer, edge = x + side * 0.12, x + side * 1.9, x + side * 1.98
+		for _, y in SHELF_LEVELS do
+			Kit.box(shelf, "Board", math.min(inner, outer), math.max(inner, outer), y, y + 0.14, from, to, Styles.ShelfMetal)
+			Kit.box(shelf, "PriceStrip", math.min(outer, edge), math.max(outer, edge), y - 0.12, y + 0.2, from, to, Styles.PriceStrip)
+		end
+		if index > 1 then
+			Kit.box(shelf, "Divider", math.min(inner, outer), math.max(inner, outer), 0.45, 7, from - 0.14, from - 0.02, Styles.ShelfMetal)
+		end
+		local points = if length > 7 then 2 else 1
+		for point = 1, points do
+			shelfFront(shelf, edge, from + (to - from) * (point * 2 - 1) / (points * 2), Vector3.new(side, 0, 0))
+		end
 	end
-	for index = 1, 3 do
-		local z = z0 + (z1 - z0) * (index * 2 - 1) / 6
-		shelfFront(left, x - 1.98, z, Vector3.new(-1, 0, 0))
-		shelfFront(right, x + 1.98, z, Vector3.new(1, 0, 0))
-	end
-	return model
 end
 
--- Prateleiras encostadas em uma parede paralela a X, voltadas para +Z, com um só produto.
-function Props.wallShelves(parent, productId, spans, zBack)
-	local model = productShelf(parent, productId)
-	for _, span in spans do
-		local x0, x1 = span[1], span[2]
-		Kit.box(model, "Base", x0, x1, 0, 0.45, zBack, zBack + 2, Styles.DarkMetal)
-		Kit.box(model, "Back", x0, x1, 0.45, 7, zBack, zBack + 0.15, Styles.ShelfMetal)
-		for _, y in SHELF_LEVELS do
-			Kit.box(model, "Board", x0, x1, y, y + 0.14, zBack + 0.15, zBack + 1.9, Styles.ShelfMetal)
-			Kit.box(model, "PriceStrip", x0, x1, y - 0.12, y + 0.2, zBack + 1.9, zBack + 1.98, Styles.PriceStrip)
-		end
-		for _, x in { x0, x1 - 0.15 } do
-			Kit.box(model, "Side", x, x + 0.15, 0.45, 7, zBack + 0.15, zBack + 1.9, Styles.ShelfMetal)
-		end
-		for _, fraction in { 0.25, 0.75 } do
-			shelfFront(model, x0 + (x1 - x0) * fraction, zBack + 1.98, Vector3.new(0, 0, 1))
-		end
+-- Gôndola ao longo de Z, centrada em x, com vários produtos de cada lado. Sem productsRight, as
+-- costas são um painel liso.
+function Props.gondola(parent, name, x, z0, z1, productsLeft, productsRight)
+	local model = Kit.model(parent, name)
+	local right = if productsRight then x + 2 else x + 0.3
+	Kit.box(model, "Base", x - 2, right, 0, 0.45, z0, z1, Styles.DarkMetal)
+	Kit.box(model, "Back", x - 0.12, if productsRight then x + 0.12 else right, 0.45, 7, z0, z1, Styles.ShelfMetal)
+	Kit.box(model, "End", x - 2, right, 0.45, 7, z0 - 0.15, z0, Styles.Green)
+	Kit.box(model, "End", x - 2, right, 0.45, 7, z1, z1 + 0.15, Styles.Green)
+	gondolaSide(parent, x, z0, z1, productsLeft, -1)
+	if productsRight then
+		gondolaSide(parent, x, z0, z1, productsRight, 1)
 	end
 	return model
 end
@@ -166,19 +159,47 @@ function Props.terminal(parent, x, zWall)
 	return model
 end
 
--- Quadro de energia em uma parede paralela a X, voltado para -Z.
-function Props.breaker(parent, x, zWall)
+-- Quadro de energia. cframe: no chão, encostado na parede e de frente para quem usa.
+function Props.breaker(parent, cframe)
 	local model = Kit.model(parent, "Breaker")
 	Kit.markInteractable(model, "Breaker", {})
-	Kit.box(model, "Cabinet", x - 1.2, x + 1.2, 3.2, 6.6, zWall - 0.5, zWall, Styles.DarkMetal)
-	Kit.box(model, "Door", x - 1.1, x + 1.1, 3.3, 6.5, zWall - 0.56, zWall - 0.5, Styles.Steel)
-	for index = 0, 3 do
-		local y = 4 + index * 0.6
-		Kit.box(model, "Lever", x - 0.5, x + 0.5, y, y + 0.3, zWall - 0.72, zWall - 0.56, Styles.Black)
+	local function add(name, width, y0, y1, depth, thickness, style)
+		local position = CFrame.new(0, (y0 + y1) / 2, -depth - thickness / 2)
+		return Kit.part(model, name, Vector3.new(width, y1 - y0, thickness), cframe * position, style)
 	end
-	local sign = Kit.box(model, "Sign", x - 1.2, x + 1.2, 6.8, 7.6, zWall - 0.1, zWall, Styles.PriceStrip)
+	add("Cabinet", 2.4, 3.2, 6.6, 0, 0.5, Styles.DarkMetal)
+	add("Door", 2.2, 3.3, 6.5, 0.5, 0.06, Styles.Steel)
+	for index = 0, 3 do
+		add("Lever", 1, 4 + index * 0.6, 4.3 + index * 0.6, 0.56, 0.16, Styles.Black)
+	end
+	local sign = add("Sign", 2.4, 6.8, 7.6, 0, 0.1, Styles.PriceStrip)
 	Kit.label(sign, { Enum.NormalId.Front }, "ENERGIA", { TextSize = 22, Color = Styles.Black.Color })
-	Kit.promptAnchor(model, Vector3.new(x, 4.6, zWall - 1), Vector3.new(0, 0, -1))
+	Kit.promptAnchor(model, (cframe * CFrame.new(0, 4.6, -1)).Position, cframe.LookVector)
+	return model
+end
+
+--[[
+	Bomba de combustível sobre uma ilha, atendida pelo lado +X, onde o carro para. O cliente do
+	jogo escreve no visor (PumpScreen) e desenha a mangueira a partir de Nozzle.
+]]
+function Props.fuelPump(parent, number, x, z)
+	local model = Kit.model(parent, `Pump_{number}`)
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	model:AddTag(Tags.FuelPump)
+	Kit.markInteractable(model, "Pump", { PumpNumber = number })
+	local red = Kit.style(Styles.Green, { Color = Color3.fromRGB(150, 34, 32) })
+	Kit.box(model, "Body", x - 0.9, x + 0.9, 0.1, 6.2, z - 1.5, z + 1.5, Styles.White)
+	Kit.box(model, "Skirt", x - 0.95, x + 0.95, 0.1, 1.6, z - 1.55, z + 1.55, red)
+	Kit.box(model, "Top", x - 1, x + 1, 6.2, 7.4, z - 1.6, z + 1.6, red)
+	for _, side in { -1, 1 } do
+		local sign = Kit.box(model, "Sign", x + side * 1.02 - 0.02, x + side * 1.02 + 0.02, 6.3, 7.3, z - 1.5, z + 1.5, red)
+		Kit.label(sign, { if side > 0 then Enum.NormalId.Right else Enum.NormalId.Left }, `BOMBA {number}`, { TextSize = 24, LightInfluence = 0.4 })
+	end
+	Kit.box(model, "PumpScreen", x + 0.9, x + 0.98, 4.1, 5.7, z - 1.2, z + 1.2, Styles.Black)
+	Kit.box(model, "Holster", x + 0.9, x + 1.15, 2.2, 3.7, z - 1.2, z - 0.6, Styles.DarkMetal)
+	Kit.box(model, "Nozzle", x + 1.1, x + 1.35, 2.7, 3.6, z - 1, z - 0.8, Styles.Black)
+	Kit.box(model, "Keypad", x + 0.9, x + 1, 2.5, 3.6, z + 0.2, z + 1, Styles.Steel)
+	Kit.promptAnchor(model, Vector3.new(x + 1.7, 3.8, z), Vector3.new(1, 0, 0))
 	return model
 end
 

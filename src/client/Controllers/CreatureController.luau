@@ -53,7 +53,15 @@ local function getRoot(model: Model, creature: Creature): CFrame
 end
 
 local function getPose(name: string, limb: string, time: number, sinceNoticed: number, isMoving: boolean): CFrame
-	if isMoving then
+	if isMoving and name ~= "Crawler" then
+		-- Avanço: braços abertos e erguidos, cabeça à frente.
+		if limb == "Head" then
+			return CFrame.Angles(-0.25, 0, math.sin(time * 50) * 0.12)
+		elseif limb ~= "Body" then
+			return CFrame.Angles(1.35 + math.sin(time * 40) * 0.1, 0, 0)
+		end
+		return CFrame.Angles(-0.12, 0, 0)
+	elseif isMoving then
 		-- Patas alternadas, rápidas.
 		local swing = math.sin(time * 22) * (if limb:find("Arm") then 0.55 else 0.08)
 		return CFrame.Angles(swing, math.cos(time * 22) * 0.2, 0)

@@ -25,7 +25,7 @@ local LightService = {
 local UNLIT_COLOR = Color3.fromRGB(96, 100, 100)
 local EMERGENCY = "Emergency"
 -- Zonas do lado de fora, que não escurecem no encerramento.
-local OUTDOORS = { Parking = true, Entrance = true, [EMERGENCY] = true }
+local OUTDOORS = { Parking = true, Entrance = true, Station = true, Yard = true, [EMERGENCY] = true }
 
 local sessionState = ReplicatedStorage.SessionState
 local zoneIsOn: { [string]: boolean } = {}

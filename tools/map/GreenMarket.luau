@@ -1,10 +1,12 @@
 --[[
-	Planta do Green Market. Frente da loja em Z = 0; o interior segue para -Z.
+	Planta do Green Market: loja de conveniência com posto. Frente da loja em Z = 0; o
+	interior segue para -Z.
 
-	  Z    0 a  -72   área de vendas (X -60 a 44) | segurança, banheiros e sala lacrada (X 44 a 60)
-	  Z  -72 a  -82   corredor técnico
-	  Z  -82 a -112   depósito | câmara fria | funcionários | escritório
-	  Z    0 a  +85   calçada e estacionamento
+	  Z    0 a  -34   área de vendas (X -32 a 18) | segurança, banheiros e sala lacrada (X 18 a 32)
+	  Z  -34 a  -42   corredor técnico
+	  Z  -42 a  -70   depósito | câmara fria | funcionários | escritório
+	  Z    0 a  +85   calçada, posto (X -7 a 42) e vagas (X -58 a -22)
+	  X  -46 a  -32   pátio lateral, com o quadro de energia
 ]]
 local Kit = require("./Kit")
 local Props = require("./Props")
@@ -17,6 +19,13 @@ local Color3, Enum = roblox.Color3, roblox.Enum
 local Styles = Kit.Styles
 
 local HALF_TURN = CFrame.Angles(0, math.rad(180), 0)
+local TOWARD_LEFT = CFrame.Angles(0, math.rad(90), 0) -- de frente para -X
+
+-- Vagas e bombas: X de cada uma. Os carros param de frente para a loja (ver CarPath).
+local PARKING, PARKING_Z = { -52, -40, -28 }, 46
+local PUMPS, PUMP_Z = { 4, 20, 36 }, 32
+local ISLAND_OFFSET = -7.5 -- a bomba fica do lado do motorista
+local LANE_Z0, LANE_Z1 = 64, 76
 
 local function buildStructure(root)
 	local walls = Kit.folder(root, "Walls")
@@ -26,64 +35,62 @@ local function buildStructure(root)
 	local function doorway(at, width)
 		return { At = at, Width = width, Top = 9 }
 	end
-	Kit.wall(walls, "Front", "X", 0, -60, 60, Styles.Wall, {
-		window(-51, 10),
-		doorway(-36, 12),
-		window(-18, 14),
-		window(0, 14),
-		window(18, 14),
-		window(35, 12),
+	Kit.wall(walls, "Front", "X", 0, -32, 32, Styles.Wall, {
+		window(-26.5, 8),
+		doorway(-13, 10),
+		window(0, 11),
+		window(12.5, 8),
 	})
-	Kit.wall(walls, "SalesBack", "X", -72, -60, 60, Styles.Wall, { doorway(36, 8) })
-	Kit.wall(walls, "RoomsFront", "X", -82, -60, 60, Styles.ServiceWall, {
-		doorway(-30, 8),
-		doorway(10, 6),
-		doorway(30, 5),
-		doorway(50, 5),
+	Kit.wall(walls, "SalesBack", "X", -34, -32, 32, Styles.Wall, { doorway(-13, 8) })
+	Kit.wall(walls, "RoomsFront", "X", -42, -32, 32, Styles.ServiceWall, {
+		doorway(-13, 8),
+		doorway(7, 5),
+		doorway(17, 5),
+		doorway(27, 5),
 	})
-	Kit.wall(walls, "Back", "X", -112, -60, 60, Styles.ServiceWall, { { At = -6, Width = 9, Top = 10 } })
-	Kit.wall(walls, "Left", "Z", -60, -112, 0, Styles.Wall)
-	Kit.wall(walls, "Right", "Z", 60, -112, 0, Styles.Wall)
-	Kit.wall(walls, "SideRooms", "Z", 44, -72, 0, Styles.Wall, {
-		doorway(-64, 5),
-		doorway(-47, 5),
-		doorway(-29, 5),
-		doorway(-10, 5),
+	Kit.wall(walls, "Back", "X", -70, -32, 32, Styles.ServiceWall, { { At = -3, Width = 8, Top = 10 } })
+	Kit.wall(walls, "Left", "Z", -32, -70, 0, Styles.Wall)
+	Kit.wall(walls, "Right", "Z", 32, -70, 0, Styles.Wall)
+	Kit.wall(walls, "SideRooms", "Z", 18, -34, 0, Styles.Wall, {
+		doorway(-30, 5),
+		doorway(-21.75, 5),
+		doorway(-13.25, 5),
+		doorway(-4.5, 5),
 	})
-	for _, z in { -20, -38, -56 } do
-		Kit.wall(walls, "Partition", "X", z, 44, 60, Styles.Wall)
+	for _, z in { -9, -17.5, -26 } do
+		Kit.wall(walls, "Partition", "X", z, 18, 32, Styles.Wall)
 	end
-	for _, x in { 0, 20, 40 } do
-		Kit.wall(walls, "Partition", "Z", x, -112, -82, Styles.ServiceWall)
+	for _, x in { 2, 12, 22 } do
+		Kit.wall(walls, "Partition", "Z", x, -70, -42, Styles.ServiceWall)
 	end
 
 	-- Faixa da marca ao redor da área de vendas.
-	Kit.box(walls, "Band", -59.5, 43.5, 11, 12.2, -71.5, -71.4, Styles.Green)
-	Kit.box(walls, "Band", -59.5, -59.4, 11, 12.2, -71.4, -0.5, Styles.Green)
-	Kit.box(walls, "Band", 43.4, 43.5, 11, 12.2, -71.4, -0.5, Styles.Green)
+	Kit.box(walls, "Band", -31.5, 17.5, 11, 12.2, -33.5, -33.4, Styles.Green)
+	Kit.box(walls, "Band", -31.5, -31.4, 11, 12.2, -33.4, -0.5, Styles.Green)
+	Kit.box(walls, "Band", 17.4, 17.5, 11, 12.2, -33.4, -0.5, Styles.Green)
 
 	local floors = Kit.folder(root, "Floors")
-	Kit.box(floors, "Sales", -60, 44, -1, 0, -72, 0, Styles.SalesFloor)
-	Kit.box(floors, "Security", 44, 60, -1, 0, -20, 0, Styles.ServiceFloor)
-	Kit.box(floors, "Bathrooms", 44, 60, -1, 0, -56, -20, Styles.BathroomFloor)
-	Kit.box(floors, "Sealed", 44, 60, -1, 0, -72, -56, Styles.ServiceFloor)
-	Kit.box(floors, "Corridor", -60, 60, -1, 0, -82, -72, Styles.ServiceFloor)
-	Kit.box(floors, "Storage", -60, 0, -1, 0, -112, -82, Styles.ServiceFloor)
-	Kit.box(floors, "ColdRoom", 0, 20, -1, 0, -112, -82, Styles.ColdFloor)
-	Kit.box(floors, "StaffAndOffice", 20, 60, -1, 0, -112, -82, Styles.SalesFloor)
-	Kit.box(root, "Roof", -60.5, 60.5, Kit.WALL_HEIGHT, Kit.WALL_HEIGHT + 1, -112.5, 0.5, Styles.Ceiling)
+	Kit.box(floors, "Sales", -32, 18, -1, 0, -34, 0, Styles.SalesFloor)
+	Kit.box(floors, "Security", 18, 32, -1, 0, -9, 0, Styles.ServiceFloor)
+	Kit.box(floors, "Bathrooms", 18, 32, -1, 0, -26, -9, Styles.BathroomFloor)
+	Kit.box(floors, "Sealed", 18, 32, -1, 0, -34, -26, Styles.ServiceFloor)
+	Kit.box(floors, "Corridor", -32, 32, -1, 0, -42, -34, Styles.ServiceFloor)
+	Kit.box(floors, "Storage", -32, 2, -1, 0, -70, -42, Styles.ServiceFloor)
+	Kit.box(floors, "ColdRoom", 2, 12, -1, 0, -70, -42, Styles.ColdFloor)
+	Kit.box(floors, "StaffAndOffice", 12, 32, -1, 0, -70, -42, Styles.SalesFloor)
+	Kit.box(root, "Roof", -32.5, 32.5, Kit.WALL_HEIGHT, Kit.WALL_HEIGHT + 1, -70.5, 0.5, Styles.Ceiling)
 end
 
 local function buildDoors(root)
 	local doors = Kit.folder(root, "Doors")
 	for _, options in
 		{
-			{ Name = "Entrance", LabelKey = "object.entrance", Line = 0, At = -36, Width = 12, Double = true, Glass = true, Style = Styles.Green },
-			{ Name = "StaffAccess", LabelKey = "object.staffDoor", Line = -72, At = 36, Width = 8, Double = true },
-			{ Name = "Storage", LabelKey = "object.storage", Line = -82, At = -30, Width = 8, Double = true },
-			{ Name = "ColdRoom", LabelKey = "object.coldRoom", Line = -82, At = 10, Width = 6, Style = Styles.White },
-			{ Name = "StaffRoom", LabelKey = "object.staffRoom", Line = -82, At = 30, Width = 5, Style = Styles.Green },
-			{ Name = "Office", LabelKey = "object.office", Line = -82, At = 50, Width = 5, Style = Styles.Wood },
+			{ Name = "Entrance", LabelKey = "object.entrance", Line = 0, At = -13, Width = 10, Double = true, Glass = true, Style = Styles.Green },
+			{ Name = "StaffAccess", LabelKey = "object.staffDoor", Line = -34, At = -13, Width = 8, Double = true },
+			{ Name = "Storage", LabelKey = "object.storage", Line = -42, At = -13, Width = 8, Double = true },
+			{ Name = "ColdRoom", LabelKey = "object.coldRoom", Line = -42, At = 7, Width = 5, Style = Styles.White },
+			{ Name = "StaffRoom", LabelKey = "object.staffRoom", Line = -42, At = 17, Width = 5, Style = Styles.Green },
+			{ Name = "Office", LabelKey = "object.office", Line = -42, At = 27, Width = 5, Style = Styles.Wood },
 		}
 	do
 		options.Axis, options.Swing = "X", -1
@@ -94,160 +101,142 @@ local function buildDoors(root)
 	end
 	for _, options in
 		{
-			{ Name = "Security", LabelKey = "object.security", At = -10, Style = Styles.DarkMetal },
-			{ Name = "BathroomA", LabelKey = "object.bathroomA", At = -29, Style = Styles.Green },
-			{ Name = "BathroomB", LabelKey = "object.bathroomB", At = -47, Style = Styles.Green },
-			{ Name = "Sealed", LabelKey = "object.sealedDoor", At = -64, Style = Styles.Rust, Locked = true },
+			{ Name = "Security", LabelKey = "object.security", At = -4.5, Style = Styles.DarkMetal },
+			{ Name = "BathroomA", LabelKey = "object.bathroomA", At = -13.25, Style = Styles.Green },
+			{ Name = "BathroomB", LabelKey = "object.bathroomB", At = -21.75, Style = Styles.Green },
+			{ Name = "Sealed", LabelKey = "object.sealedDoor", At = -30, Style = Styles.Rust, Locked = true },
 		}
 	do
-		options.Axis, options.Swing, options.Line, options.Width = "Z", 1, 44, 5
+		options.Axis, options.Swing, options.Line, options.Width = "Z", 1, 18, 5
 		Kit.door(doors, options)
 	end
 end
 
 local function buildLights(root)
 	local lights = Kit.folder(root, "Lights")
-	for _, x in { -52, -37.5, -22.5, -7.5, 7.5, 22.5, 38 } do
-		for _, z in { -11, -33, -55 } do
-			Kit.ceilingLight(lights, "Sales", x, z, { Brightness = 0.4 })
+	for _, x in { -24.25, -13, -1.75, 11 } do
+		for _, z in { -6, -17.5, -28.5 } do
+			Kit.ceilingLight(lights, "Sales", x, z, { SizeZ = 6, Brightness = 0.42, Range = 22 })
 		end
 	end
-	for _, x in { -45, -15, 15, 45 } do
-		Kit.ceilingLight(lights, "Corridor", x, -77, { SizeX = 6, SizeZ = 1, Range = 20, Brightness = 0.5 })
+	for _, x in { -22, 0, 22 } do
+		Kit.ceilingLight(lights, "Corridor", x, -38, { SizeX = 6, SizeZ = 1, Range = 20, Brightness = 0.45 })
 	end
-	for _, x in { -45, -15 } do
-		for _, z in { -90, -103 } do
-			Kit.ceilingLight(lights, "Storage", x, z, { SizeX = 6, SizeZ = 1, Range = 22, Brightness = 0.5 })
-		end
+	for _, at in { { -23, -50 }, { -7, -50 }, { -19, -63.5 } } do
+		Kit.ceilingLight(lights, "Storage", at[1], at[2], { SizeX = 6, SizeZ = 1, Range = 22, Brightness = 0.45 })
 	end
-	Kit.ceilingLight(lights, "ColdRoom", 10, -97, { Color = Color3.fromRGB(206, 230, 244), Brightness = 0.5 })
-	Kit.ceilingLight(lights, "StaffRoom", 30, -97, { SizeZ = 5 })
-	Kit.ceilingLight(lights, "Office", 50, -97, { SizeZ = 5, Color = Color3.fromRGB(255, 232, 196) })
-	Kit.ceilingLight(lights, "Security", 52, -10, { SizeZ = 4, Range = 18, Brightness = 0.3 })
-	Kit.ceilingLight(lights, "BathroomA", 52, -29, { SizeZ = 4, Range = 18 })
-	Kit.ceilingLight(lights, "BathroomB", 52, -47, { SizeZ = 4, Range = 18 })
+	Kit.ceilingLight(lights, "ColdRoom", 7, -56, { Color = Color3.fromRGB(206, 230, 244), Brightness = 0.5 })
+	Kit.ceilingLight(lights, "StaffRoom", 17, -56, { SizeZ = 5 })
+	Kit.ceilingLight(lights, "Office", 27, -56, { SizeZ = 5, Color = Color3.fromRGB(255, 232, 196) })
+	Kit.ceilingLight(lights, "Security", 25, -4.5, { SizeZ = 3, Range = 16, Brightness = 0.3 })
+	Kit.ceilingLight(lights, "BathroomA", 25, -13.25, { SizeZ = 3, Range = 16 })
+	Kit.ceilingLight(lights, "BathroomB", 25, -21.75, { SizeZ = 3, Range = 16 })
 
 	-- Só acendem sem energia (ver LightService).
-	for _, at in { { -36, 10.6, -1 }, { -22, 10.6, -70.9 }, { 43, 10.6, -36 }, { -30, 10.6, -81 }, { 24, 10.6, -81 }, { -30, 10.6, -83 } } do
+	for _, at in { { -13, 10.6, -1 }, { -13, 10.6, -32.9 }, { 17, 10.6, -17 }, { -13, 10.6, -41 }, { 20, 10.6, -41 }, { -13, 10.6, -43 } } do
 		Kit.fixture(
 			lights,
 			"Emergency",
 			Vector3.new(1.4, 0.5, 0.5),
 			CFrame.new(at[1], at[2], at[3]),
 			Color3.fromRGB(255, 44, 30),
-			{ Class = "PointLight", Range = 30, Brightness = 0.9 }
+			{ Class = "PointLight", Range = 26, Brightness = 0.9 }
 		)
 	end
-	Props.breaker(lights, -18, -72.5)
 
 	-- Os interruptores ficam do lado de dentro, ao lado da porta de cada área.
 	local switches = Kit.folder(root, "Switches")
 	local height = 4.6
 	local towardBack, towardRight = Vector3.new(0, 0, -1), Vector3.new(1, 0, 0)
-	Kit.lightSwitch(switches, "Sales", Vector3.new(30, height, -72.57), towardBack)
-	Kit.lightSwitch(switches, "Corridor", Vector3.new(42, height, -72.57), towardBack)
-	Kit.lightSwitch(switches, "Storage", Vector3.new(-36, height, -82.57), towardBack)
-	Kit.lightSwitch(switches, "ColdRoom", Vector3.new(15, height, -82.57), towardBack)
-	Kit.lightSwitch(switches, "StaffRoom", Vector3.new(34.5, height, -82.57), towardBack)
-	Kit.lightSwitch(switches, "Office", Vector3.new(54.5, height, -82.57), towardBack)
-	Kit.lightSwitch(switches, "Security", Vector3.new(44.57, height, -5.5), towardRight)
-	Kit.lightSwitch(switches, "BathroomA", Vector3.new(44.57, height, -24.5), towardRight)
-	Kit.lightSwitch(switches, "BathroomB", Vector3.new(44.57, height, -42.5), towardRight)
+	Kit.lightSwitch(switches, "Sales", Vector3.new(-18.4, height, -34.57), towardBack)
+	Kit.lightSwitch(switches, "Corridor", Vector3.new(-7.6, height, -34.57), towardBack)
+	Kit.lightSwitch(switches, "Storage", Vector3.new(-18.4, height, -42.57), towardBack)
+	Kit.lightSwitch(switches, "ColdRoom", Vector3.new(10.6, height, -42.57), towardBack)
+	Kit.lightSwitch(switches, "StaffRoom", Vector3.new(20.6, height, -42.57), towardBack)
+	Kit.lightSwitch(switches, "Office", Vector3.new(30.6, height, -42.57), towardBack)
+	Kit.lightSwitch(switches, "Security", Vector3.new(18.57, height, -1.2), towardRight)
+	Kit.lightSwitch(switches, "BathroomA", Vector3.new(18.57, height, -16.4), towardRight)
+	Kit.lightSwitch(switches, "BathroomB", Vector3.new(18.57, height, -25), towardRight)
 end
 
 local function buildSales(root)
 	local sales = Kit.folder(root, "Sales")
-	local aisles = {
-		{ "Mercearia", "Cereal", "Rice" },
-		{ "Enlatados", "CannedCorn", "Sardines" },
-		{ "Padaria", "Bread", "Cookies" },
-		{ "Bebidas", "Soda", "Water" },
-		{ "Limpeza", "Detergent", "LaundrySoap" },
-		{ "Higiene", "ToiletPaper", "Shampoo" },
-	}
-	for index, aisle in aisles do
-		local name = aisle[1]
-		local x = -45 + (index - 1) * 15
-		Props.gondola(sales, `Gondola_{index}`, x, -60, -26, aisle[2], aisle[3])
-		local sign = Kit.box(sales, "AisleSign", x - 3.2, x + 3.2, 9.4, 11.4, -27.1, -26.9, Styles.Green)
+	local z0, z1 = -28, -12
+	-- Corredor 1: entre as geladeiras e a gôndola A. 2: entre A e B. 3: entre B e C.
+	Props.coolers(sales, "Milk", -31.4, -29, 2, 4.5)
+	Props.coolers(sales, "Cheese", -31.4, -20, 2, 4.5)
+	Props.gondola(sales, "Gondola_A", -18.5, z0, z1, { "Soda", "Water" }, { "Cereal", "Rice", "Cookies" })
+	Props.gondola(sales, "Gondola_B", -7.5, z0, z1, { "CannedCorn", "Sardines", "Bread" }, { "Detergent", "LaundrySoap" })
+	Props.gondola(sales, "Gondola_C", 4, z0, z1, { "ToiletPaper", "Shampoo", "PetFood" }, nil)
+	for index, aisle in { { "Frios e bebidas", -24.25 }, { "Mercearia", -13 }, { "Limpeza e higiene", -1.75 } } do
+		local x = aisle[2]
+		local sign = Kit.box(sales, "AisleSign", x - 3.4, x + 3.4, 9.4, 11.2, -12.1, -11.9, Styles.Green)
 		sign:AddTag(Tags.AisleSign)
-		Kit.label(sign, { Enum.NormalId.Front, Enum.NormalId.Back }, `{index}  {name}`, { TextSize = 46 })
+		Kit.label(sign, { Enum.NormalId.Front, Enum.NormalId.Back }, `{index}  {aisle[1]}`, { TextSize = 30 })
 		for _, offset in { -2.8, 2.7 } do
-			local rodX = x + offset
-			Kit.box(sales, "Rod", rodX, rodX + 0.1, 11.4, Kit.WALL_HEIGHT, -27.05, -26.95, Styles.DarkMetal)
+			Kit.box(sales, "Rod", x + offset, x + offset + 0.1, 11.2, Kit.WALL_HEIGHT, -12.05, -11.95, Styles.DarkMetal)
 		end
 	end
-	Props.coolers(sales, "Milk", -59.4, -66, 3, 7)
-	Props.coolers(sales, "Cheese", -59.4, -45, 3, 7)
-	local coolerSign = Kit.box(sales, "CoolerSign", -59.4, -59.2, 9.4, 10.8, -51, -39, Styles.White)
-	Kit.label(coolerSign, { Enum.NormalId.Right }, "Frios e laticínios", { TextSize = 44, Color = Styles.Green.Color })
-	Props.wallShelves(sales, "PetFood", { { -32.5, -13.5 }, { -13, 6 } }, -71.4)
-	local random = Kit.random(417)
-	for _, x in { -42, 14, 22 } do
-		Props.pallet(sales, random, x, -68.7)
-	end
-	for number = 1, 3 do
-		local x = -12 + (number - 1) * 16
-		Props.checkout(sales, number, x, -19, -10)
-		Decor.candyRack(sales, x - 1.4, -16)
+	for number, z in { -12, -27 } do
+		Props.checkout(sales, number, 10.6, z, z + 9)
+		Decor.candyRack(sales, 9.2, z + 3)
 	end
 
-	Kit.box(sales, "Mat", -41, -31, 0, 0.06, -7.5, -1, Styles.Black)
-	for index = 0, 4 do
-		local cart = Props.cart(sales, CFrame.new(-56.5 + index * 2.5, 0, -4))
+	Kit.box(sales, "Mat", -17, -9, 0, 0.06, -7, -1, Styles.Black)
+	for index = 0, 2 do
+		local cart = Props.cart(sales, CFrame.new(-26.5 + index * 2.4, 0, -4))
 		cart:AddTag(Tags.Cart)
 	end
 
-	-- Na parede de fora, ao lado da porta: dentro da loja ela ficava no caminho dos clientes.
-	local notice = Kit.box(sales, "Notice", -28.9, -26.1, 3.4, 7, 0.5, 0.65, Styles.White)
+	-- Na parede de fora, ao lado da porta.
+	local notice = Kit.box(sales, "Notice", -21.6, -18.9, 3.4, 7, 0.5, 0.65, Styles.White)
 	Kit.label(notice, { Enum.NormalId.Back }, "ABERTO\n24 HORAS", { TextSize = 24, Color = Styles.Green.Color })
 	Kit.document(notice, "EntranceNotice", "object.notice")
 
-	local staffSign = Kit.box(sales, "StaffSign", 32, 40, 9.3, 10.5, -71.4, -71.2, Styles.White)
+	local staffSign = Kit.box(sales, "StaffSign", -17, -9, 9.3, 10.5, -33.4, -33.2, Styles.White)
 	Kit.label(staffSign, { Enum.NormalId.Back }, "Somente funcionários", { TextSize = 30, Color = Styles.Black.Color })
 end
 
 local function buildSideRooms(root)
 	local security = Kit.folder(root, "Security")
-	Props.table(security, "Console", 49, 59, -19.3, -16.5, Styles.DarkMetal)
+	Props.table(security, "Console", 21.5, 31, -8.4, -6.2, Styles.DarkMetal)
 	for column = 0, 2 do
 		for row = 0, 1 do
-			local monitor = Props.monitor(security, CFrame.new(50.8 + column * 3.2, 4.1 + row * 2.2, -19), 3, 2)
+			local monitor = Props.monitor(security, CFrame.new(23 + column * 3.2, 4.1 + row * 2.2, -8.1), 3, 2)
 			monitor:FindFirstChild("Screen"):AddTag(Tags.SecurityScreen)
 		end
 	end
-	Props.chair(security, CFrame.new(54, 0, -14.5))
+	Props.chair(security, CFrame.new(26.2, 0, -4.2))
 
-	for name, z0 in { BathroomA = -38, BathroomB = -56 } do
+	for name, z0 in { BathroomA = -17.5, BathroomB = -26 } do
 		local bathroom = Kit.folder(root, name)
-		Kit.box(bathroom, "StallWall", 53.4, 53.6, 0.8, 7.5, z0 + 0.5, z0 + 6, Styles.Green)
-		Kit.box(bathroom, "ToiletBase", 56, 57.6, 0, 1.6, z0 + 1.6, z0 + 3.8, Styles.White)
-		Kit.box(bathroom, "ToiletTank", 55.8, 57.8, 1.6, 3.4, z0 + 0.6, z0 + 1.5, Styles.White)
-		Kit.box(bathroom, "Counter", 57, 59.4, 2.6, 2.9, z0 + 10, z0 + 16, Styles.White)
-		Kit.box(bathroom, "Cabinet", 57.4, 59.4, 0, 2.6, z0 + 10.3, z0 + 15.7, Styles.DarkMetal)
+		Kit.box(bathroom, "StallWall", 26.4, 26.6, 0.8, 7.5, z0 + 0.5, z0 + 4.6, Styles.Green)
+		Kit.box(bathroom, "ToiletBase", 28.4, 30, 0, 1.6, z0 + 1.4, z0 + 3.5, Styles.White)
+		Kit.box(bathroom, "ToiletTank", 28.2, 30.2, 1.6, 3.4, z0 + 0.6, z0 + 1.4, Styles.White)
+		Kit.box(bathroom, "Counter", 29.2, 31.4, 2.6, 2.9, z0 + 5, z0 + 8, Styles.White)
+		Kit.box(bathroom, "Cabinet", 29.6, 31.4, 0, 2.6, z0 + 5.2, z0 + 7.8, Styles.DarkMetal)
 		local mirror = Kit.style(Styles.Steel, { Reflectance = 0.55 })
-		Kit.box(bathroom, "Mirror", 59.3, 59.45, 3.8, 7.4, z0 + 10.4, z0 + 15.6, mirror)
+		Kit.box(bathroom, "Mirror", 31.3, 31.45, 3.8, 7.4, z0 + 5.2, z0 + 7.8, mirror)
 	end
 
 	-- A sala lacrada ainda não é acessível: só uma cadeira virada para a porta.
 	local sealed = Kit.folder(root, "Sealed")
-	Props.chair(sealed, CFrame.new(54, 0, -64) * CFrame.Angles(0, math.rad(90), 0))
+	Props.chair(sealed, CFrame.new(26, 0, -30) * TOWARD_LEFT)
 end
 
 -- Baú do caminhão encostado na doca. Só se vê com a porta aberta, e ninguém entra.
 local function buildTruck(parent, random)
 	local truck = Kit.model(parent, "Truck")
 	local metal = Kit.style(Styles.DarkMetal, { Color = Color3.fromRGB(44, 46, 46) })
-	Kit.box(truck, "Floor", -10.6, -1.4, -0.4, 0, -127, -112.5, Styles.Wood)
-	Kit.box(truck, "Roof", -10.6, -1.4, 10, 10.4, -127, -112.5, metal)
-	Kit.box(truck, "Side", -11, -10.6, -0.4, 10.4, -127, -112.5, metal)
-	Kit.box(truck, "Side", -1.4, -1, -0.4, 10.4, -127, -112.5, metal)
-	Kit.box(truck, "End", -11, -1, -0.4, 10.4, -127.4, -127, metal)
-	Kit.box(truck, "Barrier", -10.6, -1.4, 0, 10, -112.6, -112.4, Styles.Invisible)
-	Props.boxes(truck, random, -10.4, -7.6, 0, -117, -114, nil)
-	Props.boxes(truck, random, -10.4, -7.4, 0, -125, -121, nil)
-	Props.boxes(truck, random, -4.4, -1.6, 0, -118, -115, nil)
-	Props.boxes(truck, random, -10.4, -7.6, 2, -117, -114.4, nil)
+	Kit.box(truck, "Floor", -7.1, 1.1, -0.4, 0, -85, -70.5, Styles.Wood)
+	Kit.box(truck, "Roof", -7.1, 1.1, 10, 10.4, -85, -70.5, metal)
+	Kit.box(truck, "Side", -7.5, -7.1, -0.4, 10.4, -85, -70.5, metal)
+	Kit.box(truck, "Side", 1.1, 1.5, -0.4, 10.4, -85, -70.5, metal)
+	Kit.box(truck, "End", -7.5, 1.5, -0.4, 10.4, -85.4, -85, metal)
+	Kit.box(truck, "Barrier", -7.1, 1.1, 0, 10, -70.6, -70.4, Styles.Invisible)
+	Props.boxes(truck, random, -6.9, -4.6, 0, -75, -72, nil)
+	Props.boxes(truck, random, -6.9, -4.4, 0, -83, -79.5, nil)
+	Props.boxes(truck, random, -1.4, 1, 0, -76, -73, nil)
 end
 
 local function buildBackRooms(root)
@@ -255,57 +244,54 @@ local function buildBackRooms(root)
 
 	local storage = Kit.folder(root, "Storage")
 	-- Uma pilha por produto, na ordem dos corredores da loja.
-	local stock = {
-		{ "Cereal", "Rice", "CannedCorn", "Sardines", "Bread", "Cookies", "Soda", "Water", "PetFood" },
-		{ "Detergent", "LaundrySoap", "ToiletPaper", "Shampoo", "Milk", "Cheese" },
-	}
-	for index, productId in stock[1] do
-		Props.stockCrate(storage, productId, -56 + (index - 1) * 4.8, -109)
+	for row, products in
+		{
+			{ "Milk", "Cheese", "Soda", "Water", "Cereal", "Rice" },
+			{ "Cookies", "CannedCorn", "Sardines", "Bread", "Detergent", "LaundrySoap" },
+			{ "ToiletPaper", "Shampoo", "PetFood" },
+		}
+	do
+		for index, productId in products do
+			Props.stockCrate(storage, productId, -29.6 + (index - 1) * 4, -67 + (row - 1) * 7.5)
+		end
 	end
-	for index, productId in stock[2] do
-		Props.stockCrate(storage, productId, -53 + (index - 1) * 4.8, -98)
-	end
-	Props.rack(storage, random, -58, -44, -86.3, -83.2)
-	Props.terminal(storage, -20.5, -82.5)
-	Props.returnPoint(storage, -13.5, -82.5)
-	Props.pallet(storage, random, -16, -98)
-	Props.pallet(storage, random, -8, -90)
-	local dock = Kit.box(storage, "DockDoor", -10.5, -1.5, 0, 10, -111.5, -111.2, Styles.Steel)
+	Props.terminal(storage, -3.6, -42.5)
+	Props.returnPoint(storage, -22.4, -42.5)
+	Props.pallet(storage, random, -1.2, -55)
+	local dock = Kit.box(storage, "DockDoor", -7, 1, 0, 10, -69.5, -69.2, Styles.Steel)
 	dock:AddTag(Tags.DockDoor)
-	buildTruck(storage, random)
 	Kit.label(dock, { Enum.NormalId.Back }, "DOCA", { TextSize = 60, Color = Styles.DarkMetal.Color })
+	buildTruck(storage, random)
 
 	local coldRoom = Kit.folder(root, "ColdRoom")
 	local crate = Kit.style(Styles.White, { Color = Color3.fromRGB(190, 206, 212) })
-	Props.rack(coldRoom, random, 1.2, 18.8, -111.2, -108, crate)
-	Props.rack(coldRoom, random, 1.2, 8, -101, -98, crate)
+	Props.rack(coldRoom, random, 2.8, 11.2, -69.3, -66.4, crate)
+	Props.rack(coldRoom, random, 2.7, 6.2, -60, -57.4, crate)
 
 	local staffRoom = Kit.folder(root, "StaffRoom")
 	for index = 1, 6 do
-		local x0 = 21.5 + (index - 1) * 2.6
-		local locker = Kit.box(staffRoom, "Locker", x0, x0 + 2.5, 0, 7.2, -111.4, -109.4, Styles.Green)
-		Kit.label(locker, { Enum.NormalId.Back }, string.format("%02d", index), { TextSize = 30 })
+		local x0 = 12.6 + (index - 1) * 1.48
+		local locker = Kit.box(staffRoom, "Locker", x0, x0 + 1.44, 0, 7.2, -69.4, -67.6, Styles.Green)
+		Kit.label(locker, { Enum.NormalId.Back }, string.format("%02d", index), { TextSize = 24 })
 	end
-	Props.table(staffRoom, "Table", 25, 33, -102, -98)
-	for _, x in { 27, 31 } do
-		Props.chair(staffRoom, CFrame.new(x, 0, -96.6))
-		Props.chair(staffRoom, CFrame.new(x, 0, -103.4) * HALF_TURN)
-	end
-	Kit.box(staffRoom, "BoardFrame", 20.5, 20.65, 3, 7, -95, -88, Styles.Wood)
-	local board = Kit.box(staffRoom, "Board", 20.65, 20.7, 3.4, 6.6, -92.8, -90.2, Styles.White)
+	Props.table(staffRoom, "Table", 14.6, 19.4, -60.5, -57.5)
+	Props.chair(staffRoom, CFrame.new(17, 0, -56))
+	Props.chair(staffRoom, CFrame.new(17, 0, -62) * HALF_TURN)
+	Kit.box(staffRoom, "BoardFrame", 12.5, 12.65, 3, 7, -54.5, -48, Styles.Wood)
+	local board = Kit.box(staffRoom, "Board", 12.65, 12.7, 3.4, 6.6, -52.6, -50, Styles.White)
 	Kit.label(board, { Enum.NormalId.Right }, "TURNO DA\nMADRUGADA", { TextSize = 18, Color = Styles.Black.Color })
 	Kit.document(board, "NightShiftRules", "object.notice")
 
 	local office = Kit.folder(root, "Office")
-	Props.table(office, "Desk", 45, 54, -103, -99)
-	Props.monitor(office, CFrame.new(47.5, 4.1, -101) * HALF_TURN, 2.6, 1.7)
-	Kit.box(office, "MonitorStand", 47.2, 47.8, 3, 3.3, -101.3, -100.7, Styles.Black)
-	Props.chair(office, CFrame.new(49.5, 0, -105) * HALF_TURN)
-	for index = 0, 2 do
-		local x0 = 54 + index * 1.8
-		Kit.box(office, "Cabinet", x0, x0 + 1.7, 0, 5, -111.4, -109, Styles.DarkMetal)
+	Props.table(office, "Desk", 24, 30.4, -62, -58.6)
+	Props.monitor(office, CFrame.new(25.6, 4.1, -60.4) * HALF_TURN, 2.4, 1.6)
+	Kit.box(office, "MonitorStand", 25.3, 25.9, 3, 3.3, -60.7, -60.1, Styles.Black)
+	Props.chair(office, CFrame.new(27, 0, -63.8) * HALF_TURN)
+	for index = 0, 1 do
+		local x0 = 28 + index * 1.75
+		Kit.box(office, "Cabinet", x0, x0 + 1.65, 0, 5, -69.4, -67.2, Styles.DarkMetal)
 	end
-	local memo = Kit.box(office, "Memo", 50.6, 52, 3, 3.06, -101.6, -99.8, Styles.White)
+	local memo = Kit.box(office, "Memo", 27.6, 29, 3, 3.06, -61, -59.3, Styles.White)
 	Kit.document(memo, "ManagerMemo", "object.memo")
 end
 
@@ -320,42 +306,71 @@ local function buildLamp(parent, x, z)
 		Vector3.new(3.4, 0.15, 1.4),
 		CFrame.new(x, 21.9, z),
 		Color3.fromRGB(255, 214, 160),
-		{ Class = "SpotLight", Range = 46, Angle = 120, Brightness = 2, Shadows = true }
+		{ Class = "SpotLight", Range = 44, Angle = 110, Brightness = 1.6, Shadows = true }
 	)
+end
+
+-- Cobertura, ilhas, bombas e o totem de preços.
+local function buildStation(root)
+	local station = Kit.folder(root, "Station")
+	Kit.box(station, "Canopy", -7, 42, 15, 17, 21, 43, Styles.White)
+	for _, edge in { { -7.2, 42.2, 20.8, 21 }, { -7.2, 42.2, 43, 43.2 }, { -7.2, -7, 21, 43 }, { 42, 42.2, 21, 43 } } do
+		Kit.box(station, "CanopyBand", edge[1], edge[2], 15.2, 16.4, edge[3], edge[4], Styles.Green)
+	end
+	for number, x in PUMPS do
+		local island = x + ISLAND_OFFSET
+		Kit.box(station, "Island", island - 1.4, island + 1.4, -0.3, 0.1, PUMP_Z - 6, PUMP_Z + 6, Styles.Sidewalk)
+		for _, z in { PUMP_Z - 5, PUMP_Z + 5 } do
+			Kit.box(station, "Post", island - 0.4, island + 0.4, 0.1, 15, z - 0.4, z + 0.4, Styles.White)
+		end
+		Props.fuelPump(station, number, island, PUMP_Z)
+		for _, z in { PUMP_Z - 5, PUMP_Z + 5 } do
+			Kit.fixture(
+				station,
+				"Station",
+				Vector3.new(4, 0.15, 2),
+				CFrame.new(x, 14.9, z),
+				Color3.fromRGB(226, 240, 226),
+				{ Class = "SpotLight", Range = 24, Angle = 130, Brightness = 1.5, Shadows = number == 2 }
+			)
+		end
+	end
+	Decor.priceTotem(station, 50, 56)
 end
 
 local function buildExterior(root)
 	local exterior = Kit.folder(root, "Exterior")
 	Kit.box(exterior, "Surroundings", -300, 300, -3, -1.2, -300, 300, Styles.Grass)
-	Kit.box(exterior, "Sidewalk", -90, 90, -1.2, 0, 0, 8.5, Styles.Sidewalk)
-	Kit.box(exterior, "ParkingLot", -90, 90, -1.2, -0.3, 8.5, 85, Styles.Asphalt)
-	for index = 0, 10 do
-		local x = -50 + index * 10
-		Kit.box(exterior, "ParkingLine", x - 0.15, x + 0.15, -0.3, -0.27, 42, 60, Styles.White)
+	Kit.box(exterior, "Sidewalk", -62, 62, -1.2, 0, 0, 8.5, Styles.Sidewalk)
+	Kit.box(exterior, "SideYard", -46, -32, -1.2, 0, -34, 0, Styles.Sidewalk)
+	Kit.box(exterior, "ParkingLot", -62, 62, -1.2, -0.3, 8.5, 85, Styles.Asphalt)
+	for index = 0, 3 do
+		local x = -58 + index * 12
+		Kit.box(exterior, "ParkingLine", x - 0.15, x + 0.15, -0.3, -0.27, PARKING_Z - 8, PARKING_Z + 8, Styles.White)
 	end
 
-	Kit.box(exterior, "Parapet", -60.5, 60.5, 15, 18, -0.5, 0.5, Styles.Green)
-	Kit.box(exterior, "Awning", -44, -28, 9.6, 10.2, 0.5, 7.5, Styles.Green)
+	Kit.box(exterior, "Parapet", -32.5, 32.5, 15, 18, -0.5, 0.5, Styles.Green)
+	Kit.box(exterior, "Awning", -20, -6, 9.6, 10.2, 0.5, 7.5, Styles.Green)
 	Kit.fixture(
 		exterior,
 		"Entrance",
-		Vector3.new(12, 0.15, 1),
-		CFrame.new(-36, 9.5, 4),
+		Vector3.new(10, 0.15, 1),
+		CFrame.new(-13, 9.5, 4),
 		Color3.fromRGB(248, 250, 240),
 		{ Class = "PointLight", Range = 22, Brightness = 1 }
 	)
-	local sign = Kit.box(exterior, "StoreSign", -24, 24, 11.5, 17.5, 0.5, 1.1, Styles.Green)
+	local sign = Kit.box(exterior, "StoreSign", -31, 9, 11.5, 17, 0.5, 1.1, Styles.Green)
 	Kit.label(sign, { Enum.NormalId.Back }, "GREEN MARKET", {
-		TextSize = 190,
+		TextSize = 160,
 		LightInfluence = 0,
 		Brightness = 2,
 		MaxDistance = 400,
 	})
 
-	buildLamp(exterior, -62, 50)
-	buildLamp(exterior, 0, 66)
-	buildLamp(exterior, 62, 50)
-	buildLamp(exterior, -8, 24)
+	buildLamp(exterior, -57, 58)
+	buildLamp(exterior, -16, 56)
+	buildLamp(exterior, 50, 18)
+	buildLamp(exterior, -34, 18)
 
 	-- Grade visível de 8 studs, com barreira invisível acima para ninguém sair do mapa.
 	local fence = Kit.folder(exterior, "Fence")
@@ -365,29 +380,51 @@ local function buildExterior(root)
 		Kit.box(fence, "Rail", x0, x1, 8, 8.2, z0, z1, Styles.DarkMetal)
 		Kit.box(fence, "Barrier", x0, x1, 8.2, 50, z0, z1, Styles.Invisible)
 	end
-	run(-90, -60.5, 0.5, 0.7)
-	run(60.5, 90, 0.5, 0.7)
-	run(-90, 90, 84.8, 85)
+	run(-62, -46, 0.5, 0.7)
+	run(-46.2, -46, -34, 0.5)
+	run(-46, -32.5, -34.2, -34)
+	run(32.5, 62, 0.5, 0.7)
+	run(-62, 62, 84.8, 85)
 	-- Vãos por onde os carros passam; para os jogadores há uma barreira invisível.
-	for _, x in { -90, 89.8 } do
-		run(x, x + 0.2, 0.7, 66)
-		run(x, x + 0.2, 78, 84.8)
-		Kit.box(fence, "Barrier", x, x + 0.2, -0.3, 50, 66, 78, Styles.Invisible)
+	for _, x in { -62, 61.8 } do
+		run(x, x + 0.2, 0.7, LANE_Z0)
+		run(x, x + 0.2, LANE_Z1, 84.8)
+		Kit.box(fence, "Barrier", x, x + 0.2, -0.3, 50, LANE_Z0, LANE_Z1, Styles.Invisible)
 	end
-	Kit.box(exterior, "Road", -300, -90, -1.3, -0.3, 66, 78, Styles.Asphalt)
-	Kit.box(exterior, "Road", 90, 300, -1.3, -0.3, 66, 78, Styles.Asphalt)
-	-- Uma vaga sim, outra não: o motorista precisa de espaço para descer.
-	for _, x in { -45, -25, -5, 15 } do
-		local stall = Kit.marker(exterior, "ParkingStall", x, 51)
-		stall.CFrame = CFrame.new(x, -0.3, 51)
+	Kit.box(exterior, "Road", -300, -62, -1.3, -0.3, LANE_Z0, LANE_Z1, Styles.Asphalt)
+	Kit.box(exterior, "Road", 62, 300, -1.3, -0.3, LANE_Z0, LANE_Z1, Styles.Asphalt)
+
+	local function addStall(kind, number, x, z)
+		local stall = Kit.marker(exterior, `{kind}Stall_{number}`, x, z)
+		stall.CFrame = CFrame.new(x, -0.3, z)
 		stall:AddTag(Tags.ParkingStall)
+		stall:SetAttribute("Kind", kind)
+		stall:SetAttribute("Number", number)
 	end
+	for number, x in PARKING do
+		addStall("Parking", number, x, PARKING_Z)
+	end
+	for number, x in PUMPS do
+		addStall("Pump", number, x, PUMP_Z)
+	end
+
+	-- O quadro de energia fica do lado de fora, no pátio escuro.
+	Props.breaker(exterior, CFrame.new(-32.5, 0, -20) * TOWARD_LEFT)
+	Decor.generator(exterior, -42, -20)
+	Kit.fixture(
+		exterior,
+		"Yard",
+		Vector3.new(0.5, 0.5, 1),
+		CFrame.new(-32.8, 9, -14),
+		Color3.fromRGB(255, 196, 120),
+		{ Class = "PointLight", Range = 20, Brightness = 0.6 }
+	)
 end
 
 local function buildCustomerPoints(root)
 	-- Nas pontas escuras da calçada, para ninguém ver o cliente surgir.
 	local points = Kit.folder(root, "CustomerSpawns")
-	for index, x in { -86, 86 } do
+	for index, x in { -59, 59 } do
 		Kit.marker(points, `CustomerSpawn_{index}`, x, 4):AddTag(Tags.CustomerSpawn)
 	end
 end
@@ -403,36 +440,34 @@ local function buildMessSpots(root)
 		spot:SetAttribute("Kind", kind)
 		spot:SetAttribute("ProductId", options.ProductId)
 	end
-	for index, at in
-		{ { -37.5, -34 }, { -22.5, -50 }, { -7.5, -38 }, { 7.5, -52 }, { 22.5, -32 }, { -51.5, -48 }, { -10, -77 }, { 50, -30 } }
-	do
+	for index, at in { { -24, -18 }, { -13, -24 }, { -2, -16 }, { 14.6, -15 }, { 2, -38 }, { 23, -13 }, { -24, -31 } } do
 		add("Stain", at[1], at[2], { Turn = index * 50 })
 	end
-	for index, at in
-		{ { -33, -21 }, { -48, -14 }, { 31, -21 }, { 36, -13 }, { -20, -64 }, { 41, -64 }, { 36, -88 }, { 48, -7 } }
-	do
+	-- Óleo e lixo do lado de fora, entre as bombas e nas vagas.
+	add("Stain", 11, 24, { Y = -0.3, Turn = 40 })
+	add("Stain", -34, 40, { Y = -0.3, Turn = 110 })
+	for index, at in { { -27, -9 }, { -6, -31 }, { 15, -24 }, { 2, -8 }, { 14, -52 }, { 23, -3 } } do
 		add("Trash", at[1], at[2], { Turn = index * 70 })
 	end
-	for index, at in
-		{ { -24, -92 }, { -42, -90 }, { -12, -104 }, { -50, -78.5 }, { 20, -79 }, { -35, -64 }, { 8.5, -64 }, { 37, -45 } }
-	do
+	add("Trash", 27, 23, { Y = -0.3, Turn = 20 })
+	add("Trash", -5, 45, { Y = -0.3, Turn = 160 })
+	add("Trash", -38, -8, { Turn = 220 })
+	for index, at in { { -16, -55.6 }, { -9, -47 }, { -5, -63 }, { -28, -38 }, { 12, -37 }, { -2, -30.5 }, { 14.8, -9 }, { -29, -32 } } do
 		add("EmptyBox", at[1], at[2], { Turn = index * 35 })
 	end
-	add("Cart", -52, -20, { Turn = 25 })
-	add("Cart", 36, -25, { Turn = -30 })
-	add("Cart", -20, 14, { Y = -0.3, Turn = 70 })
-	add("Cart", -52, 15, { Y = -0.3, Turn = -50 })
+	add("Cart", -20, 12, { Y = -0.3, Turn = 70 })
+	add("Cart", -46, 34, { Y = -0.3, Turn = -50 })
+	add("Cart", 46, 30, { Y = -0.3, Turn = 120 })
 	-- Sobre o tampo de mesas e pias.
-	add("Equipment", 29, -99.2, { Y = 3 })
-	add("Equipment", 54, -17.6, { Y = 3 })
-	add("Equipment", 58, -25, { Y = 2.9 })
-	add("Equipment", 58, -43, { Y = 2.9 })
-	-- Nas cabeceiras das gôndolas, com o produto de um dos lados.
-	add("Expired", -45, -24.4, { ProductId = "Cereal" })
-	add("Expired", -30, -61.6, { ProductId = "CannedCorn" })
-	add("Expired", -15, -61.6, { ProductId = "Bread" })
-	add("Expired", 15, -61.6, { ProductId = "Detergent" })
-	add("Expired", 30, -24.4, { ProductId = "ToiletPaper" })
+	add("Equipment", 17, -58.8, { Y = 3 })
+	add("Equipment", 26.2, -7, { Y = 3 })
+	add("Equipment", 30.2, -11, { Y = 2.9 })
+	add("Equipment", 30.2, -19.6, { Y = 2.9 })
+	-- Nas cabeceiras das gôndolas, com um produto de cada.
+	add("Expired", -18.5, -29.4, { ProductId = "Water" })
+	add("Expired", -18.5, -10.6, { ProductId = "Cookies" })
+	add("Expired", -7.5, -29.4, { ProductId = "CannedCorn" })
+	add("Expired", -7.5, -10.6, { ProductId = "Bread" })
 end
 
 -- Onde ruídos e aparições acontecem (ver Horror/Noises e Horror/Visitors).
@@ -445,29 +480,40 @@ local function buildHorrorSpots(root)
 		spot:SetAttribute("Kind", kind)
 	end
 	for _, at in
-		{ { -55, 3, -104 }, { 10, 4, -108 }, { 56, 3, -90 }, { 54, 3, -24 }, { 54, 3, -42 }, { -57, 4, -77 }, { 57, 4, -77 }, { 54, 4, -64 }, { 0, 14, -40 }, { -40, 14, -66 }, { 30, 3, -66 } }
+		{ { -28, 3, -58 }, { 7, 4, -64 }, { 27, 3, -50 }, { 26, 3, -13 }, { 26, 3, -22 }, { -29, 4, -38 }, { 29, 4, -38 }, { 26, 4, -30 }, { -10, 14, -18 }, { -40, 2, -25 }, { 44, 2, 12 }, { -10, 2, 76 } }
 	do
 		add("Noise", at[1], at[2], at[3])
 	end
 	-- turn: 0 olha para -Z; 90, para -X; -90, para +X; 180, para +Z.
-	add("Watcher", 3.5, -0.3, 63, 0)
-	add("Watcher", -60, -0.3, 45, 0)
-	add("Watcher", 60, -0.3, 45, 0)
-	add("Watcher", 18, 0, 7, 0)
-	add("Stocker", -41, 0, -50, 90)
-	add("Stocker", -34, 0, -36, -90)
-	add("Stocker", 19.4, 0, -54, 90)
-	add("Stocker", -24, 0, -105.6, 0)
-	add("Stocker", 13, 0, -105.6, 0)
-	add("Stocker", 55, 0, -43, -90)
-	add("Manager", 49.5, 0, -107.6, 180)
-	add("Cargo", -5.6, 0, -121.5, 180)
-	add("CrawlStart", -56, 13.9, -77)
-	add("CrawlEnd", 56, 13.9, -77)
-	add("Forbidden", -56, 0, -77, -90)
-	add("Forbidden", 15, 0, -89, 180)
-	add("Forbidden", 36, 0, -107, 0)
-	add("Forbidden", -4, 0, -85.5, 90)
+	add("Watcher", -16, -0.3, 60, 0)
+	add("Watcher", -56, -0.3, 30, 0)
+	add("Watcher", 48, -0.3, 44, 0)
+	add("Watcher", 46, -0.3, 14, 0)
+	add("Watcher", -42, 0, -6, 180)
+	-- Colado ao vidro, do lado de fora.
+	add("Window", -26.5, 0, 1.6, 0)
+	add("Window", 0, 0, 1.6, 0)
+	add("Window", 12.5, 0, 1.6, 0)
+	add("Stocker", -22.3, 0, -24, -90)
+	add("Stocker", -14.7, 0, -16, 90)
+	add("Stocker", -11.3, 0, -25, -90)
+	add("Stocker", -3.7, 0, -16, 90)
+	add("Stocker", 0.2, 0, -25, -90)
+	add("Stocker", -17.6, 0, -63.4, 0)
+	add("Stocker", 7, 0, -63.6, 0)
+	add("Stocker", 27.4, 0, -20, -90)
+	add("Manager", 27, 0, -65.8, 180)
+	add("Cargo", -3, 0, -80, 180)
+	add("CrawlStart", -30, 13.9, -38)
+	add("CrawlEnd", 30, 13.9, -38)
+	for _, x in { -24.25, -13, -1.75 } do
+		add("AisleCrawl", x, 13.9, -32)
+	end
+	add("Forbidden", -29.5, 0, -38, -90)
+	add("Forbidden", 5, 0, -50, 180)
+	add("Forbidden", 19.5, 0, -65.6, 0)
+	add("Forbidden", 0, 0, -46.5, 90)
+	add("Forbidden", 29, 0, -38, 90)
 end
 
 -- O que faz a loja parecer usada.
@@ -478,58 +524,60 @@ local function buildDecor(root)
 	local skirting = Kit.style(Styles.Black, { CastShadow = false })
 
 	-- Barrado escuro nas paredes da área de vendas, com vãos nas portas.
-	for _, span in { { -60, 32 }, { 40, 44 } } do
-		Kit.box(decor, "Dado", span[1], span[2], 0, 3.2, -71.5, -71.42, dado)
-		Kit.box(decor, "Skirting", span[1], span[2], 0, 0.5, -71.42, -71.36, skirting)
+	for _, span in { { -31.5, -17 }, { -9, 17.5 } } do
+		Kit.box(decor, "Dado", span[1], span[2], 0, 3.2, -33.5, -33.42, dado)
+		Kit.box(decor, "Skirting", span[1], span[2], 0, 0.5, -33.42, -33.36, skirting)
 	end
-	for _, span in { { -71.5, -66.5 }, { -61.5, -49.5 }, { -44.5, -31.5 }, { -26.5, -12.5 }, { -7.5, -0.5 } } do
-		Kit.box(decor, "Dado", 43.42, 43.5, 0, 3.2, span[1], span[2], dado)
-		Kit.box(decor, "Skirting", 43.36, 43.42, 0, 0.5, span[1], span[2], skirting)
+	for _, span in { { -27.5, -24.25 }, { -19.25, -15.75 }, { -10.75, -7 }, { -2, -0.5 } } do
+		Kit.box(decor, "Dado", 17.42, 17.5, 0, 3.2, span[1], span[2], dado)
+		Kit.box(decor, "Skirting", 17.36, 17.42, 0, 0.5, span[1], span[2], skirting)
 	end
-	Decor.ceilingGrid(decor, -59.5, 43.5, -71.5, -0.5, Kit.WALL_HEIGHT, 6)
-	Decor.wornTiles(decor, random, -56, 40, -70, -2, 46)
+	Decor.ceilingGrid(decor, -31.5, 17.5, -33.5, -0.5, Kit.WALL_HEIGHT, 6)
+	Decor.wornTiles(decor, random, -28, 16, -32, -2, 24)
 
 	-- Interior
-	Decor.atm(decor, CFrame.new(-58.3, 0, -14) * CFrame.Angles(0, math.rad(-90), 0))
-	Decor.baskets(decor, -44.5, -12)
-	Decor.coffeeStation(decor, CFrame.new(42.2, 0, -20) * CFrame.Angles(0, math.rad(90), 0))
-	Decor.magazineRack(decor, CFrame.new(35, 0, -1.4))
-	Decor.trashBin(decor, 41.8, -15)
-	Decor.trashBin(decor, -28, -2.4)
-	Decor.neonOpen(decor, CFrame.new(-18, 8.4, -0.75))
-	for _, at in { { -46, "LEVE 3\nPAGUE 2" }, { -38, "PROIBIDO\nFUMAR" }, { 12, "OFERTA\nDA SEMANA" }, { 28, "SORRIA\nVOCÊ ESTÁ\nSENDO\nFILMADO" } } do
-		Decor.poster(decor, CFrame.new(at[1], 6, -71.4) * HALF_TURN, at[2])
+	Decor.atm(decor, CFrame.new(-30.4, 0, -7.5) * CFrame.Angles(0, math.rad(-90), 0))
+	Decor.baskets(decor, -19.6, -2.6)
+	Decor.coffeeStation(decor, CFrame.new(13.6, 0, -32.1) * HALF_TURN)
+	Decor.magazineRack(decor, CFrame.new(0.4, 0, -1.4))
+	Decor.trashBin(decor, 16, -8.6)
+	Decor.trashBin(decor, -6.4, -2.2)
+	Decor.neonOpen(decor, CFrame.new(0, 8.4, -0.75))
+	for _, at in { { -27, "LEVE 3\nPAGUE 2" }, { -21, "PROIBIDO\nFUMAR" }, { -4, "OFERTA\nDA SEMANA" }, { 4, "SORRIA\nVOCÊ ESTÁ\nSENDO\nFILMADO" } } do
+		Decor.poster(decor, CFrame.new(at[1], 6, -33.4) * HALF_TURN, at[2])
 	end
-	Decor.poster(decor, CFrame.new(43.36, 6, -38) * CFrame.Angles(0, math.rad(90), 0), "DESAPARECIDO\n\nVISTO PELA\nÚLTIMA VEZ\nNESTA LOJA")
-	Decor.poster(decor, CFrame.new(43.36, 6, -55.5) * CFrame.Angles(0, math.rad(90), 0), "CONTRATA-SE\n\nTURNO DA\nMADRUGADA")
-	Decor.extinguisher(decor, CFrame.new(30.6, 0, -71) * HALF_TURN)
-	Decor.extinguisher(decor, CFrame.new(-8, 0, -81.2))
-	Decor.camera(decor, Vector3.new(-58, 12.4, -2), Vector3.new(-20, 0, -40))
-	Decor.camera(decor, Vector3.new(42.4, 12.4, -2), Vector3.new(0, 0, -40))
-	Decor.camera(decor, Vector3.new(42.4, 12.4, -70), Vector3.new(0, 0, -30))
-	Decor.camera(decor, Vector3.new(-2, 12.4, -84), Vector3.new(-40, 0, -108))
+	Decor.poster(decor, CFrame.new(17.36, 6, -9) * TOWARD_LEFT, "DESAPARECIDO\n\nVISTO PELA\nÚLTIMA VEZ\nNESTA LOJA")
+	Decor.poster(decor, CFrame.new(17.36, 6, -17.5) * TOWARD_LEFT, "CONTRATA-SE\n\nTURNO DA\nMADRUGADA")
+	Decor.extinguisher(decor, CFrame.new(-7.2, 0, -33) * HALF_TURN)
+	Decor.extinguisher(decor, CFrame.new(2, 0, -41.2))
+	Decor.camera(decor, Vector3.new(-30.6, 12.4, -2), Vector3.new(-10, 0, -20))
+	Decor.camera(decor, Vector3.new(16.6, 12.4, -2), Vector3.new(-4, 0, -20))
+	Decor.camera(decor, Vector3.new(0.8, 12.4, -44), Vector3.new(-22, 0, -66))
 
 	-- Corredor técnico e depósito
-	Decor.pipes(decor, -59, 59, 12.6, -74.4)
-	Decor.pipes(decor, -59, -1, 12.8, -111)
-	Decor.trashBin(decor, 57.5, -74.5)
+	Decor.pipes(decor, -31, 31, 12.6, -36.4)
+	Decor.pipes(decor, -31, 1, 12.8, -69)
+	Decor.trashBin(decor, 30.4, -35.8)
 
 	-- Lado de fora
-	Decor.vendingMachine(decor, CFrame.new(45, 0, 1.8) * HALF_TURN, "REFRESCO", Color3.fromRGB(150, 34, 32))
-	Decor.vendingMachine(decor, CFrame.new(49, 0, 1.8) * HALF_TURN, "LANCHES", Color3.fromRGB(38, 74, 120))
-	Decor.iceBox(decor, CFrame.new(55, 0, 1.9) * HALF_TURN)
-	Decor.trashBin(decor, -44, 1.8)
-	Decor.dumpster(decor, 74, 4)
-	for index = 0, 13 do
+	Decor.vendingMachine(decor, CFrame.new(20.5, 0, 1.8) * HALF_TURN, "REFRESCO", Color3.fromRGB(150, 34, 32))
+	Decor.vendingMachine(decor, CFrame.new(24.5, 0, 1.8) * HALF_TURN, "LANCHES", Color3.fromRGB(38, 74, 120))
+	Decor.iceBox(decor, CFrame.new(29.5, 0, 1.9) * HALF_TURN)
+	Decor.trashBin(decor, -6.6, 1.8)
+	Decor.dumpster(decor, 52, 4)
+	for index = 0, 15 do
 		local side = if index % 2 == 0 then -1 else 1
-		Decor.tree(decor, side * (104 + index * 6), random(10, 130), random(20, 30))
+		Decor.tree(decor, side * (74 + index * 5), random(-20, 60), random(20, 30))
 	end
 	for index = 0, 9 do
-		Decor.tree(decor, -110 + index * 25, random(96, 125), random(20, 32))
+		Decor.tree(decor, -100 + index * 22, random(94, 120), random(20, 32))
 	end
-	-- Manchas de óleo nas vagas.
-	for _, x in { -45, -25, -5, 15, 35 } do
-		local stain = Kit.part(decor, "Oil", Vector3.new(0.03, random(2, 4), random(2, 4)), CFrame.new(x + random(-1, 1), -0.28, 50) * CFrame.Angles(0, 0, math.rad(90)), {
+	for index = 0, 5 do
+		Decor.tree(decor, -62 + index * 4 - index % 2 * 10, -44 - index * 8, random(20, 30))
+	end
+	-- Manchas de óleo nas vagas e nas bombas.
+	for _, at in { { -52, PARKING_Z }, { -28, PARKING_Z }, { 5, PUMP_Z }, { 20, PUMP_Z + 2 }, { 36, PUMP_Z } } do
+		local stain = Kit.part(decor, "Oil", Vector3.new(0.03, random(2, 4), random(2, 4)), CFrame.new(at[1], -0.28, at[2]) * CFrame.Angles(0, 0, math.rad(90)), {
 			Material = Enum.Material.Slate,
 			Color = Color3.fromRGB(26, 26, 28),
 			CanCollide = false,
@@ -543,7 +591,7 @@ local function buildSpawns(root)
 	local spawns = Kit.folder(root, "PlayerSpawns")
 	local style = Kit.style(Styles.Invisible, { CanCollide = false })
 	for index = 1, 6 do
-		local cframe = CFrame.new(-43.5 + (index - 1) * 3, -0.2, 22)
+		local cframe = CFrame.new(-20.5 + (index - 1) * 3, -0.2, 17)
 		local spawn = Kit.part(spawns, `Spawn_{index}`, Vector3.new(2.5, 0.2, 2.5), cframe, style, "SpawnLocation")
 		spawn.Duration = 0
 		spawn.Neutral = true
@@ -561,6 +609,7 @@ return function()
 	buildSideRooms(root)
 	buildBackRooms(root)
 	buildExterior(root)
+	buildStation(root)
 	buildMessSpots(root)
 	buildHorrorSpots(root)
 	buildDecor(root)

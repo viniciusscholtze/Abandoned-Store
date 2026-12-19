@@ -102,15 +102,18 @@ local function joinQueue(): CheckoutService.Ticket?
 end
 
 -- O SpeechController de cada cliente mostra o atributo Line sobre a cabeça.
-local function speak(visit: Visit)
-	if not visit.Lines and random:NextNumber() > CustomerLines.NormalChance then
-		return
-	end
-	local lines = (CustomerLines :: any)[visit.Lines or "Normal"] :: { string }
-	visit.Model:SetAttribute("Line", lines[random:NextInteger(1, #lines)])
+function Customer.say(model: Model, listName: string)
+	local lines = (CustomerLines :: any)[listName] :: { string }
+	model:SetAttribute("Line", lines[random:NextInteger(1, #lines)])
 	task.delay(LINE_SECONDS, function()
-		visit.Model:SetAttribute("Line", nil)
+		model:SetAttribute("Line", nil)
 	end)
+end
+
+local function speak(visit: Visit)
+	if visit.Lines or random:NextNumber() < CustomerLines.NormalChance then
+		Customer.say(visit.Model, visit.Lines or "Normal")
+	end
 end
 
 -- Fica na fila até pagar ou perder a paciência.

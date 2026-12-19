@@ -20,6 +20,8 @@ type Event = {
 	Cooldown: number,
 	Weight: number,
 	MaxPerNight: number?,
+	Trigger: string?,
+	Major: boolean?,
 }
 
 export type State = {
@@ -68,11 +70,19 @@ function HorrorModel.canHappen(event: Event, state: State): boolean
 end
 
 -- Sorteio por peso. Não repete o último, e prefere os que ainda não aconteceram nesta noite.
--- roll: número de 0 a 1.
-function HorrorModel.pick(events: { Event }, state: State, roll: number): Event?
+-- roll: número de 0 a 1. trigger: só os que respondem a essa ação; sem ele, só os sorteados.
+-- majorsOnly: só sustos.
+function HorrorModel.pick(
+	events: { Event },
+	state: State,
+	roll: number,
+	trigger: string?,
+	majorsOnly: boolean?
+): Event?
 	local options, total = {}, 0
 	for _, event in events do
-		if event.Id ~= state.LastId and HorrorModel.canHappen(event, state) then
+		local isCandidate = event.Trigger == trigger and (event.Major or not majorsOnly)
+		if isCandidate and event.Id ~= state.LastId and HorrorModel.canHappen(event, state) then
 			local weight = event.Weight / (1 + (state.Counts[event.Id] or 0))
 			total += weight
 			table.insert(options, { Event = event, Weight = weight })

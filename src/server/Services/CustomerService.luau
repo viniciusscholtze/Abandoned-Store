@@ -32,8 +32,13 @@ local function getLimit(): number
 	return math.min(limit + UpgradeService.GetTeamValue("Advertising"), CustomerConfig.MaxActive)
 end
 
+-- Características marcadas para o próximo cliente, se houver. Vale também para os motoristas.
+function CustomerService.TakeTraits(): Traits?
+	return table.remove(nextTraits, 1)
+end
+
 local function runVisit()
-	local car = if random:NextNumber() < CustomerConfig.CarChance then CarService.Arrive() else nil
+	local car = if random:NextNumber() < CustomerConfig.CarChance then CarService.Arrive("Parking") else nil
 	local home = if car then CarService.GetDoor(car) else getSpawnPosition()
 	if car then
 		CarService.Slam(car)
@@ -47,7 +52,7 @@ local function runVisit()
 		warn(`[CustomerService] Não foi possível criar um cliente: {rig}`)
 		return
 	end
-	local traits = table.remove(nextTraits, 1)
+	local traits = CustomerService.TakeTraits()
 	CustomerRigs.setFaceless(rig, traits ~= nil and traits.IsFaceless)
 	local visit: Customer.Visit = { Model = rig, Basket = {}, Ticket = nil, Lines = if traits then traits.Lines else nil }
 	local finished, err = pcall(Customer.run, visit, if car then home else getSpawnPosition())

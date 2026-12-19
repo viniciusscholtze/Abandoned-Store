@@ -1,7 +1,10 @@
 --!strict
 --[[
-	Acontecimentos que o HorrorDirector pode escolher. O que cada um faz está em
-	ServerScriptService/Horror, pelo mesmo Id.
+	Acontecimentos do terror. O que cada um faz está em ServerScriptService/Horror, pelo Id.
+
+	Sem Trigger, são sorteados pelo HorrorDirector de tempos em tempos. Com Trigger, respondem a
+	algo que um jogador acabou de fazer:
+	  Door (abriu uma porta de serviço), Fueling (ligou uma bomba), Delivery (chegou um pedido)
 ]]
 export type Event = {
 	Id: string,
@@ -18,35 +21,47 @@ export type Event = {
 	Weight: number,
 	Relief: number, -- tensão aliviada depois
 	MaxPerNight: number?,
+	Trigger: string?,
+	Chance: number?, -- de responder ao Trigger
+	Major: boolean?, -- susto: alguém precisa ver para contar
 }
 
 local WITH_CUSTOMERS = { "Shift" }
 local AFTER_OPENING = { "Shift", "Closing" }
 
 local HorrorEvents: { Event } = {
-	{ Id = "DistantNoise", Min = 0, MinNight = 1, Cooldown = 25, Weight = 4, Relief = 0 },
-	{ Id = "LightFlicker", Min = 4, MinNight = 1, Cooldown = 35, Weight = 3, Relief = 0 },
+	-- Reações ao jogador
+	{ Id = "DoorAmbush", Trigger = "Door", Chance = 0.34, Min = 12, MinNight = 1, Cooldown = 40, Weight = 1, Relief = 4, Major = true },
+	{ Id = "PumpStalker", Trigger = "Fueling", Chance = 0.7, Min = 14, MinNight = 1, Cooldown = 45, Weight = 1, Relief = 5, Major = true },
+	{ Id = "CargoThing", Trigger = "Delivery", Chance = 0.6, Min = 14, MinNight = 1, Cooldown = 60, Weight = 1, Relief = 5, Major = true },
+
+	-- Sustos sorteados
+	{ Id = "BehindYou", Min = 18, MinNight = 1, Cooldown = 45, Weight = 4, Relief = 4, Major = true },
+	{ Id = "WindowKnock", Min = 15, MinNight = 1, Cooldown = 55, Weight = 3, Relief = 2, Major = true },
+	{ Id = "StockerSeen", Min = 16, MinNight = 1, Cooldown = 45, Weight = 4, Relief = 4, Major = true },
+	{ Id = "Watcher", Min = 15, MinNight = 1, Cooldown = 60, Weight = 2, Relief = 2, Major = true },
+	{ Id = "CeilingCrawler", Min = 24, MinNight = 1, Cooldown = 60, Weight = 4, Relief = 4, Major = true },
+	{ Id = "ManagerInOffice", Min = 22, MinNight = 1, Cooldown = 110, Weight = 2, Relief = 5, Major = true },
+	{ Id = "ForbiddenVisitor", Min = 24, MinNight = 1, Phases = AFTER_OPENING, Cooldown = 70, Weight = 2, Relief = 3, Major = true },
+	{ Id = "LightsChase", Min = 26, MinNight = 1, Cooldown = 75, Weight = 3, Relief = 4, Major = true },
+
+	-- Clima
+	{ Id = "DistantNoise", Min = 0, MinNight = 1, Cooldown = 25, Weight = 3, Relief = 0 },
+	{ Id = "LightFlicker", Min = 4, MinNight = 1, Cooldown = 35, Weight = 2, Relief = 0 },
 	{ Id = "DoorOpens", Min = 8, MinNight = 1, Cooldown = 60, Weight = 2, Relief = 0 },
-	{ Id = "CartRolls", Min = 10, MinNight = 1, Cooldown = 90, Weight = 2, Relief = 0, MaxPerNight = 3 },
-	{ Id = "SealedKnock", Min = 14, MinNight = 1, Cooldown = 100, Weight = 2, Relief = 0 },
-	{ Id = "MonitorStatic", Min = 16, MinNight = 1, Cooldown = 90, Weight = 1, Relief = 0 },
-	{ Id = "Whisper", Min = 21, MinNight = 1, Cooldown = 60, Weight = 2, Relief = 4 },
-	{ Id = "SignChanges", Min = 22, MinNight = 1, Cooldown = 120, Weight = 2, Relief = 0 },
-	{ Id = "ShelfCorrupts", Min = 25, MinNight = 1, Cooldown = 90, Weight = 2, Relief = 0 },
-	{ Id = "Silence", Min = 28, MinNight = 1, Cooldown = 130, Weight = 2, Relief = 8 },
-	{ Id = "ImpossibleRequest", Min = 35, MinNight = 2, Phases = WITH_CUSTOMERS, Cooldown = 80, Weight = 2, Relief = 0 },
-	-- Só na primeira noite, uma vez, no encerramento.
-	{ Id = "FirstGlimpse", Min = 28, MinNight = 1, MaxNight = 1, Phases = { "Closing" }, Cooldown = 60, Weight = 6, Relief = 6, MaxPerNight = 1 },
-	{ Id = "EmptyCar", Min = 34, MinNight = 2, Phases = AFTER_OPENING, Cooldown = 200, Weight = 1, Relief = 0, MaxPerNight = 1 },
-	{ Id = "Watcher", Min = 36, MinNight = 2, Phases = AFTER_OPENING, Cooldown = 110, Weight = 2, Relief = 8 },
-	{ Id = "FacelessCustomer", Min = 38, MinNight = 2, Phases = WITH_CUSTOMERS, Cooldown = 100, Weight = 2, Relief = 0 },
-	{ Id = "StockerSeen", Min = 40, MinNight = 2, Cooldown = 110, Weight = 3, Relief = 12 },
-	{ Id = "CargoThing", Min = 42, MinNight = 2, Cooldown = 150, Weight = 2, Relief = 14, MaxPerNight = 2 },
-	{ Id = "ManagerInOffice", Min = 44, MinNight = 2, Cooldown = 160, Weight = 2, Relief = 14, MaxPerNight = 2 },
-	{ Id = "ForbiddenVisitor", Min = 45, MinNight = 2, Phases = AFTER_OPENING, Cooldown = 110, Weight = 2, Relief = 12 },
-	{ Id = "CeilingCrawler", Min = 52, MinNight = 3, Cooldown = 90, Weight = 3, Relief = 16, MaxPerNight = 2 },
-	{ Id = "ZoneOutage", Min = 45, MinNight = 2, Cooldown = 100, Weight = 2, Relief = 8 },
-	{ Id = "Blackout", Min = 60, MinNight = 4, Cooldown = 300, Weight = 5, Relief = 40, MaxPerNight = 1 },
+	{ Id = "CartRolls", Min = 10, MinNight = 1, Cooldown = 90, Weight = 2, Relief = 0, MaxPerNight = 2 },
+	{ Id = "SealedKnock", Min = 14, MinNight = 1, Cooldown = 90, Weight = 2, Relief = 0 },
+	{ Id = "MonitorStatic", Min = 16, MinNight = 1, Cooldown = 100, Weight = 1, Relief = 0 },
+	{ Id = "Whisper", Min = 18, MinNight = 1, Cooldown = 50, Weight = 2, Relief = 0 },
+	{ Id = "SignChanges", Min = 20, MinNight = 1, Cooldown = 120, Weight = 1, Relief = 0 },
+	{ Id = "ShelfCorrupts", Min = 22, MinNight = 1, Cooldown = 80, Weight = 2, Relief = 0 },
+	{ Id = "Silence", Min = 24, MinNight = 1, Cooldown = 120, Weight = 1, Relief = 0 },
+	{ Id = "ImpossibleRequest", Min = 20, MinNight = 1, Phases = WITH_CUSTOMERS, Cooldown = 70, Weight = 1, Relief = 0 },
+	{ Id = "FacelessCustomer", Min = 30, MinNight = 1, Phases = WITH_CUSTOMERS, Cooldown = 80, Weight = 2, Relief = 0 },
+	{ Id = "EmptyCar", Min = 28, MinNight = 1, Phases = AFTER_OPENING, Cooldown = 160, Weight = 1, Relief = 0, MaxPerNight = 1 },
+	{ Id = "ZoneOutage", Min = 32, MinNight = 1, Cooldown = 90, Weight = 2, Relief = 3 },
+	-- Obriga alguém a ir ao pátio, no escuro.
+	{ Id = "Blackout", Min = 42, MinNight = 2, Cooldown = 240, Weight = 6, Relief = 15, MaxPerNight = 1 },
 }
 
 return HorrorEvents

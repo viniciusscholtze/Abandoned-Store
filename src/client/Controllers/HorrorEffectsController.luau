@@ -7,6 +7,7 @@
 	Com "Reduzir luzes piscando", elas só enfraquecem devagar.
 ]]
 local CollectionService = game:GetService("CollectionService")
+local GuiService = game:GetService("GuiService")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -16,6 +17,7 @@ local TweenService = game:GetService("TweenService")
 local Tags = require(ReplicatedStorage.Configs.Tags)
 local Text = require(ReplicatedStorage.Modules.Text)
 local SurfaceText = require(script.Parent.Parent.UI.SurfaceText)
+local AudioController = require(script.Parent.AudioController)
 local SettingsController = require(script.Parent.SettingsController)
 
 local HorrorEffectsController = {}
@@ -23,11 +25,15 @@ local HorrorEffectsController = {}
 local FLASH_INTERVAL = { Min = 0.34, Max = 0.6 }
 local FLASH_OFF = 0.09
 local VANISH_RADIUS = 30
+local SCARE_RANGE = 55
+local SHAKE_STEP, SHAKE_SECONDS = "AbandonedStoreShake", 0.55
 local SCREEN_STATIC = { Color3.fromRGB(150, 160, 160), Color3.fromRGB(52, 60, 62), Color3.fromRGB(104, 112, 112) }
 
 local random = Random.new()
 local sessionState = ReplicatedStorage:WaitForChild("SessionState")
 local busyFixtures: { [BasePart]: boolean } = {}
+-- Sobe no susto e volta a zero; a vinheta o acompanha.
+local scarePulse = 0
 
 local function getLight(fixture: BasePart): Light?
 	return fixture:FindFirstChildWhichIsA("Light", true)
@@ -87,6 +93,54 @@ function cues.Flicker(fixtures: { BasePart }, seconds: number)
 			end)
 		end
 	end
+end
+
+-- Apaga as luminárias uma a uma, na ordem recebida, e depois devolve todas.
+function cues.LightsChase(fixtures: { BasePart }, step: number)
+	for _, fixture in fixtures do
+		if typeof(fixture) == "Instance" then
+			busyFixtures[fixture] = true
+			local light = getLight(fixture)
+			if light then
+				light.Enabled = false
+			end
+			fixture.Material = Enum.Material.SmoothPlastic
+		end
+		task.wait(step)
+	end
+	task.wait(1.1)
+	for _, fixture in fixtures do
+		if typeof(fixture) == "Instance" then
+			restore(fixture)
+			busyFixtures[fixture] = nil
+		end
+	end
+end
+
+-- Susto: som seco, câmera que treme e fecha, e bordas que escurecem por um instante.
+function cues.Scare(position: Vector3, strength: number)
+	local camera = workspace.CurrentCamera
+	local distance = (camera.CFrame.Position - position).Magnitude
+	if distance > SCARE_RANGE then
+		return
+	end
+	local force = strength * math.clamp(1.2 - distance / SCARE_RANGE, 0.35, 1)
+	AudioController.play(if strength > 0.75 then "Stinger" else "MetalBoom")
+	if strength > 0.75 then
+		AudioController.play("Shriek", position)
+	end
+	camera.FieldOfView -= 16 * force -- o CameraController devolve aos poucos
+	scarePulse = math.max(scarePulse, force)
+	local startedAt = os.clock()
+	RunService:BindToRenderStep(SHAKE_STEP, Enum.RenderPriority.Camera.Value + 2, function()
+		local progress = (os.clock() - startedAt) / SHAKE_SECONDS
+		if progress >= 1 then
+			RunService:UnbindFromRenderStep(SHAKE_STEP)
+			return
+		end
+		local reach = math.rad(2.6) * force * (1 - progress) ^ 2 * (if GuiService.ReducedMotionEnabled then 0.2 else 1)
+		camera.CFrame *= CFrame.Angles(random:NextNumber(-reach, reach), random:NextNumber(-reach, reach), random:NextNumber(-reach, reach))
+	end)
 end
 
 -- Algo sumiu ali: as luzes em volta falham uma vez.
@@ -193,10 +247,17 @@ end
 function HorrorEffectsController.Start()
 	local setVignette = createVignette()
 	local function updateVignette()
-		setVignette(0.45 + ((sessionState:GetAttribute("Tension") or 0) :: number) / 100 * 0.35)
+		local tension = ((sessionState:GetAttribute("Tension") or 0) :: number) / 100
+		setVignette(math.min(1, 0.45 + tension * 0.35 + scarePulse * 0.5))
 	end
 	sessionState:GetAttributeChangedSignal("Tension"):Connect(updateVignette)
 	updateVignette()
+	RunService.Heartbeat:Connect(function(dt: number)
+		if scarePulse > 0 then
+			scarePulse = math.max(0, scarePulse - dt * 1.1)
+			updateVignette()
+		end
+	end)
 	ReplicatedStorage.Remotes.HorrorCue.OnClientEvent:Connect(function(name: string, ...: any)
 		cues[name](...)
 	end)

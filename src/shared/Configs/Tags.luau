@@ -9,6 +9,7 @@ local Tags = {
 	Checkout = "Checkout",
 	-- Posta pelo InteractionService nos prompts que exigem linha de visão.
 	SightPrompt = "SightPrompt",
+	FuelPump = "FuelPump",
 	ParkingStall = "ParkingStall",
 	Car = "Car",
 	Cart = "Cart",

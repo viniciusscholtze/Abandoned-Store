@@ -3,8 +3,9 @@
 	Decide quando e qual acontecimento estranho ocorre. As contas estão em HorrorModel, o
 	ritmo em HorrorConfig, as condições em HorrorEvents e os efeitos nos módulos desta pasta.
 
-	Cada efeito é uma função que faz tudo e só retorna quando acaba; se retornar false, não
-	achou condições (ninguém por perto, porta já aberta) e outro é sorteado logo em seguida.
+	Cada efeito é uma função que faz tudo e só retorna quando acaba. false quer dizer que não
+	achou condições ou, no caso de um susto (Major), que ninguém viu; outro vem logo em seguida.
+	Se passar tempo demais sem ninguém ver um susto, o próximo sorteio só aceita sustos.
 
 	Publica SessionState.Tension.
 ]]
@@ -16,14 +17,18 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local GameConfig = require(ReplicatedStorage.Configs.GameConfig)
 local HorrorConfig = require(ReplicatedStorage.Configs.HorrorConfig)
 local HorrorEvents = require(ReplicatedStorage.Configs.HorrorEvents)
+local Tags = require(ReplicatedStorage.Configs.Tags)
 local HorrorModel = require(ServerScriptService.Data.HorrorModel)
 local NightService = require(ServerScriptService.GameManager.NightService)
+local DockService = require(ServerScriptService.Services.DockService)
+local DoorService = require(ServerScriptService.Services.DoorService)
+local FuelService = require(ServerScriptService.Services.FuelService)
 
-type Effect = () -> boolean?
+type Effect = (context: any?) -> boolean?
 
 local HorrorDirector = {}
 
-local EFFECT_MODULES = { script.Parent.Noises, script.Parent.Lights, script.Parent.Objects, script.Parent.Visitors }
+local EFFECT_MODULES = { script.Parent.Scares, script.Parent.Noises, script.Parent.Lights, script.Parent.Objects, script.Parent.Visitors }
 local RETRY_SECONDS = 3
 
 local sessionState = ReplicatedStorage.SessionState
@@ -35,14 +40,16 @@ local lastAt: { [string]: number } = {}
 local counts: { [string]: number } = {}
 local relief = 0
 local nextAt = math.huge
+local lastScareAt = 0
+local isScaring = false
 
 local function getTension(): number
 	local night, progress = NightService.GetNight(), NightService.GetProgress()
 	return HorrorModel.getTension(HorrorConfig, night, progress, #Players:GetPlayers(), relief)
 end
 
-local function run(event: HorrorEvents.Event)
-	local ok, result = pcall(effects[event.Id])
+local function run(event: HorrorEvents.Event, context: any?): boolean
+	local ok, result = pcall(effects[event.Id], context)
 	if not ok then
 		warn(`[HorrorDirector] {event.Id} falhou: {result}`)
 	end
@@ -59,12 +66,12 @@ local function findEvent(eventId: string): HorrorEvents.Event
 end
 
 -- Roda um acontecimento agora. Retorna false se ele não achou condições.
-function HorrorDirector.Trigger(eventId: string): boolean
-	return run(findEvent(eventId))
+function HorrorDirector.Trigger(eventId: string, context: any?): boolean
+	return run(findEvent(eventId), context)
 end
 
-local function tryNext(now: number, phase: string, tension: number)
-	local picked = HorrorModel.pick(HorrorEvents :: any, {
+local function getState(now: number, phase: string, tension: number): HorrorModel.State
+	return {
 		Tension = tension,
 		Night = NightService.GetNight(),
 		Phase = phase,
@@ -73,31 +80,68 @@ local function tryNext(now: number, phase: string, tension: number)
 		LastId = lastId,
 		LastAt = lastAt,
 		Counts = counts,
-	}, random:NextNumber())
+	}
+end
+
+-- Registra e roda. Se não der certo, desfaz o registro e deixa outro tentar logo.
+local function perform(event: HorrorEvents.Event, tension: number, context: any?)
+	local previousId, previousAt = lastId, lastAt[event.Id]
+	lastId, lastAt[event.Id] = event.Id, os.clock()
+	counts[event.Id] = (counts[event.Id] or 0) + 1
+	nextAt = os.clock() + HorrorModel.getInterval(HorrorConfig, tension) * random:NextNumber(0.75, 1.25)
+	isScaring = event.Major == true
+	local hasHappened = run(event, context)
+	if event.Major then
+		isScaring = false
+	end
+	if RunService:IsStudio() then
+		print(`[HorrorDirector] {event.Id} (tensão {math.round(tension)}){if hasHappened then "" else ": não aconteceu"}`)
+	end
+	if hasHappened then
+		relief += event.Relief
+		if event.Major then
+			lastScareAt = os.clock()
+			nextAt = math.max(nextAt, lastScareAt + HorrorConfig.MinSecondsBetweenScares)
+		end
+	else
+		lastId = previousId
+		-- Um susto que ninguém viu ainda espera um pouco; o que nem começou fica livre já.
+		lastAt[event.Id] = if os.clock() - (lastAt[event.Id] :: number) > 2 then lastAt[event.Id] else previousAt
+		counts[event.Id] -= 1
+		nextAt = os.clock() + RETRY_SECONDS
+	end
+end
+
+local function tryNext(now: number, phase: string, tension: number)
+	local needsScare = now - lastScareAt > HorrorConfig.MaxSecondsWithoutScare
+	local state = getState(now, phase, tension)
+	local picked = HorrorModel.pick(HorrorEvents :: any, state, random:NextNumber(), nil, needsScare)
 	nextAt = now + RETRY_SECONDS
+	if picked and not (isScaring and picked.Major) then
+		task.spawn(perform, findEvent(picked.Id), tension)
+	end
+end
+
+-- Algo que um jogador fez pode render um susto. Retorna true se rendeu (e já começou).
+local function react(trigger: string, context: any?): boolean
+	local phase, now = NightService.GetPhase(), os.clock()
+	if not HorrorConfig.Enabled or phase == nil or phase == "Results" or isScaring then
+		return false
+	end
+	if now - lastScareAt < HorrorConfig.MinSecondsBetweenScares then
+		return false
+	end
+	local tension = getTension()
+	local picked = HorrorModel.pick(HorrorEvents :: any, getState(now, phase, tension), random:NextNumber(), trigger)
 	if not picked then
-		return
+		return false
 	end
 	local event = findEvent(picked.Id)
-	local previousId, previousAt = lastId, lastAt[event.Id]
-	lastId, lastAt[event.Id] = event.Id, now
-	counts[event.Id] = (counts[event.Id] or 0) + 1
-	nextAt = now + HorrorModel.getInterval(HorrorConfig, tension) * random:NextNumber(0.75, 1.25)
-	relief += event.Relief
-	task.spawn(function()
-		local startedAt = os.clock()
-		if run(event) then
-			if RunService:IsStudio() then
-				print(`[HorrorDirector] {event.Id} (tensão {math.round(tension)})`)
-			end
-		elseif os.clock() - startedAt < 1 then
-			-- Não aconteceu: desfaz o registro e tenta outro.
-			lastId, lastAt[event.Id] = previousId, previousAt
-			counts[event.Id] -= 1
-			relief = math.max(0, relief - event.Relief)
-			nextAt = os.clock() + RETRY_SECONDS
-		end
-	end)
+	if random:NextNumber() > (event.Chance or 1) then
+		return false
+	end
+	task.spawn(perform, event, tension, context)
+	return true
 end
 
 function HorrorDirector.Init()
@@ -110,11 +154,23 @@ function HorrorDirector.Init()
 		assert(effects[event.Id], `{event.Id} não tem efeito`)
 	end
 	sessionState:SetAttribute("Tension", 0)
+	DoorService.OpenedByPlayer:Connect(function(player: Player, door: Instance)
+		if not door:HasTag(Tags.CustomerEntrance) then
+			react("Door", { Player = player, Door = door })
+		end
+	end)
+	FuelService.FillingStarted:Connect(function(player: Player, pump: Instance)
+		react("Fueling", { Player = player, Pump = pump })
+	end)
+	DockService.DeliveryHook = function()
+		return react("Delivery")
+	end
 	NightService.PhaseChanged:Connect(function(phase: string)
 		if phase == "Preparation" then
 			table.clear(counts)
 			relief = 0
 			nextAt = os.clock() + HorrorConfig.FirstEventDelay
+			lastScareAt = os.clock()
 		end
 	end)
 end

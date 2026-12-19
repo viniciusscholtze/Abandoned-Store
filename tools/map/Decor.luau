@@ -230,6 +230,35 @@ function Decor.tree(parent, x, z, height)
 	end
 end
 
+-- Gerador do pátio, ao lado do quadro de energia.
+function Decor.generator(parent, x, z)
+	local model = Kit.model(parent, "Generator")
+	Kit.box(model, "Slab", x - 2.6, x + 2.6, 0, 0.4, z - 4, z + 4, Styles.Sidewalk)
+	Kit.box(model, "Case", x - 1.8, x + 1.8, 0.4, 5, z - 3.2, z + 3.2, Kit.style(Styles.DarkMetal, { Color = Color3.fromRGB(96, 104, 78) }))
+	for index = 0, 5 do
+		local at = z - 2.4 + index * 0.9
+		Kit.box(model, "Vent", x + 1.8, x + 1.9, 1.4, 4.2, at, at + 0.4, Styles.Black)
+	end
+	local pipe = Kit.part(model, "Exhaust", Vector3.new(3, 0.5, 0.5), CFrame.new(x, 6.5, z - 2) * CFrame.Angles(0, 0, math.rad(90)), Styles.Rust)
+	pipe.Shape = Enum.PartType.Cylinder
+end
+
+-- Totem de preços, visível da rua e da loja.
+function Decor.priceTotem(parent, x, z)
+	local model = Kit.model(parent, "PriceTotem")
+	for _, side in { -2.4, 2.4 } do
+		Kit.box(model, "Leg", x + side - 0.3, x + side + 0.3, -0.3, 8, z - 0.3, z + 0.3, Styles.DarkMetal)
+	end
+	local board = Kit.box(model, "Board", x - 3.4, x + 3.4, 8, 18, z - 0.5, z + 0.5, Styles.Green)
+	Kit.label(board, { Enum.NormalId.Front, Enum.NormalId.Back }, "GREEN\nMARKET\n\nGASOLINA\n5,89\nETANOL\n3,99", {
+		TextSize = 44,
+		LightInfluence = 0,
+		Brightness = 1.6,
+		MaxDistance = 300,
+	})
+	glow(board, Color3.fromRGB(170, 226, 180), 22, 0.8)
+end
+
 function Decor.dumpster(parent, x, z)
 	local model = Kit.model(parent, "Dumpster")
 	Kit.box(model, "Body", x - 3.5, x + 3.5, 0.3, 4.2, z - 2, z + 2, Styles.Rust)

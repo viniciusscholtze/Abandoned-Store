@@ -25,6 +25,8 @@ local Texts: { [string]: string } = {
 	["action.takeBox"] = "Pegar caixa",
 	["action.restock"] = "Repor",
 	["action.returnBoxes"] = "Devolver caixas",
+	["action.fuel"] = "Abastecer",
+	["action.resumeFuel"] = "Continuar abastecendo",
 	["action.restorePower"] = "Religar a energia",
 	["action.useTerminal"] = "Usar",
 	["action.clean"] = "Limpar",
@@ -50,6 +52,7 @@ local Texts: { [string]: string } = {
 	["object.crate"] = "{product}: {quantity} no estoque",
 	["object.returnPoint"] = "Devolução",
 	["object.shelf"] = "{product}: {quantity} de {capacity}",
+	["object.pump"] = "Bomba {number}",
 	["object.breaker"] = "Quadro de energia",
 	["object.terminal"] = "Computador de pedidos",
 	["object.stain"] = "Mancha",
@@ -92,8 +95,10 @@ local Texts: { [string]: string } = {
 	["notify.shop.MaxLevel"] = "{name} já está no nível máximo.",
 	["notify.shop.TooFar"] = "Chegue mais perto do computador.",
 
+	["notify.fuel.waiting"] = "Um motorista espera ajuda na bomba {number}, lá fora.",
+	["notify.fuel.lost"] = "O motorista da bomba {number} cansou de esperar.",
 	["notify.noPower"] = "Nada acontece. Está sem energia.",
-	["notify.powerOut"] = "A energia caiu. O quadro fica no corredor dos funcionários.",
+	["notify.powerOut"] = "A energia caiu. O quadro fica lá fora, no pátio à esquerda da loja.",
 	["notify.powerBack"] = "A energia voltou.",
 	["notify.playerJoined"] = "{name} entrou na equipe.",
 	["notify.playerLeft"] = "{name} saiu da equipe.",
@@ -106,6 +111,7 @@ local Texts: { [string]: string } = {
 	["team.activity.Serve"] = "No caixa",
 	["team.activity.Clean"] = "Limpando",
 	["team.activity.TidyBox"] = "Limpando",
+	["team.activity.Fuel"] = "Na bomba",
 	["team.activity.Repair"] = "Na energia",
 	["team.activity.CheckStock"] = "No computador",
 
@@ -115,6 +121,12 @@ local Texts: { [string]: string } = {
 	["shelf.tag"] = "{product}   {price}",
 	["shelf.corrupted"] = "corredor 7",
 	["crate.tag"] = "{product}\n{quantity}",
+
+	["pump.idle"] = "LIVRE",
+	["pump.screen"] = "$ {money}\n{liters} L",
+	["pump.marker.Waiting"] = "Bomba {number}: abastecer",
+	["pump.marker.Paused"] = "Bomba {number}: parou!",
+	["pump.marker.Ready"] = "Bomba {number}: receber",
 
 	["monitor.lost"] = "CORREDOR 7\nSEM SINAL",
 

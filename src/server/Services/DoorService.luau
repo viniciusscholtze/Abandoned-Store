@@ -11,11 +11,15 @@ local InteractionConfig = require(ReplicatedStorage.Configs.InteractionConfig)
 local Tags = require(ReplicatedStorage.Configs.Tags)
 local CollisionGroups = require(script.Parent.Parent.GameManager.CollisionGroups)
 local DoorMotion = require(ReplicatedStorage.Modules.DoorMotion)
+local Signal = require(ReplicatedStorage.Modules.Signal)
 local Text = require(ReplicatedStorage.Modules.Text)
 local AudioService = require(script.Parent.AudioService)
 local InteractionService = require(script.Parent.InteractionService)
 
-local DoorService = {}
+local DoorService = {
+	-- (player: Player, door: Instance)
+	OpenedByPlayer = Signal.new(),
+}
 
 local CLOSE_CHECK_INTERVAL = 1.5
 local CLEAR_DISTANCE = 9
@@ -102,7 +106,10 @@ function DoorService.Init()
 				ReplicatedStorage.Remotes.Notify:FireClient(player, "notify.doorLocked")
 				return
 			end
-			DoorService.SetOpen(door, not door:GetAttribute("Open"))
+			local isOpening = not door:GetAttribute("Open")
+			if DoorService.SetOpen(door, isOpening) and isOpening then
+				DoorService.OpenedByPlayer:Fire(player, door)
+			end
 		end,
 	})
 

@@ -5,7 +5,7 @@ end
 local Harness = require(script.Parent:WaitForChild("Harness"))
 task.wait(3)
 print("[TESTE] início")
-for _, name in { "Stage1", "Stage2", "Stage3", "Stage5" } do
+for _, name in { "Stage1", "Stage2", "Stage3", "Stage5", "Night" } do
 	local stage = script.Parent:FindFirstChild(name)
 	if stage then
 		require(stage)()

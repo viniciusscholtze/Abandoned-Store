@@ -1,5 +1,4 @@
 -- Jogador automático do teste com vários jogadores. Obedece ao Multi.server.
-local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -7,27 +6,18 @@ if not game:IsLoaded() then
 	game.Loaded:Wait()
 end
 local Harness = require(script.Parent:WaitForChild("Harness"))
-local Products = require(ReplicatedStorage.Configs.Products)
 local Tags = require(ReplicatedStorage.Configs.Tags)
+local Bot = require(script.Parent:WaitForChild("Bot"))
 
 local player, playerGui = Harness.player, Harness.playerGui
 local session = ReplicatedStorage.SessionState
 local command = ReplicatedStorage:WaitForChild("TestCommand") :: RemoteEvent
 local reply = ReplicatedStorage:WaitForChild("TestReply") :: RemoteEvent
-local random = Random.new(player.UserId)
 
 local function waitForServerTime(at: number)
 	while workspace:GetServerTimeNow() < at do
 		task.wait()
 	end
-end
-
-local function byProduct(tag)
-	local result = {}
-	for _, instance in CollectionService:GetTagged(tag) do
-		result[instance:GetAttribute("ProductId")] = instance
-	end
-	return result
 end
 
 local function isArmRaised(other: Player): boolean
@@ -45,7 +35,7 @@ local actions = {}
 -- O que este cliente enxerga, para comparar com o servidor.
 function actions.snapshot()
 	local stock, tasks = {}, {}
-	for productId, shelf in byProduct(Tags.ProductShelf) do
+	for productId, shelf in Bot.byProduct(Tags.ProductShelf) do
 		stock[productId] = shelf:GetAttribute("Quantity")
 	end
 	for _, state in session.TeamTasks:GetChildren() do
@@ -111,63 +101,9 @@ function actions.request(argument)
 	return true
 end
 
-local function restock()
-	local ids = {}
-	for productId in Products do
-		table.insert(ids, productId)
-	end
-	local productId = ids[random:NextInteger(1, #ids)]
-	local prompt = Harness.approach(byProduct(Tags.StockCrate)[productId])
-	for _ = 1, random:NextInteger(1, 3) do
-		Harness.trigger(prompt)
-		task.wait(0.2)
-	end
-	Harness.trigger(Harness.approach(byProduct(Tags.ProductShelf)[productId]))
-	task.wait(0.3)
-	if player:GetAttribute("CarriedBoxes") then
-		for _, target in CollectionService:GetTagged(Tags.Interactable) do
-			if target:GetAttribute("InteractionType") == "ReturnPoint" then
-				Harness.trigger(Harness.approach(target))
-			end
-		end
-	end
-end
-
-local function serve()
-	for _, checkout in CollectionService:GetTagged(Tags.Checkout) do
-		if checkout:GetAttribute("Items") then
-			local prompt = Harness.approach(checkout)
-			for _ = 1, 12 do
-				if not checkout:GetAttribute("Items") then
-					return
-				end
-				Harness.trigger(prompt)
-				task.wait(0.15)
-			end
-		end
-	end
-end
-
-local function clean()
-	local messes = workspace.Messes:GetChildren()
-	if #messes > 0 then
-		Harness.trigger(Harness.approach(messes[random:NextInteger(1, #messes)]))
-	end
-end
-
 -- Trabalha à vontade até o horário dado.
 function actions.work(deadline)
-	local jobs, done, missed = { restock, serve, clean }, 0, 0
-	while workspace:GetServerTimeNow() < deadline do
-		-- Outro jogador pode terminar o serviço no meio do caminho.
-		if pcall(jobs[random:NextInteger(1, #jobs)]) then
-			done += 1
-		else
-			missed += 1
-		end
-		task.wait(0.1)
-	end
-	return { Done = done, Missed = missed }
+	return Bot.work(deadline)
 end
 
 command.OnClientEvent:Connect(function(id, name, argument)

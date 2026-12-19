@@ -10,7 +10,10 @@ local TweenService = game:GetService("TweenService")
 local Tags = require(ReplicatedStorage.Configs.Tags)
 local AudioService = require(script.Parent.AudioService)
 
-local DockService = {}
+local DockService = {
+	-- Se existir e retornar true, cuida da abertura no lugar da entrega comum.
+	DeliveryHook = nil :: (() -> boolean)?,
+}
 
 local OPEN_HEIGHT = 9.4
 local DELIVERY_SECONDS = 9
@@ -50,6 +53,9 @@ function DockService.Use(openSeconds: number, closeSeconds: number, body: () -> 
 end
 
 function DockService.Deliver()
+	if DockService.DeliveryHook and DockService.DeliveryHook() then
+		return
+	end
 	task.spawn(DockService.Use, 2, 2, function()
 		task.wait(DELIVERY_SECONDS)
 	end)
