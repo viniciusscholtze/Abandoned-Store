@@ -18,6 +18,7 @@ local Tags = require(ReplicatedStorage.Configs.Tags)
 local Text = require(ReplicatedStorage.Modules.Text)
 local SurfaceText = require(script.Parent.Parent.UI.SurfaceText)
 local AudioController = require(script.Parent.AudioController)
+local InteractionController = require(script.Parent.InteractionController)
 local SettingsController = require(script.Parent.SettingsController)
 
 local HorrorEffectsController = {}
@@ -128,6 +129,7 @@ function cues.Scare(position: Vector3, strength: number)
 	AudioController.play(if strength > 0.75 then "Stinger" else "MetalBoom")
 	if strength > 0.75 then
 		AudioController.play("Shriek", position)
+		InteractionController.HideFor(1.3)
 	end
 	camera.FieldOfView -= 16 * force -- o CameraController devolve aos poucos
 	scarePulse = math.max(scarePulse, force)

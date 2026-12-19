@@ -20,12 +20,15 @@ end
 
 local SKIN = style(Material.Sand, 186, 176, 164)
 local DEAD_SKIN = style(Material.Sand, 132, 124, 116)
-local SUIT = style(Material.Fabric, 34, 34, 40)
+-- Escura, para o rastejante não se confundir com o forro claro.
+local CEILING_SKIN = style(Material.Sand, 58, 48, 45)
+-- Sem Fabric nas cores escuras: os fios claros da textura viram pontinhos brancos.
+local SUIT = style(Material.Rubber, 34, 34, 40)
 local SHIRT = style(Material.Fabric, 176, 172, 160)
 local TIE = style(Material.Fabric, 84, 18, 22)
-local VEST = style(Material.Fabric, 30, 84, 50)
+local VEST = style(Material.Rubber, 30, 84, 50)
 -- Fosco: plástico refletiria a luz e os olhos pareceriam de boneco.
-local VOID = style(Material.Fabric, 4, 4, 5)
+local VOID = style(Material.Rubber, 4, 4, 5)
 local EYE = style(Material.Neon, 236, 226, 190)
 local BADGE = style(Material.SmoothPlastic, 226, 226, 216)
 
@@ -146,7 +149,7 @@ end
 
 local function buildWatcher(root)
 	local model = newCreature(root, "Watcher")
-	local coat = style(Material.Fabric, 18, 18, 22)
+	local coat = style(Material.Rubber, 18, 18, 22)
 	local body = limb(model, "Body", 0, 4, 0)
 	Kit.part(body, "Coat", v(1.7, 4.4, 1.1), CFrame.new(0, 2.5, 0), coat)
 	Kit.part(body, "Waist", v(1.5, 1.8, 1), CFrame.new(0, 5.3, 0), coat)
@@ -197,7 +200,7 @@ end
 local function buildCrawler(root)
 	local model = newCreature(root, "Crawler")
 	local body = limb(model, "Body", 0, -1.6, 0)
-	ball(body, 0, -1.7, 0, 1.5, 1, 3.4, DEAD_SKIN)
+	ball(body, 0, -1.7, 0, 1.5, 1, 3.4, CEILING_SKIN)
 	for index = 0, 5 do
 		ball(body, 0, -2.2, -1.4 + index * 0.5, 0.26, 0.34, 0.26, SKIN)
 	end
@@ -210,8 +213,8 @@ local function buildCrawler(root)
 		}
 	do
 		local part = limb(model, `Arm{index}`, leg[1].X, leg[1].Y, leg[1].Z)
-		bone(part, leg[1], leg[2], 0.38, DEAD_SKIN)
-		bone(part, leg[2], leg[3], 0.28, DEAD_SKIN)
+		bone(part, leg[1], leg[2], 0.38, CEILING_SKIN)
+		bone(part, leg[2], leg[3], 0.28, CEILING_SKIN)
 	end
 	local head = limb(model, "Head", 0, -1.8, -1.6)
 	ball(head, 0, -2.2, -2.2, 1, 1.2, 1.1, SKIN)

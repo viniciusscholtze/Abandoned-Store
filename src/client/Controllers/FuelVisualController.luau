@@ -33,9 +33,11 @@ local function createMarker(anchor: BasePart): (BillboardGui, TextLabel)
 	local gui = Create("BillboardGui", {
 		Name = "PumpMarker",
 		AlwaysOnTop = true,
+		-- Atravessa paredes; mais longe que isto, o aviso e a buzina bastam.
+		MaxDistance = 38,
 		Enabled = false,
 		Size = UDim2.fromOffset(150, 30),
-		StudsOffsetWorldSpace = Vector3.new(0, 6, 0),
+		StudsOffsetWorldSpace = Vector3.new(0, 9, 0),
 		Parent = anchor,
 	}, { label })
 	return gui, label

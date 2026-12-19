@@ -13,12 +13,17 @@ local Tags = require(ReplicatedStorage.Configs.Tags)
 local CreatureController = {}
 
 type Limb = { Model: Model, Offset: CFrame, Phase: number }
-type Creature = { Root: BasePart, Limbs: { Limb }, NoticedAt: number? }
+type Creature = { Root: BasePart, Limbs: { Limb }, NoticedAt: number?, IsFaceLit: boolean? }
 
 local creatures: { [Model]: Creature } = {}
 
 -- Quanto a cabeça gira ao notar alguém, em graus. O repositor está de costas.
 local HEAD_TURN = { Stocker = 165, Manager = 0, Watcher = 0 } :: { [string]: number }
+
+-- Altura do rosto de quem avança. No avanço ele desce até os olhos do jogador; sem isso, de
+-- perto só se veria o peito.
+local FACE_HEIGHT = { Manager = 11.6, Watcher = 9.2, Stocker = 8 } :: { [string]: number }
+local EYE_HEIGHT = 5.3
 
 local function bind(instance: Instance)
 	local model = instance :: Model
@@ -49,14 +54,32 @@ local function getRoot(model: Model, creature: Creature): CFrame
 	end
 	local elapsed = workspace:GetServerTimeNow() - (model:GetAttribute("MoveStartedAt") :: number)
 	local progress = math.clamp(elapsed / (model:GetAttribute("MoveSeconds") :: number), 0, 1)
-	return creature.Root.CFrame:Lerp(target, progress)
+	local stoop = math.max(0, (FACE_HEIGHT[model.Name] or 0) - EYE_HEIGHT) * math.min(1, progress * 1.5)
+	return creature.Root.CFrame:Lerp(target, progress) - Vector3.new(0, stoop, 0)
+end
+
+-- Uma luz fraca diante do rosto; sem ela, quem avança contra a luz vira só uma silhueta.
+local function lightFace(creature: Creature)
+	creature.IsFaceLit = true
+	for _, limb in creature.Limbs do
+		local pivot = limb.Model.PrimaryPart
+		if limb.Model.Name == "Head" and pivot then
+			local attachment = Instance.new("Attachment")
+			attachment.Position = Vector3.new(0, 0.6, -3)
+			local light = Instance.new("PointLight")
+			light.Color = Color3.fromRGB(214, 226, 196)
+			light.Brightness, light.Range, light.Shadows = 1.4, 6, false
+			light.Parent = attachment
+			attachment.Parent = pivot
+		end
+	end
 end
 
 local function getPose(name: string, limb: string, time: number, sinceNoticed: number, isMoving: boolean): CFrame
 	if isMoving and name ~= "Crawler" then
-		-- Avanço: braços abertos e erguidos, cabeça à frente.
+		-- Avanço: braços abertos e erguidos, rosto voltado para a pessoa.
 		if limb == "Head" then
-			return CFrame.Angles(-0.25, 0, math.sin(time * 50) * 0.12)
+			return CFrame.Angles(0.1, 0, math.sin(time * 50) * 0.12)
 		elseif limb ~= "Body" then
 			return CFrame.Angles(1.35 + math.sin(time * 40) * 0.1, 0, 0)
 		end
@@ -91,6 +114,9 @@ local function update()
 			creature.NoticedAt = now
 		end
 		local isMoving = model:GetAttribute("MoveTo") ~= nil
+		if isMoving and not creature.IsFaceLit and FACE_HEIGHT[model.Name] then
+			lightFace(creature)
+		end
 		local root = getRoot(model, creature)
 		local sinceNoticed = now - (creature.NoticedAt or now)
 		for _, limb in creature.Limbs do

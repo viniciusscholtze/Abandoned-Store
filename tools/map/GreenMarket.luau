@@ -492,7 +492,7 @@ local function buildHorrorSpots(root)
 	add("Watcher", -42, 0, -6, 180)
 	-- Colado ao vidro, do lado de fora.
 	add("Window", -26.5, 0, 1.6, 0)
-	add("Window", 0, 0, 1.6, 0)
+	add("Window", -4, 0, 1.6, 0) -- ao lado do letreiro e das revistas
 	add("Window", 12.5, 0, 1.6, 0)
 	add("Manager", 27, 0, -65.8, 180)
 	add("Cargo", -3, 0, -80, 180)

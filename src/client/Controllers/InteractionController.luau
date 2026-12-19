@@ -30,6 +30,7 @@ local holdBar: Frame
 local holdFill: Frame
 
 local currentPrompt: ProximityPrompt? = nil
+local hiddenUntil = 0
 local connections: { RBXScriptConnection } = {}
 
 local function getKeyText(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInputType): string
@@ -179,7 +180,18 @@ local function show(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInpu
 		end))
 	end
 	panel.Active = inputType == Enum.ProximityPromptInputType.Touch
-	panel.Visible = true
+	panel.Visible = os.clock() >= hiddenUntil
+end
+
+-- Esconde o aviso por um instante, para não cobrir um susto. A interação continua valendo.
+function InteractionController.HideFor(seconds: number)
+	hiddenUntil = os.clock() + seconds
+	panel.Visible = false
+	task.delay(seconds, function()
+		if currentPrompt and os.clock() >= hiddenUntil then
+			panel.Visible = true
+		end
+	end)
 end
 
 function InteractionController.Start()

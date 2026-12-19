@@ -25,7 +25,9 @@ export type Options = {
 local Apparition = {}
 
 local STEP = 0.1
-local LUNGE_STOP = 2.6
+local LUNGE_STOP = 3.6
+-- Com o rosto já diante da pessoa, antes de sumir.
+local LUNGE_HOLD = 0.3
 local SCARE_RANGE = 38
 -- Até onde o HorrorEffectsController faz o susto ser sentido, com folga.
 local FELT_RANGE = 50
@@ -66,7 +68,7 @@ function Apparition.lunge(body: Model, target: Vector3, seconds: number)
 		body:SetAttribute("MoveSeconds", seconds)
 		body:SetAttribute("MoveStartedAt", workspace:GetServerTimeNow())
 	end
-	task.wait(seconds + 0.12)
+	task.wait(seconds + LUNGE_HOLD)
 end
 
 -- É a cabeça que precisa estar à vista: a raiz das criaturas fica nos pés.

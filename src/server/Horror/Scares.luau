@@ -144,7 +144,8 @@ end
 
 -- A luz falha, e quando volta há algo bem na frente de quem está sozinho.
 local FACE_CREATURES = { "Watcher", "Manager" }
-local FACE_DISTANCES = { 10, 7.5, 5.5, 4 }
+-- De longe o bastante para caber na tela dos pés à cabeça, se houver espaço.
+local FACE_DISTANCES = { 14, 11, 8, 5.5 }
 local function findAhead(observer: Observers.Observer): Vector3?
 	for _, distance in FACE_DISTANCES do
 		if isOpen(observer.Position, flat(observer.Look), distance + 1) then
@@ -240,14 +241,15 @@ function Effects.LightsChase(): boolean
 		task.wait(CHASE_STEP)
 	end
 	local observer = getObserver(target.Player)
-	if observer and isOpen(observer.Position, observer.Look, 7) then
+	local position = observer and findAhead(observer)
+	if observer and position then
 		-- No escuro, algo na frente.
-		local position = observer.Position + observer.Look * 7
 		local creature = Apparition.create("Manager", standing(position, observer.Position))
 		task.wait(0.5)
 		creature:SetAttribute("Noticed", true)
 		Apparition.scare(position, 1)
-		task.wait(0.5)
+		task.wait(0.35)
+		Apparition.lunge(creature, observer.Position, 0.35)
 		creature:Destroy()
 	else
 		AudioService.PlayTo(target.Player, "Growl", target.Position)
