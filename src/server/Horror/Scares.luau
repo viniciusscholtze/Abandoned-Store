@@ -52,8 +52,8 @@ local function standing(position: Vector3, lookAt: Vector3): CFrame
 	return CFrame.lookAt(feet, Vector3.new(lookAt.X, y, lookAt.Z))
 end
 
--- Quem abre uma porta dá de cara com alguém do outro lado.
-local DOOR_CREATURES = { "Stocker", "Watcher", "Manager" }
+-- O repositor: parado atrás da porta que alguém abriu, de costas. Só a cabeça se vira.
+-- Ele não aparece em nenhum outro susto, para não perder a força.
 function Effects.DoorAmbush(context: { Player: Player, Door: Instance }): boolean
 	local observer = getObserver(context.Player)
 	local anchor = context.Door:FindFirstChild("PromptAnchor")
@@ -70,12 +70,13 @@ function Effects.DoorAmbush(context: { Player: Player, Door: Instance }): boolea
 	local across = if math.abs(alongWall.X) > math.abs(alongWall.Z) then Vector3.zAxis else Vector3.xAxis
 	local side = if (observer.Position - anchor.Position):Dot(across) > 0 then -1 else 1
 	local position = anchor.Position + across * side * 4.4
-	local creature =
-		Apparition.create(DOOR_CREATURES[random:NextInteger(1, #DOOR_CREATURES)], standing(position, observer.Position))
-	task.wait(0.28) -- a folha sai da frente
+	local turnedAway = standing(position, observer.Position) * CFrame.Angles(0, math.pi, 0)
+	local creature = Apparition.create("Stocker", turnedAway)
+	task.wait(0.8) -- a folha sai da frente, e há tempo de entender o que se vê
 	creature:SetAttribute("Noticed", true)
+	AudioService.Play("Crack", position + Vector3.new(0, 6, 0))
+	task.wait(0.9)
 	Apparition.scare(position, 1)
-	task.wait(0.45)
 	Apparition.lunge(creature, observer.Position, 0.3)
 	creature:Destroy()
 	Lights.flickerAt(position, 1.4)
@@ -104,8 +105,7 @@ function Effects.BehindYou(): boolean
 	if not (target and place) or isolation < 12 then
 		return false
 	end
-	local name = if random:NextNumber() < 0.5 then "Stocker" else "Watcher"
-	local creature = Apparition.create(name, standing(place, target.Position))
+	local creature = Apparition.create("Watcher", standing(place, target.Position))
 	local root = creature.PrimaryPart :: BasePart
 	AudioService.PlayTo(target.Player, "Breath", root.Position + Vector3.new(0, 5, 0))
 	local deadline = os.clock() + BEHIND_SECONDS
@@ -143,36 +143,40 @@ function Effects.BehindYou(): boolean
 end
 
 -- A luz falha, e quando volta há algo bem na frente de quem está sozinho.
+local FACE_CREATURES = { "Watcher", "Manager" }
 local FACE_DISTANCES = { 10, 7.5, 5.5, 4 }
+local function findAhead(observer: Observers.Observer): Vector3?
+	for _, distance in FACE_DISTANCES do
+		if isOpen(observer.Position, flat(observer.Look), distance + 1) then
+			return observer.Position + flat(observer.Look) * distance
+		end
+	end
+	return nil
+end
+
 function Effects.InYourFace(): boolean
 	local target = Observers.mostIsolated()
-	if not target then
+	-- Sem espaço, nem começa: a luz não pode piscar à toa.
+	if not target or not findAhead(target) then
 		return false
 	end
 	Lights.flickerAt(target.Position, 0.8)
 	AudioService.PlayTo(target.Player, "Growl", target.Position)
 	task.wait(0.5)
 	local observer = getObserver(target.Player)
-	if not observer then
+	local position = observer and findAhead(observer)
+	if not (observer and position) then
 		return false
 	end
-	for _, distance in FACE_DISTANCES do
-		if isOpen(observer.Position, flat(observer.Look), distance + 1) then
-			local position = observer.Position + flat(observer.Look) * distance
-			local creature = Apparition.create(
-				DOOR_CREATURES[random:NextInteger(1, #DOOR_CREATURES)],
-				standing(position, observer.Position)
-			)
-			task.wait(0.15)
-			creature:SetAttribute("Noticed", true)
-			Apparition.scare(position, 1)
-			task.wait(0.4)
-			Apparition.lunge(creature, observer.Position, 0.3)
-			creature:Destroy()
-			return true
-		end
-	end
-	return false
+	local name = FACE_CREATURES[random:NextInteger(1, #FACE_CREATURES)]
+	local creature = Apparition.create(name, standing(position, observer.Position))
+	task.wait(0.15)
+	creature:SetAttribute("Noticed", true)
+	Apparition.scare(position, 1)
+	task.wait(0.4)
+	Apparition.lunge(creature, observer.Position, 0.3)
+	creature:Destroy()
+	return true
 end
 
 -- Um rosto colado ao vidro, do lado de fora.
@@ -239,7 +243,7 @@ function Effects.LightsChase(): boolean
 	if observer and isOpen(observer.Position, observer.Look, 7) then
 		-- No escuro, algo na frente.
 		local position = observer.Position + observer.Look * 7
-		local creature = Apparition.create("Stocker", standing(position, observer.Position))
+		local creature = Apparition.create("Manager", standing(position, observer.Position))
 		task.wait(0.5)
 		creature:SetAttribute("Noticed", true)
 		Apparition.scare(position, 1)

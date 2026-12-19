@@ -4,7 +4,9 @@
 	ritmo em HorrorConfig, as condições em HorrorEvents e os efeitos nos módulos desta pasta.
 
 	Cada efeito é uma função que faz tudo e só retorna quando acaba. false quer dizer que não
-	achou condições ou, no caso de um susto (Major), que ninguém viu; outro vem logo em seguida.
+	achou condições ou, no caso de um susto (Major), que ninguém viu.
+
+	Um susto por vez: enquanto ele dura, e no respiro que vem depois, nada mais é sorteado.
 	Se passar tempo demais sem ninguém ver um susto, o próximo sorteio só aceita sustos.
 
 	Publica SessionState.Tension.
@@ -31,6 +33,8 @@ local HorrorDirector = {}
 
 local EFFECT_MODULES = { script.Parent.Scares, script.Parent.Noises, script.Parent.Lights, script.Parent.Objects, script.Parent.Visitors }
 local RETRY_SECONDS = 3
+-- Um susto que ninguém viu, mas que durou, também ocupou a atenção: vem uma pausa.
+local UNSEEN_PAUSE = 10
 
 local sessionState = ReplicatedStorage.SessionState
 local random = Random.new()
@@ -90,10 +94,10 @@ local function perform(event: HorrorEvents.Event, tension: number, context: any?
 	lastId, lastAt[event.Id] = event.Id, os.clock()
 	counts[event.Id] = (counts[event.Id] or 0) + 1
 	nextAt = os.clock() + HorrorModel.getInterval(HorrorConfig, tension) * random:NextNumber(0.75, 1.25)
-	local isExclusive = event.Major == true and not event.Waits
-	isScaring = isScaring or isExclusive
+	local startedAt = os.clock()
+	isScaring = isScaring or event.Major == true
 	local hasHappened = run(event, context)
-	if isExclusive then
+	if event.Major then
 		isScaring = false
 	end
 	if RunService:IsStudio() then
@@ -111,19 +115,25 @@ local function perform(event: HorrorEvents.Event, tension: number, context: any?
 		-- Espera um pouco antes de tentar o mesmo de novo.
 		lastAt[event.Id] = os.clock() - math.max(0, event.Cooldown - HorrorConfig.FailureCooldown)
 		counts[event.Id] -= 1
-		-- Quem ficou à espera não atrasa os que vieram depois.
-		nextAt = math.min(nextAt, os.clock() + RETRY_SECONDS)
+		if os.clock() - startedAt < RETRY_SECONDS then
+			nextAt = math.min(nextAt, os.clock() + RETRY_SECONDS)
+		else
+			nextAt = math.max(nextAt, os.clock() + UNSEEN_PAUSE)
+		end
 	end
 end
 
 local function tryNext(now: number, phase: string, tension: number)
 	local calmSeconds = now - lastScareAt
 	local needsScare = calmSeconds > HorrorConfig.MaxSecondsWithoutScare
-	local trigger = if calmSeconds > HorrorConfig.GuaranteedScareSeconds then "Overdue" else nil
 	local state = getState(now, phase, tension)
-	local picked = HorrorModel.pick(HorrorEvents :: any, state, random:NextNumber(), trigger, needsScare)
+	local picked = nil
+	if calmSeconds > HorrorConfig.GuaranteedScareSeconds then
+		picked = HorrorModel.pick(HorrorEvents :: any, state, random:NextNumber(), "Overdue")
+	end
+	picked = picked or HorrorModel.pick(HorrorEvents :: any, state, random:NextNumber(), nil, needsScare)
 	nextAt = now + RETRY_SECONDS
-	if picked and not (isScaring and picked.Major and not findEvent(picked.Id).Waits) then
+	if picked then
 		task.spawn(perform, findEvent(picked.Id), tension)
 	end
 end
@@ -193,7 +203,7 @@ function HorrorDirector.Start()
 		local tension = if isResting then 0 else getTension()
 		sessionState:SetAttribute("Tension", math.round(tension))
 		local now = os.clock()
-		if not isResting and now >= nextAt then
+		if not isResting and not isScaring and now >= nextAt then
 			tryNext(now, phase :: string, tension)
 		end
 	end

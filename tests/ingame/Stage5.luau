@@ -285,15 +285,14 @@ return function()
 	testCreature("CeilingCrawler", "Crawler", Vector3.new(0, 3.2, -38), Vector3.new(30, 8, -38))
 	testCreature("CeilingCrawler", "Crawler", Vector3.new(-13, 3.2, -24), Vector3.new(-13, 8, -2))
 	testCreature("Watcher", "Watcher", Vector3.new(-13, 3.2, 12), Vector3.new(-13, 5, 60), { Approach = 26 })
-	testCreature("StockerSeen", "Stocker", Vector3.new(-13, 3.2, -4), Vector3.new(-13, 5, 20), { Approach = 14 })
 	testCreature("WindowKnock", "Watcher", Vector3.new(0, 3.2, -9.5), Vector3.new(0, 5, 2))
-	testCreature("LightsChase", "Stocker", Vector3.new(-13, 3.2, -24), Vector3.new(-13, 5, -2))
+	testCreature("LightsChase", "Manager", Vector3.new(-13, 3.2, -24), Vector3.new(-13, 5, -2))
 	testCreature("InYourFace", nil, Vector3.new(-13, 3.2, -30), Vector3.new(-13, 5, -5))
-	testCreature("BehindYou", nil, Vector3.new(-13, 3.2, -14), Vector3.new(-13, 5, -33))
+	testCreature("BehindYou", "Watcher", Vector3.new(-13, 3.2, -14), Vector3.new(-13, 5, -33))
 	local office = find(Tags.Door, function(door)
 		return door.Name == "Office"
 	end)
-	testCreature("DoorAmbush", nil, Vector3.new(27, 3.2, -37.5), Vector3.new(27, 5, -46), { Target = office })
+	testCreature("DoorAmbush", "Stocker", Vector3.new(27, 3.2, -37.5), Vector3.new(27, 5, -46), { Target = office })
 
 	test("os passos dos clientes são ouvidos", function()
 		local heard = nil

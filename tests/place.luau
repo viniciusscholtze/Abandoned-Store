@@ -188,7 +188,7 @@ test("criaturas, carros e lugares do terror estão completos", function()
 		local kind = spot:GetAttribute("Kind")
 		spots[kind] = (spots[kind] or 0) + 1
 	end
-	for _, kind in { "Noise", "Watcher", "Window", "Stocker", "Manager", "Cargo", "CrawlStart", "CrawlEnd", "AisleCrawl", "Forbidden" } do
+	for _, kind in { "Noise", "Watcher", "Window", "Manager", "Cargo", "CrawlStart", "CrawlEnd", "AisleCrawl", "Forbidden" } do
 		assert(spots[kind], `{kind}: sem lugar no mapa`)
 	end
 	for _, name in { "Manager", "Cargo", "Stocker", "Crawler", "Watcher" } do

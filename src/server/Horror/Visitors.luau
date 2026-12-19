@@ -5,7 +5,7 @@
 	Criaturas (modelos em ServerStorage/Creatures), cada uma em seu lugar:
 	  Manager  - o gerente, atrás da mesa do escritório, alto demais para a sala
 	  Cargo    - algo dobrado entre as caixas do caminhão, quando a doca abre
-	  Stocker  - um repositor de braços compridos, de costas, arrumando
+	  Stocker  - um repositor de braços compridos, só atrás de portas (ver Scares.DoorAmbush)
 	  Crawler  - atravessa o teto por cima de quem está nos corredores
 	  Watcher  - parado sob o poste do estacionamento
 	Nesta etapa elas só aparecem e somem; a perseguição é da Etapa 6.
@@ -61,27 +61,10 @@ function Effects.Watcher(): boolean
 	return Apparition.show("Watcher", spot.CFrame, {
 		VanishDistance = 18,
 		SeenSeconds = 3,
-		MaxSeconds = 30,
+		MaxSeconds = 20,
 		SeenRange = 100,
 		FacesPlayers = true,
 	})
-end
-
-function Effects.StockerSeen(): boolean
-	local spot = pickSpot("Stocker", 11, 45)
-	if not spot then
-		return false
-	end
-	local wasSeen = Apparition.show("Stocker", spot.CFrame, {
-		VanishDistance = 10,
-		SeenSeconds = 1.8,
-		MaxSeconds = 22,
-		Sound = "Crack",
-		Strength = 1,
-		Lunges = true,
-	})
-	Lights.flickerAt(spot.Position, 1.2)
-	return wasSeen
 end
 
 -- A sala escurece e o telefone toca. Quem for ver encontra o gerente atrás da mesa.
@@ -94,7 +77,7 @@ function Effects.ManagerInOffice(): boolean
 	local manager = Apparition.create("Manager", spot.CFrame)
 	local isRinging = true
 	task.spawn(function()
-		for _ = 1, 8 do
+		for _ = 1, 5 do
 			if not isRinging then
 				return
 			end
@@ -105,7 +88,7 @@ function Effects.ManagerInOffice(): boolean
 	local wasSeen = Apparition.watch(manager, {
 		VanishDistance = 11,
 		SeenSeconds = 1.6,
-		MaxSeconds = 45,
+		MaxSeconds = 30,
 		Sound = "MetalBoom",
 		Strength = 1,
 		Lunges = true,
@@ -203,7 +186,7 @@ function Effects.ForbiddenVisitor(): boolean
 	local wasSeen = Apparition.watch(rig, {
 		VanishDistance = 9,
 		SeenSeconds = 2.5,
-		MaxSeconds = 35,
+		MaxSeconds = 22,
 		Strength = 0.7,
 		FacesPlayers = random:NextNumber() < 0.5,
 	})

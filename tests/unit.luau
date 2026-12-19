@@ -583,36 +583,56 @@ test("quando falta susto, só sustos são sorteados, e a noite 1 tem vários", f
 	assert(count >= 6, `só {count} sustos diferentes na noite 1`)
 end)
 
-test("uma noite inteira rende sustos suficientes", function()
-	-- Simula o ritmo do diretor, supondo que metade dos sustos não é vista.
+test("uma noite inteira rende alguns sustos, com respiro entre eles", function()
+	-- Simula o ritmo do diretor, sem as reações ao jogador, supondo que metade não é vista.
 	local duration = NightClock.getDuration(NightConfig)
 	for night = 1, 3 do
 		local total = 0
-		for _ = 1, 40 do
+		for _ = 1, 60 do
 			local state = horrorState({ Night = night, Now = 0 })
 			local nextAt, lastScareAt = HorrorConfig.FirstEventDelay, 0
 			while nextAt < duration do
 				state.Now = nextAt
 				state.Phase = NightClock.getPhase(NightConfig, nextAt)
 				state.Tension = HorrorModel.getTension(HorrorConfig, night, nextAt / duration, 1, 0)
-				local needsScare = nextAt - lastScareAt > HorrorConfig.MaxSecondsWithoutScare
-				local event = HorrorModel.pick(HorrorEvents, state, math.random(), nil, needsScare)
-				if event and event.Major and math.random() < 0.5 then
+				local calm = nextAt - lastScareAt
+				local event = if calm > HorrorConfig.GuaranteedScareSeconds
+					then HorrorModel.pick(HorrorEvents, state, math.random(), "Overdue")
+					else nil
+				local isSure = event ~= nil
+				event = event
+					or HorrorModel.pick(HorrorEvents, state, math.random(), nil, calm > HorrorConfig.MaxSecondsWithoutScare)
+				if not event then
+					nextAt += 3
+				elseif event.Major and not isSure and math.random() < 0.5 then
 					state.LastAt[event.Id] = nextAt
-					nextAt += 12
-				elseif event then
+					nextAt += 28
+				else
 					state.LastAt[event.Id], state.LastId = nextAt, event.Id
+					state.Counts[event.Id] = (state.Counts[event.Id] or 0) + 1
+					local pause = HorrorModel.getInterval(HorrorConfig, state.Tension)
 					if event.Major then
 						total += 1
+						assert(total == 1 or calm >= HorrorConfig.MinSecondsBetweenScares - 0.01 or lastScareAt == 0, "sem respiro")
 						lastScareAt = nextAt
+						pause = math.max(pause, HorrorConfig.MinSecondsBetweenScares)
 					end
-					nextAt += math.max(HorrorModel.getInterval(HorrorConfig, state.Tension), 8)
-				else
-					nextAt += 3
+					nextAt += pause
 				end
 			end
 		end
-		assert(total / 40 >= 6, `noite {night}: só {total / 40} sustos sorteados em média`)
+		local average = total / 60
+		assert(average >= 3.5 and average <= 8, `noite {night}: {average} sustos sorteados em média`)
+	end
+end)
+
+test("o repositor só aparece ao abrir uma porta, poucas vezes por noite", function()
+	for _, event in HorrorEvents do
+		if event.Trigger == "Door" then
+			equal(event.Id, "DoorAmbush")
+			equal(event.MaxPerNight, 2)
+			assert(event.Cooldown >= 100, "repete cedo demais")
+		end
 	end
 end)
 

@@ -116,7 +116,7 @@ local VARIANTS = {
 			addServerSide(game)
 			removeMesses(game)
 			configure(game, "GameConfig", { ["InitialNight = 1"] = "InitialNight = 4" })
-			configure(game, "HorrorConfig", { ["FirstEventDelay = 12"] = "FirstEventDelay = 9999" })
+			configure(game, "HorrorConfig", { ["FirstEventDelay = 20"] = "FirstEventDelay = 9999" })
 			configure(game, "CustomerConfig", { ["PerPlayer = 1"] = "PerPlayer = 4" })
 			configure(game, "FuelConfig", { ["NeedsHelpChance = 0.65"] = "NeedsHelpChance = 1" })
 			configure(game, "NightConfig", { ['"Shift", Seconds = 270'] = '"Shift", Seconds = 900' })
