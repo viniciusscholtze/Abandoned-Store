@@ -14,7 +14,7 @@ O andamento por etapa está em [docs/PROGRESSO.md](docs/PROGRESSO.md).
    .tools\rojo\rojo.exe build default.project.json -o build\AbandonedStore.rbxl
    ```
 
-2. Abra `build/AbandonedStore.rbxl` no Roblox Studio e aperte **F5**.
+2. Abra o atalho **Abandoned Store** da Área de Trabalho e aperte **F5**. Ele roda `tools/open-game.ps1`, que procura o Studio instalado e abre `build/AbandonedStore.rbxl`. Sem o atalho, abra esse arquivo pelo Studio.
 
 | Ação | PC | Controle | Toque |
 |---|---|---|---|
