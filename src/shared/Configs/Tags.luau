@@ -7,6 +7,7 @@ local Tags = {
 	ProductShelf = "ProductShelf",
 	StockCrate = "StockCrate",
 	Checkout = "Checkout",
+	MessSpot = "MessSpot",
 	CustomerSpawn = "CustomerSpawn",
 	CustomerEntrance = "CustomerEntrance",
 }

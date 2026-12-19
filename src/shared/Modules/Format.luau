@@ -7,6 +7,11 @@ function Format.clock(totalMinutes: number): string
 	return string.format("%02d:%02d", minutes // 60, minutes % 60)
 end
 
+-- 95 -> "1:35"
+function Format.countdown(seconds: number): string
+	return string.format("%d:%02d", seconds // 60, seconds % 60)
+end
+
 -- 1234567 -> "$1.234.567"
 function Format.money(amount: number): string
 	local digits = tostring(math.floor(math.abs(amount)))

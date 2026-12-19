@@ -1,8 +1,9 @@
--- Gera assets/maps/GreenMarket.rbxm. Uso: lune run tools/build-map
--- Sobrescreve o arquivo: não rode depois de editar o mapa à mão no Studio.
+-- Gera assets/maps/GreenMarket.rbxm e assets/Messes.rbxm. Uso: lune run tools/build-map
+-- Sobrescreve os arquivos: não rode depois de editar o mapa à mão no Studio.
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 local buildGreenMarket = require("./map/GreenMarket")
+local buildMesses = require("./map/Messes")
 
 local OUTPUT = "assets/maps/GreenMarket.rbxm"
 
@@ -15,3 +16,5 @@ for _, instance in map:GetDescendants() do
 end
 fs.writeFile(OUTPUT, roblox.serializeModel({ map }))
 print(`{OUTPUT}: {parts} peças`)
+
+fs.writeFile("assets/Messes.rbxm", roblox.serializeModel({ buildMesses() }))

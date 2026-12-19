@@ -1,5 +1,5 @@
 --!strict
--- Controla o movimento da loja: quando chega um cliente e quantos há ao mesmo tempo.
+-- Movimento da loja durante o expediente: quando chega um cliente e quantos há ao mesmo tempo.
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,6 +9,8 @@ local CustomerConfig = require(ReplicatedStorage.Configs.CustomerConfig)
 local Tags = require(ReplicatedStorage.Configs.Tags)
 local Customer = require(ServerScriptService.AI.Customer)
 local CustomerRigs = require(ServerScriptService.AI.CustomerRigs)
+local NightService = require(ServerScriptService.GameManager.NightService)
+local UpgradeService = require(script.Parent.UpgradeService)
 
 local CustomerService = {}
 
@@ -23,7 +25,7 @@ end
 
 local function getLimit(): number
 	local limit = CustomerConfig.BaseActive + CustomerConfig.PerPlayer * #Players:GetPlayers()
-	return math.min(limit, CustomerConfig.MaxActive)
+	return math.min(limit + UpgradeService.GetTeamValue("Advertising"), CustomerConfig.MaxActive)
 end
 
 local function runVisit()
@@ -49,16 +51,16 @@ function CustomerService.Start()
 	folder.Name = "Customers"
 	folder.Parent = workspace
 
-	task.wait(CustomerConfig.FirstSpawnDelay)
 	while true do
-		if activeCount < getLimit() and #Players:GetPlayers() > 0 then
+		if NightService.GetPhase() == "Shift" and activeCount < getLimit() then
 			activeCount += 1
 			task.spawn(function()
 				runVisit()
 				activeCount -= 1
 			end)
 		end
-		task.wait(random:NextNumber(CustomerConfig.SpawnInterval.Min, CustomerConfig.SpawnInterval.Max))
+		local speed = 1 + CustomerConfig.SpeedPerExtraPlayer * math.max(0, #Players:GetPlayers() - 1)
+		task.wait(random:NextNumber(CustomerConfig.SpawnInterval.Min, CustomerConfig.SpawnInterval.Max) / speed)
 	end
 end
 

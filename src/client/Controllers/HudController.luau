@@ -1,7 +1,7 @@
 --!strict
 --[[
-	HUD permanente: noite, horário, dinheiro, tarefas, fôlego, mira e botão de correr.
-	Só lê o estado publicado pelo servidor em atributos (ver GameService).
+	HUD permanente: noite, horário, fase, dinheiro, fôlego, mira e botão de correr.
+	Só lê o estado publicado pelo servidor em atributos (ver GameService e NightService).
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,13 +12,13 @@ local Format = require(ReplicatedStorage.Modules.Format)
 local Text = require(ReplicatedStorage.Modules.Text)
 local UI = script.Parent.Parent.UI
 local Create = require(UI.Create)
+local Panel = require(UI.Panel)
 local ScreenScale = require(UI.ScreenScale)
 local Theme = require(UI.Theme)
 local MovementController = require(script.Parent.MovementController)
 
 local HudController = {}
 
-local COLUMN_WIDTH = 236
 local FADE = TweenInfo.new(0.35)
 
 local localPlayer = Players.LocalPlayer
@@ -41,66 +41,32 @@ local function outline(): UIStroke
 	return Create("UIStroke", { Color = Theme.Ink, Thickness = 1.5, Transparency = 0.35 })
 end
 
--- Fundo escuro: o HUD fica sobre a loja iluminada e precisa ser legível em qualquer direção.
-local function createDarkPanel(name: string, order: number, height: number, children: { Instance }): Frame
-	local panel = Create("Frame", {
-		Name = name,
-		LayoutOrder = order,
-		Size = UDim2.new(1, 0, 0, height),
-		BackgroundColor3 = Theme.Ink,
-		BackgroundTransparency = 0.25,
-		BorderSizePixel = 0,
-	}, children)
-	Create("UICorner", { CornerRadius = Theme.Corner, Parent = panel })
-	Create("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12), Parent = panel })
-	return panel
-end
-
-local function createColumn(parent: Instance, top: number): Frame
-	local column = Create("Frame", {
-		Name = "Column",
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -16, 0, 8),
-		Size = UDim2.fromOffset(COLUMN_WIDTH, 0),
-		AutomaticSize = Enum.AutomaticSize.Y,
-		BackgroundTransparency = 1,
-		Parent = parent,
-	}, {
-		Create("UIPadding", { PaddingTop = UDim.new(0, top) }),
-		Create("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
-	})
-	ScreenScale.attach(column)
-	return column
-end
-
 local function createClock(column: Frame)
-	local night = Create("TextLabel", {
-		Size = UDim2.new(0.5, 0, 1, 0),
-		BackgroundTransparency = 1,
-		FontFace = Theme.Bold,
-		TextSize = 18,
-		TextColor3 = Theme.LightMuted,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Text = "",
-	})
-	local clock = Create("TextLabel", {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(1, 0),
-		Size = UDim2.new(0.5, 0, 1, 0),
-		BackgroundTransparency = 1,
-		FontFace = Theme.Bold,
-		TextSize = 34,
-		TextColor3 = Theme.Light,
-		TextXAlignment = Enum.TextXAlignment.Right,
-		Text = "",
-	})
-	createDarkPanel("Clock", 1, 46, { night, clock }).Parent = column
+	local night = { Font = Theme.Bold, Size = 18, Color = Theme.LightMuted }
+	local clock = { Font = Theme.Bold, Size = 34, Color = Theme.Light }
+	local phase = { Font = Theme.Bold, Size = 16, Color = Theme.Light }
+	local topLine, nightLabel, clockLabel = Panel.splitLine(1, 36, night, clock)
+	local phaseLine, phaseLabel, countdownLabel = Panel.splitLine(2, 22, phase, phase)
+	Panel.dark("Clock", 1, { topLine, phaseLine }).Parent = column
 
 	bindAttribute(sessionState, "Night", function(value)
-		night.Text = Text.get("hud.night", { night = value })
+		nightLabel.Text = Text.get("hud.night", { night = value })
 	end)
 	bindAttribute(sessionState, "ClockMinutes", function(value)
-		clock.Text = Format.clock(value)
+		clockLabel.Text = Format.clock(value)
+	end)
+	bindAttribute(sessionState, "Phase", function(value)
+		phaseLabel.Text = Text.get("hud.phase." .. value)
+	end)
+	task.spawn(function()
+		while true do
+			local endsAt = sessionState:GetAttribute("PhaseEndsAt")
+			if endsAt then
+				local remaining = math.max(0, math.ceil((endsAt :: number) - workspace:GetServerTimeNow()))
+				countdownLabel.Text = Format.countdown(remaining)
+			end
+			task.wait(0.2)
+		end
 	end)
 end
 
@@ -163,30 +129,6 @@ local function createMoney(column: Frame)
 	bindAttribute(sessionState, "TeamMoney", function(value)
 		teamAmount.Text = Format.money(value)
 	end)
-end
-
--- A lista passa a ser preenchida pelo sistema de tarefas na Etapa 3.
-local function createTasks(column: Frame)
-	local function line(order: number, key: string, font: Font, color: Color3): TextLabel
-		return Create("TextLabel", {
-			LayoutOrder = order,
-			Size = UDim2.new(1, 0, 0, 22),
-			BackgroundTransparency = 1,
-			FontFace = font,
-			TextSize = 17,
-			TextColor3 = color,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			Text = Text.get(key),
-		})
-	end
-	createDarkPanel("Tasks", 1, 60, {
-		Create("UIListLayout", {
-			SortOrder = Enum.SortOrder.LayoutOrder,
-			VerticalAlignment = Enum.VerticalAlignment.Center,
-		}),
-		line(1, "hud.tasks", Theme.Bold, Theme.Light),
-		line(2, "hud.noTasks", Theme.Regular, Theme.LightMuted),
-	}).Parent = column
 end
 
 local function createStamina(parent: Instance)
@@ -293,13 +235,12 @@ end
 
 function HudController.Start()
 	local mainHud = playerGui:WaitForChild("MainHUD")
-	local column = createColumn(mainHud, 0)
+	local column = Panel.column(mainHud, 0)
 	createClock(column)
 	createMoney(column)
 	createStamina(mainHud)
 	createSprintButton(mainHud)
 
-	createTasks(createColumn(playerGui:WaitForChild("TaskUI"), 130))
 	createCrosshair(playerGui:WaitForChild("InteractionUI"))
 end
 

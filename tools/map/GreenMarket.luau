@@ -233,6 +233,7 @@ local function buildBackRooms(root)
 		Props.stockCrate(storage, productId, -53 + (index - 1) * 4.8, -98)
 	end
 	Props.rack(storage, random, -58, -44, -86.3, -83.2)
+	Props.terminal(storage, -20.5, -82.5)
 	Props.returnPoint(storage, -13.5, -82.5)
 	Props.pallet(storage, random, -16, -98)
 	Props.pallet(storage, random, -8, -90)
@@ -344,6 +345,49 @@ local function buildCustomerPoints(root)
 	end
 end
 
+-- Onde cada tipo de bagunça pode aparecer (ver Configs/Messes). Altura 0 é o chão.
+local function buildMessSpots(root)
+	local spots = Kit.folder(root, "MessSpots")
+	local function add(kind, x, z, options)
+		options = options or {}
+		local spot = Kit.marker(spots, `{kind}Spot`, x, z)
+		spot.CFrame = CFrame.new(x, options.Y or 0, z) * CFrame.Angles(0, math.rad(options.Turn or 0), 0)
+		spot:AddTag(Tags.MessSpot)
+		spot:SetAttribute("Kind", kind)
+		spot:SetAttribute("ProductId", options.ProductId)
+	end
+	for index, at in
+		{ { -37.5, -34 }, { -22.5, -50 }, { -7.5, -38 }, { 7.5, -52 }, { 22.5, -32 }, { -51.5, -48 }, { -10, -77 }, { 50, -30 } }
+	do
+		add("Stain", at[1], at[2], { Turn = index * 50 })
+	end
+	for index, at in
+		{ { -33, -21 }, { -48, -14 }, { 31, -21 }, { 36, -13 }, { -20, -64 }, { 41, -64 }, { 36, -88 }, { 48, -7 } }
+	do
+		add("Trash", at[1], at[2], { Turn = index * 70 })
+	end
+	for index, at in
+		{ { -24, -92 }, { -42, -90 }, { -12, -104 }, { -50, -78.5 }, { 20, -79 }, { -35, -64 }, { 8.5, -64 }, { 37, -45 } }
+	do
+		add("EmptyBox", at[1], at[2], { Turn = index * 35 })
+	end
+	add("Cart", -52, -20, { Turn = 25 })
+	add("Cart", 36, -25, { Turn = -30 })
+	add("Cart", -20, 14, { Y = -0.3, Turn = 70 })
+	add("Cart", -52, 15, { Y = -0.3, Turn = -50 })
+	-- Sobre o tampo de mesas e pias.
+	add("Equipment", 29, -99.2, { Y = 3 })
+	add("Equipment", 54, -17.6, { Y = 3 })
+	add("Equipment", 58, -25, { Y = 2.9 })
+	add("Equipment", 58, -43, { Y = 2.9 })
+	-- Nas cabeceiras das gôndolas, com o produto de um dos lados.
+	add("Expired", -45, -24.4, { ProductId = "Cereal" })
+	add("Expired", -30, -61.6, { ProductId = "CannedCorn" })
+	add("Expired", -15, -61.6, { ProductId = "Bread" })
+	add("Expired", 15, -61.6, { ProductId = "Detergent" })
+	add("Expired", 30, -24.4, { ProductId = "ToiletPaper" })
+end
+
 local function buildSpawns(root)
 	local spawns = Kit.folder(root, "PlayerSpawns")
 	local style = Kit.style(Styles.Invisible, { CanCollide = false })
@@ -366,6 +410,7 @@ return function()
 	buildSideRooms(root)
 	buildBackRooms(root)
 	buildExterior(root)
+	buildMessSpots(root)
 	buildSpawns(root)
 	buildCustomerPoints(root)
 	return root

@@ -6,6 +6,8 @@
 	ProximityPrompt criado aqui. O acionamento é validado (vida, distância, frequência)
 	e repassado ao serviço que registrou aquele tipo.
 
+	O atributo HoldDuration do objeto, se existir, vale no lugar do configurado para o tipo.
+
 	O prompt fica nos filhos "PromptAnchor" quando existirem (um objeto comprido pode ter
 	vários), ou no próprio objeto.
 ]]
@@ -83,7 +85,8 @@ local function onTriggered(player: Player, target: Instance, prompt: ProximityPr
 end
 
 local function bind(target: Instance)
-	if bindings[target] then
+	-- GetTagged também devolve os modelos guardados em ServerStorage.
+	if bindings[target] or not target:IsDescendantOf(workspace) then
 		return
 	end
 	local interactionType = target:GetAttribute("InteractionType")
@@ -103,7 +106,7 @@ local function bind(target: Instance)
 		prompt.KeyboardKeyCode = Enum.KeyCode.E
 		prompt.GamepadKeyCode = Enum.KeyCode.ButtonX
 		prompt.MaxActivationDistance = typeConfig.MaxDistance
-		prompt.HoldDuration = typeConfig.HoldDuration
+		prompt.HoldDuration = (target:GetAttribute("HoldDuration") or typeConfig.HoldDuration) :: number
 		prompt.RequiresLineOfSight = typeConfig.RequiresLineOfSight
 		prompt.Triggered:Connect(function(player: Player)
 			onTriggered(player, target, prompt, handler)

@@ -9,6 +9,7 @@ local Text = require(ReplicatedStorage.Modules.Text)
 local InteractionService = require(script.Parent.InteractionService)
 local InventoryService = require(script.Parent.InventoryService)
 local ProductService = require(script.Parent.ProductService)
+local TaskService = require(script.Parent.TaskService)
 
 local RestockService = {}
 
@@ -38,8 +39,12 @@ local function interactWithShelf(player: Player, shelf: Instance)
 		notify(player, "notify.needBox", values)
 	elseif CarriedBoxes.count(boxes, productId) == 0 then
 		notify(player, "notify.wrongShelf", values)
-	elseif InventoryService.Restock(player, productId) == 0 then
-		notify(player, "notify.shelfFull", values)
+	else
+		local placed = InventoryService.Restock(player, productId)
+		if placed == 0 then
+			notify(player, "notify.shelfFull", values)
+		end
+		TaskService.Report(player, "Restock", placed)
 	end
 end
 

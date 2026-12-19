@@ -22,6 +22,8 @@ local CheckoutOrder = require(ServerScriptService.Data.CheckoutOrder)
 local EconomyService = require(script.Parent.EconomyService)
 local InteractionService = require(script.Parent.InteractionService)
 local ProductService = require(script.Parent.ProductService)
+local TaskService = require(script.Parent.TaskService)
+local UpgradeService = require(script.Parent.UpgradeService)
 
 type Checkout = {
 	Model: Instance,
@@ -59,12 +61,13 @@ local function updateOpenCheckouts()
 	end
 end
 
-local function charge(checkout: Checkout, order: CheckoutOrder.CheckoutOrder)
+local function charge(player: Player, checkout: Checkout, order: CheckoutOrder.CheckoutOrder)
 	local ticket = table.remove(checkout.Queue, 1) :: Ticket
 	checkout.Order = nil
 	ticket.IsPaid = true
 	ProductService.SellBasket(ticket.Basket :: CheckoutOrder.Basket)
 	EconomyService.AddTeamMoney(order.Subtotal)
+	TaskService.Report(player, "Serve", 1)
 	publish(checkout)
 end
 
@@ -135,17 +138,20 @@ function CheckoutService.Init()
 		GetObjectText = function(model)
 			return Text.get("object.checkout", { number = byModel[model].Number })
 		end,
-		Interact = function(_player, model)
+		Interact = function(player, model)
 			local checkout = byModel[model]
 			local order = checkout.Order
 			if not order then
 				return
 			end
-			if order:Scan() then
-				publish(checkout)
-			else
-				charge(checkout, order)
+			if order:IsFullyScanned() then
+				charge(player, checkout, order)
+				return
 			end
+			for _ = 1, UpgradeService.GetTeamValue("Scanner") do
+				order:Scan()
+			end
+			publish(checkout)
 		end,
 	})
 

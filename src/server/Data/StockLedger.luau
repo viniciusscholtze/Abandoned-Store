@@ -5,8 +5,9 @@
 	  Storage -> InTransit -> Shelf -> Reserved -> Sold
 	  (depósito) (na mão)   (prateleira) (com o cliente)
 
-	Toda operação move unidades entre dois lugares, nunca cria nem apaga, e devolve quanto
-	realmente moveu. Missing é só um contador do que os clientes procuraram e não acharam.
+	Uma entrega entra por Receive, e um produto vencido sai da prateleira para Discarded.
+	As outras operações só movem unidades entre dois lugares e devolvem quanto realmente
+	moveram. O total é sempre o estoque inicial mais Received. Missing é só um contador do que os clientes procuraram e não acharam.
 ]]
 local StockLedger = {}
 StockLedger.__index = StockLedger
@@ -17,6 +18,8 @@ export type Entry = {
 	Shelf: number,
 	Reserved: number,
 	Sold: number,
+	Discarded: number,
+	Received: number,
 	Missing: number,
 	ShelfCapacity: number,
 }
@@ -34,6 +37,8 @@ function StockLedger.new(products: { [string]: ProductInfo }): StockLedger
 			Shelf = math.min(product.InitialShelf, product.ShelfCapacity),
 			Reserved = 0,
 			Sold = 0,
+			Discarded = 0,
+			Received = 0,
 			Missing = 0,
 			ShelfCapacity = product.ShelfCapacity,
 		}
@@ -84,6 +89,23 @@ end
 
 function StockLedger.Sell(self: StockLedger, productId: string, amount: number): number
 	return move(self:Get(productId), "Reserved", "Sold", amount)
+end
+
+function StockLedger.Discard(self: StockLedger, productId: string, amount: number): number
+	return move(self:Get(productId), "Shelf", "Discarded", amount)
+end
+
+function StockLedger.Receive(self: StockLedger, productId: string, amount: number)
+	assert(amount >= 0 and amount % 1 == 0, "quantidade inválida")
+	local entry = self:Get(productId)
+	entry.Storage += amount
+	entry.Received += amount
+end
+
+function StockLedger.SetShelfCapacity(self: StockLedger, productId: string, capacity: number)
+	local entry = self:Get(productId)
+	assert(capacity >= entry.Shelf, "a prateleira já tem mais que isso")
+	entry.ShelfCapacity = capacity
 end
 
 return StockLedger

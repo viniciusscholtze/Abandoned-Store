@@ -1,0 +1,75 @@
+--!strict
+--[[
+	Conduz o ciclo da noite: Preparation -> Shift -> Closing -> Results -> noite seguinte.
+	Começa quando o primeiro jogador entra.
+
+	Publica em SessionState: Night, Phase, PhaseEndsAt (hora do servidor) e ClockMinutes.
+	Outros serviços reagem por PhaseChanged, conectado no Init deles.
+]]
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local GameConfig = require(ReplicatedStorage.Configs.GameConfig)
+local NightConfig = require(ReplicatedStorage.Configs.NightConfig)
+local Signal = require(ReplicatedStorage.Modules.Signal)
+local NightClock = require(ServerScriptService.Data.NightClock)
+
+local sessionState = ReplicatedStorage.SessionState
+
+local NightService = {
+	-- (phase: string)
+	PhaseChanged = Signal.new(),
+}
+
+local function setPhase(phase: string, seconds: number)
+	sessionState:SetAttribute("PhaseEndsAt", workspace:GetServerTimeNow() + seconds)
+	sessionState:SetAttribute("Phase", phase)
+	NightService.PhaseChanged:Fire(phase)
+	ReplicatedStorage.Remotes.Notify:FireAllClients("notify.phase." .. phase)
+end
+
+local function runNight()
+	local startedAt = os.clock()
+	local current: string? = nil
+	while true do
+		local elapsed = os.clock() - startedAt
+		local phase, remaining = NightClock.getPhase(NightConfig, elapsed)
+		sessionState:SetAttribute("ClockMinutes", NightClock.getClockMinutes(NightConfig, elapsed))
+		if not phase then
+			return
+		end
+		if phase ~= current then
+			current = phase
+			setPhase(phase, remaining)
+		end
+		task.wait(math.min(1, remaining))
+	end
+end
+
+function NightService.GetPhase(): string?
+	return sessionState:GetAttribute("Phase") :: string?
+end
+
+function NightService.GetNight(): number
+	return sessionState:GetAttribute("Night") :: number
+end
+
+function NightService.Init()
+	sessionState:SetAttribute("Night", GameConfig.InitialNight)
+	sessionState:SetAttribute("ClockMinutes", NightConfig.ClockStart)
+end
+
+function NightService.Start()
+	while #Players:GetPlayers() == 0 do
+		Players.PlayerAdded:Wait()
+	end
+	while true do
+		runNight()
+		setPhase("Results", NightConfig.ResultsSeconds)
+		task.wait(NightConfig.ResultsSeconds)
+		sessionState:SetAttribute("Night", NightService.GetNight() + 1)
+	end
+end
+
+return NightService

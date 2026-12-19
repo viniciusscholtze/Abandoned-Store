@@ -9,7 +9,10 @@
       "Remotes": {
         "$className": "Folder",
         "Notify": { "$className": "RemoteEvent" },
-        "ShowDocument": { "$className": "RemoteEvent" }
+        "ShowDocument": { "$className": "RemoteEvent" },
+        "NightResults": { "$className": "RemoteEvent" },
+        "OpenShop": { "$className": "RemoteEvent" },
+        "ShopRequest": { "$className": "RemoteEvent" }
       },
       "SessionState": { "$className": "Configuration" }
     },
@@ -24,6 +27,7 @@
       "NPCs": { "$className": "Folder" },
       "Creatures": { "$className": "Folder" },
       "Maps": { "$className": "Folder" },
+      "Messes": { "$path": "assets/Messes.rbxm" },
       "ProductModels": { "$className": "Folder" }
     },
     "StarterPlayer": {
@@ -48,6 +52,14 @@
       "InteractionUI": {
         "$className": "ScreenGui",
         "$properties": { "ResetOnSpawn": false, "DisplayOrder": 2, "IgnoreGuiInset": true, "ZIndexBehavior": "Sibling" }
+      },
+      "ShopUI": {
+        "$className": "ScreenGui",
+        "$properties": { "ResetOnSpawn": false, "DisplayOrder": 10, "IgnoreGuiInset": true, "ZIndexBehavior": "Sibling", "Enabled": false }
+      },
+      "ResultsUI": {
+        "$className": "ScreenGui",
+        "$properties": { "ResetOnSpawn": false, "DisplayOrder": 11, "IgnoreGuiInset": true, "ZIndexBehavior": "Sibling", "Enabled": false }
       },
       "InvestigationUI": {
         "$className": "ScreenGui",

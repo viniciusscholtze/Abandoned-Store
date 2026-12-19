@@ -153,6 +153,19 @@ function Props.returnPoint(parent, x, zWall)
 	return model
 end
 
+-- Computador de pedidos em uma mesa encostada na parede, voltado para -Z.
+function Props.terminal(parent, x, zWall)
+	local model = Props.table(parent, "Terminal", x - 2.5, x + 2.5, zWall - 2.4, zWall - 0.1)
+	Kit.markInteractable(model, "Terminal", {})
+	Kit.box(model, "MonitorStand", x - 0.3, x + 0.3, 3, 3.4, zWall - 1.1, zWall - 0.7, Styles.Black)
+	Props.monitor(model, CFrame.new(x, 4.3, zWall - 0.9) * CFrame.Angles(0, math.rad(180), 0), 2.8, 1.8)
+	Kit.box(model, "Keyboard", x - 0.9, x + 0.9, 3, 3.1, zWall - 2.1, zWall - 1.5, Styles.Black)
+	local sign = Kit.box(model, "Sign", x - 2.2, x + 2.2, 6, 7, zWall - 0.1, zWall, Styles.Green)
+	Kit.label(sign, { Enum.NormalId.Front }, "PEDIDOS", { TextSize = 30 })
+	Kit.promptAnchor(model, Vector3.new(x, 4, zWall - 1.9), Vector3.new(0, 0, -1))
+	return model
+end
+
 --[[
 	Caixa registradora ao longo de Z. O operador fica do lado +X; os clientes fazem fila do
 	lado -X, nos pontos Queue_1 (sendo atendido) em diante.

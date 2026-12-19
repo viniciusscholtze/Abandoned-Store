@@ -7,6 +7,7 @@
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Text = require(ReplicatedStorage.Modules.Text)
@@ -23,6 +24,10 @@ local panel: TextButton
 local keyLabel: TextLabel
 local actionLabel: TextLabel
 local objectLabel: TextLabel
+
+-- Progresso de uma interação em que é preciso segurar a tecla.
+local holdBar: Frame
+local holdFill: Frame
 
 local currentPrompt: ProximityPrompt? = nil
 local connections: { RBXScriptConnection } = {}
@@ -114,6 +119,33 @@ local function createPanel(parent: Instance)
 	end)
 end
 
+local function createHoldBar(parent: Instance)
+	holdFill = Create("Frame", {
+		Size = UDim2.fromScale(0, 1),
+		BackgroundColor3 = Theme.Light,
+		BorderSizePixel = 0,
+	}, { Create("UICorner", { CornerRadius = UDim.new(1, 0) }) })
+	holdBar = Create("Frame", {
+		Name = "HoldBar",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 0.5, 40),
+		Size = UDim2.fromOffset(170, 7),
+		BackgroundColor3 = Theme.Ink,
+		BackgroundTransparency = 0.25,
+		BorderSizePixel = 0,
+		Visible = false,
+		Parent = parent,
+	}, { Create("UICorner", { CornerRadius = UDim.new(1, 0) }), holdFill })
+	ScreenScale.attach(holdBar)
+end
+
+local function startHold(prompt: ProximityPrompt)
+	holdFill.Size = UDim2.fromScale(0, 1)
+	holdBar.Visible = true
+	local info = TweenInfo.new(prompt.HoldDuration, Enum.EasingStyle.Linear)
+	TweenService:Create(holdFill, info, { Size = UDim2.fromScale(1, 1) }):Play()
+end
+
 local function clear()
 	for _, connection in connections do
 		connection:Disconnect()
@@ -121,6 +153,7 @@ local function clear()
 	table.clear(connections)
 	currentPrompt = nil
 	panel.Visible = false
+	holdBar.Visible = false
 end
 
 local function show(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInputType)
@@ -137,17 +170,22 @@ local function show(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInpu
 	updateText()
 	table.insert(connections, prompt:GetPropertyChangedSignal("ActionText"):Connect(updateText))
 	table.insert(connections, prompt:GetPropertyChangedSignal("ObjectText"):Connect(updateText))
+	if prompt.HoldDuration > 0 then
+		table.insert(connections, prompt.PromptButtonHoldBegan:Connect(function()
+			startHold(prompt)
+		end))
+		table.insert(connections, prompt.PromptButtonHoldEnded:Connect(function()
+			holdBar.Visible = false
+		end))
+	end
 	panel.Active = inputType == Enum.ProximityPromptInputType.Touch
 	panel.Visible = true
 end
 
--- Usado quando um painel em tela cheia está aberto.
-function InteractionController.SetEnabled(isEnabled: boolean)
-	ProximityPromptService.Enabled = isEnabled
-end
-
 function InteractionController.Start()
-	createPanel(playerGui:WaitForChild("InteractionUI"))
+	local screen = playerGui:WaitForChild("InteractionUI")
+	createHoldBar(screen)
+	createPanel(screen)
 	ProximityPromptService.PromptShown:Connect(show)
 	ProximityPromptService.PromptHidden:Connect(function(prompt: ProximityPrompt)
 		if prompt == currentPrompt then

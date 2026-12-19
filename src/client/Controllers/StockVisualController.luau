@@ -72,10 +72,15 @@ local function bindShelf(shelf: Instance, product: Products.Product): () -> ()
 			item.Parent = if index <= visible then itemFolder else nil
 		end
 	end
-	local connection = shelf:GetAttributeChangedSignal("Quantity"):Connect(update)
+	local connections = {
+		shelf:GetAttributeChangedSignal("Quantity"):Connect(update),
+		shelf:GetAttributeChangedSignal("Capacity"):Connect(update),
+	}
 	update()
 	return function()
-		connection:Disconnect()
+		for _, connection in connections do
+			connection:Disconnect()
+		end
 		for _, item in items do
 			item:Destroy()
 		end

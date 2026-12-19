@@ -4,8 +4,9 @@
 
 	O estado é publicado em atributos, que o Roblox replica sozinho, inclusive para
 	quem entra no meio da partida:
-	  ReplicatedStorage.SessionState: StoreId, Night, ClockMinutes, TeamMoney
-	  Player: Money, State, CarriedBoxes
+	  ReplicatedStorage.SessionState: StoreId, TeamMoney; noite e relógio (NightService);
+	    tarefas da equipe (TaskService); melhorias da loja (UpgradeService)
+	  Player: Money, State, CarriedBoxes; tarefas e melhorias próprias
 	Só o servidor escreve nesses atributos; mudanças feitas por um cliente não replicam.
 ]]
 local Players = game:GetService("Players")
@@ -47,8 +48,6 @@ end
 function GameService.Init()
 	CollisionGroups.register()
 	sessionState:SetAttribute("StoreId", GameConfig.StoreId)
-	sessionState:SetAttribute("Night", GameConfig.InitialNight)
-	sessionState:SetAttribute("ClockMinutes", GameConfig.InitialClockMinutes)
 	sessionState:SetAttribute("TeamMoney", 0)
 end
 

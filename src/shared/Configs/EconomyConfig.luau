@@ -1,0 +1,25 @@
+--!strict
+-- Recompensas do fim da noite e preço das mercadorias. Valores em dólares.
+local EconomyConfig = {
+	-- Ações de trabalho na noite para não contar como inativo.
+	MinActions = 3,
+	Participation = 30,
+	Survival = 20,
+
+	-- Bônus de desempenho por unidade de trabalho, até o limite.
+	PerformancePerWork = {
+		Restock = 0.25,
+		Serve = 3,
+		Clean = 3,
+		TidyBox = 2,
+	} :: { [string]: number },
+	MaxPerformance = 50,
+
+	-- Pedidos ao fornecedor: custo em relação ao preço de venda e caixas por pedido.
+	WholesaleFactor = 0.5,
+	BoxesPerOrder = 2,
+	-- O depósito aceita até tantas vezes o estoque inicial de cada produto.
+	MaxStorageFactor = 2,
+}
+
+return table.freeze(EconomyConfig)

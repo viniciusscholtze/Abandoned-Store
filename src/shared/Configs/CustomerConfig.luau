@@ -8,8 +8,9 @@ local CustomerConfig = {
 	PerPlayer = 1,
 	MaxActive = 8,
 
-	FirstSpawnDelay = 8,
+	-- Só chegam clientes durante o expediente, mais rápido com mais jogadores.
 	SpawnInterval = { Min = 9, Max = 18 },
+	SpeedPerExtraPlayer = 0.25,
 
 	WalkSpeed = 8,
 	BrowseTime = { Min = 1.5, Max = 3 },

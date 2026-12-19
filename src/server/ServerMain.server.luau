@@ -10,13 +10,18 @@ local GameManager = ServerScriptService.GameManager
 
 Lifecycle.run({
 	{ Name = "GameService", Module = require(GameManager.GameService) },
+	{ Name = "NightService", Module = require(GameManager.NightService) },
 	{ Name = "InteractionService", Module = require(Services.InteractionService) },
 	{ Name = "DoorService", Module = require(Services.DoorService) },
 	{ Name = "LightService", Module = require(Services.LightService) },
 	{ Name = "InvestigationService", Module = require(Services.InvestigationService) },
+	{ Name = "TaskService", Module = require(Services.TaskService) },
 	{ Name = "ProductService", Module = require(Services.ProductService) },
 	{ Name = "InventoryService", Module = require(Services.InventoryService) },
 	{ Name = "RestockService", Module = require(Services.RestockService) },
 	{ Name = "CheckoutService", Module = require(Services.CheckoutService) },
+	{ Name = "CleaningService", Module = require(Services.CleaningService) },
+	{ Name = "ShopService", Module = require(Services.ShopService) },
+	{ Name = "RewardService", Module = require(Services.RewardService) },
 	{ Name = "CustomerService", Module = require(Services.CustomerService) },
 })

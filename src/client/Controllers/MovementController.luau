@@ -11,8 +11,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local MovementConfig = require(ReplicatedStorage.Configs.MovementConfig)
+local Upgrades = require(ReplicatedStorage.Configs.Upgrades)
 local Signal = require(ReplicatedStorage.Modules.Signal)
 local Stamina = require(ReplicatedStorage.Modules.Stamina)
+local UpgradeRules = require(ReplicatedStorage.Modules.UpgradeRules)
 
 local MovementController = {
 	-- (value: number, isExhausted: boolean)
@@ -38,6 +40,11 @@ local function getHumanoid(): Humanoid?
 	return if character then character:FindFirstChildOfClass("Humanoid") else nil
 end
 
+local function getUpgrade(upgradeId: string): number
+	local level = localPlayer:GetAttribute(UpgradeRules.getAttribute(upgradeId)) or 0
+	return UpgradeRules.getValue(Upgrades[upgradeId], level :: number)
+end
+
 local function step(dt: number)
 	local humanoid = getHumanoid()
 	if not humanoid or humanoid.Health <= 0 then
@@ -47,8 +54,9 @@ local function step(dt: number)
 
 	local previousValue, previousExhausted = stamina.Value, stamina.IsExhausted
 	local isMoving = humanoid.MoveDirection.Magnitude > MOVING_THRESHOLD
-	sprinting = stamina:Step(dt, sprintRequested and isMoving)
-	humanoid.WalkSpeed = if sprinting then MovementConfig.SprintSpeed else MovementConfig.WalkSpeed
+	sprinting = stamina:Step(dt, sprintRequested and isMoving, getUpgrade("Stamina"))
+	local speed = if sprinting then MovementConfig.SprintSpeed else MovementConfig.WalkSpeed
+	humanoid.WalkSpeed = speed * getUpgrade("Speed")
 
 	if stamina.Value ~= previousValue or stamina.IsExhausted ~= previousExhausted then
 		MovementController.StaminaChanged:Fire(stamina.Value, stamina.IsExhausted)

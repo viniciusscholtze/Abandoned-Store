@@ -7,6 +7,7 @@ local Theme = {
 	Light = Color3.fromRGB(244, 246, 240),
 	LightMuted = Color3.fromRGB(190, 198, 190),
 	Green = Color3.fromRGB(46, 125, 72),
+	Done = Color3.fromRGB(134, 214, 158),
 	Warning = Color3.fromRGB(226, 120, 72),
 
 	Regular = Font.fromEnum(Enum.Font.BuilderSans),
