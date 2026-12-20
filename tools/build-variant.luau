@@ -7,6 +7,8 @@
 	  lune run tools/build-variant stage5   build/TesteEtapa5.rbxl
 	  lune run tools/build-variant stage6   build/TesteEtapa6.rbxl
 	  lune run tools/build-variant stage7   build/TesteEtapa7.rbxl
+	  lune run tools/build-variant stage8   build/TesteEtapa8.rbxl
+	  lune run tools/build-variant sustos   build/AbandonedStoreSustos.rbxl: todos os jumpscares, em sequência
 	  lune run tools/build-variant perf     build/TesteDesempenho.rbxl: o custo de cada parte
 	  lune run tools/build-variant outside  build/TesteFora.rbxl: o Vigia e o gerador
 	  lune run tools/build-variant night 2  build/TesteNoite.rbxl: joga a noite 2 inteira
@@ -125,6 +127,7 @@ VARIANTS = {
 			addServerSide(game)
 			removeMesses(game)
 			configure(game, "GameConfig", { ["InitialNight = 1"] = "InitialNight = 4" })
+			configure(game, "RulesConfig", { ["Enabled = true"] = "Enabled = false" })
 			configure(game, "HorrorConfig", { ["FirstEventDelay = 20"] = "FirstEventDelay = 9999" })
 			configure(game, "OutsideConfig", { ["Enabled = true"] = "Enabled = false" })
 			configure(game, "HuntConfig", { ["Enabled = true"] = "Enabled = false" })
@@ -163,6 +166,43 @@ VARIANTS = {
 			removeFuel(game)
 			removeMesses(game)
 			configure(game, "NightConfig", { ['"Preparation", Seconds = 60'] = '"Preparation", Seconds = 900' })
+		end,
+	},
+	-- Noites com regra, corredor 7 e finais. O teste pula de noite e de fase (ver TestNight).
+	stage8 = {
+		Output = "build/TesteEtapa8.rbxl",
+		Apply = function(game, scripts)
+			addTests(scripts, { "Stage8" })
+			addServerSide(game)
+			configure(game, "HorrorConfig", { ["FirstEventDelay = 20"] = "FirstEventDelay = 9999" })
+			configure(game, "HuntConfig", { ["Enabled = true"] = "Enabled = false" })
+			configure(game, "OutsideConfig", { ["Enabled = true"] = "Enabled = false" })
+			configure(game, "RulesConfig", {
+				["Interval = { Min = 30, Max = 44 }"] = "Interval = { Min = 4, Max = 5 }",
+				["DarkSeconds = 26"] = "DarkSeconds = 8",
+			})
+			removeFuel(game)
+			removeMesses(game)
+			configure(game, "NightConfig", { ['"Preparation", Seconds = 60'] = '"Preparation", Seconds = 9000' })
+		end,
+	},
+	-- Todos os jumpscares, um atrás do outro, sem clientes nem relógio.
+	sustos = {
+		Output = "build/AbandonedStoreSustos.rbxl",
+		Apply = function(game, scripts)
+			addScript(scripts, "LocalScript", "ScareShow", "tools/demo/ScareShow.client.luau")
+			addScript(game:GetService("ServerScriptService"), "Script", "ScareShow", "tools/demo/ScareShow.server.luau")
+			configure(game, "HorrorConfig", { ["FirstEventDelay = 20"] = "FirstEventDelay = 99999" })
+			configure(game, "HuntConfig", { ["Enabled = true"] = "Enabled = false" })
+			configure(game, "OutsideConfig", { ["Enabled = true"] = "Enabled = false" })
+			configure(game, "CustomerConfig", { ["Enabled = true"] = "Enabled = false" })
+			removeFuel(game)
+			removeMesses(game)
+			configure(game, "NightConfig", { ['"Preparation", Seconds = 60'] = '"Preparation", Seconds = 90000' })
+			-- O studio-test.ps1 sempre passa um número: aí o relatório diz se todos aconteceram.
+			if process.args[2] then
+				addServerSide(game)
+			end
 		end,
 	},
 	-- Mede quanto custa cada parte da imagem, com a loja cheia.
@@ -261,7 +301,7 @@ VARIANTS = {
 }
 
 local variant = VARIANTS[process.args[1]]
-assert(variant, "informe a variante: stage1, stage2, stage3, stage5, stage6, stage7, outside, perf, hunt, night, night4, multi, rescue ou remote")
+assert(variant, "informe a variante: stage1, stage2, stage3, stage5, stage6, stage7, stage8, sustos, outside, perf, hunt, night, night4, multi, rescue ou remote")
 
 local game = roblox.deserializePlace(fs.readFile("build/AbandonedStore.rbxl"))
 variant.Apply(game, game:GetService("StarterPlayer"):FindFirstChild("StarterPlayerScripts"))

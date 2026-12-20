@@ -40,7 +40,14 @@ end
 local function isOpen(from: Vector3, direction: Vector3, distance: number): boolean
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
-	local ignored = { workspace:FindFirstChild("Customers"), workspace:FindFirstChild("CarriedBoxes") } :: { Instance }
+	-- Um a um: um nil no meio da lista faria o Roblox ignorar o resto dela.
+	local ignored: { Instance } = {}
+	for _, name in { "Customers", "CarriedBoxes" } do
+		local folder = workspace:FindFirstChild(name)
+		if folder then
+			table.insert(ignored, folder)
+		end
+	end
 	for _, observer in Observers.get() do
 		table.insert(ignored, observer.Player.Character :: Model)
 	end
