@@ -77,6 +77,39 @@ function actions.arms()
 	return missing
 end
 
+-- O que este cliente mostra sobre quem caiu.
+function actions.survival(hasPoint)
+	local waited = os.clock()
+	if hasPoint then
+		Harness.waitUntil(function()
+			return #workspace.Downed:GetChildren() > 0
+		end, 15)
+		waited = os.clock() - waited
+	end
+	local subject = workspace.CurrentCamera.CameraSubject
+	local watched = subject and Players:GetPlayerFromCharacter(subject.Parent)
+	local status = {}
+	for _, other in Players:GetPlayers() do
+		local row = playerGui.MainHUD.TeamHolder.Team:FindFirstChild(other.Name)
+		for _, label in if row then row:GetChildren() else {} do
+			if label:IsA("TextLabel") and label.Text ~= other.DisplayName then
+				status[other.Name] = label.Text
+			end
+		end
+	end
+	local point = workspace.Downed:GetChildren()[1]
+	local prompt = point and point:WaitForChild("InteractionPrompt", 5)
+	task.wait(0.5) -- o PromptSightController ajusta o alcance aos poucos
+	return {
+		Panel = playerGui.MainHUD.Survival.Visible,
+		Watching = watched and watched.Name,
+		Status = status,
+		Marker = point ~= nil and point:FindFirstChild("RescueMarker") ~= nil,
+		Waited = waited,
+		Reach = if prompt then prompt.MaxActivationDistance else -1,
+	}
+end
+
 function actions.approach(target)
 	Harness.approach(target)
 	return true
@@ -88,11 +121,12 @@ function actions.trigger(argument)
 	waitForServerTime(argument.At)
 	-- Como uma pessoa: só aperta quando o aviso está na tela. Em um PC sobrecarregado ele some
 	-- por alguns quadros.
-	Harness.waitUntil(function()
+	local startedAt = os.clock()
+	local isShown = Harness.waitUntil(function()
 		return Harness.isShown(anchor.InteractionPrompt)
 	end, 5)
-	Harness.trigger(anchor.InteractionPrompt)
-	return true
+	local hasTriggered = Harness.trigger(anchor.InteractionPrompt)
+	return { IsShown = isShown, HasTriggered = hasTriggered, Seconds = os.clock() - startedAt }
 end
 
 function actions.request(argument)

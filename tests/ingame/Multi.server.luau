@@ -13,10 +13,12 @@ local StudioTestService = game:GetService("StudioTestService")
 
 local CarriedBoxes = require(ReplicatedStorage.Modules.CarriedBoxes)
 local Products = require(ReplicatedStorage.Configs.Products)
+local SurvivalConfig = require(ReplicatedStorage.Configs.SurvivalConfig)
 local Tags = require(ReplicatedStorage.Configs.Tags)
 local Upgrades = require(ReplicatedStorage.Configs.Upgrades)
 local EconomyService = require(ServerScriptService.Services.EconomyService)
 local ProductService = require(ServerScriptService.Services.ProductService)
+local SurvivalService = require(ServerScriptService.Services.SurvivalService)
 local TaskService = require(ServerScriptService.Services.TaskService)
 
 local EXPECTED = ServerScriptService:GetAttribute("TestPlayers")
@@ -31,7 +33,13 @@ local function log(line)
 	print(`[TESTE] {line}`)
 	table.insert(report, line)
 end
+-- A variante rescue pula o que não é sobre cair e levantar.
+local ONLY_RESCUE = ServerScriptService:GetAttribute("OnlyRescue")
+local isRescue = false
 local function test(name, body)
+	if ONLY_RESCUE and not isRescue then
+		return
+	end
 	local ok, err = pcall(body)
 	if ok then
 		passed += 1
@@ -349,6 +357,94 @@ local function run()
 		log(`{done} serviços feitos e {missed} perdidos para um colega; {work.Restock or 0} repostos, {work.Serve or 0} atendidos`)
 	end)
 
+	test("no fim da noite cada um recebe o seu e vê os resultados", function()
+		local before = {}
+		for _, player in Players:GetPlayers() do
+			before[player] = player:GetAttribute("Money")
+		end
+		assert(waitUntil(function()
+			return session:GetAttribute("Phase") == "Results"
+		end, 260), "a noite não acabou")
+		task.wait(1)
+		for player, seen in ask(Players:GetPlayers(), "snapshot") do
+			assert(player:GetAttribute("Money") > before[player], `{player.Name} não recebeu`)
+			assert(seen.Results, `{player.Name} não viu os resultados`)
+		end
+	end)
+
+	local fallen, helper = Players:GetPlayers()[2], Players:GetPlayers()[1]
+	local function seenBy(player, hasPoint)
+		return ask({ player }, "survival", function()
+			return hasPoint
+		end)[player]
+	end
+
+	isRescue = true
+	waitUntil(function()
+		return session:GetAttribute("Phase") == "Preparation"
+	end, 20)
+	task.wait(3)
+	test("quem cai espera, e o colega o levanta", function()
+		assert(SurvivalService.Down(fallen), "não caiu")
+		assert(fallen:GetAttribute("State") == "Downed" and not fallen:GetAttribute("CanRecover"), "estado")
+		assert(not SurvivalService.Down(fallen), "caiu duas vezes")
+		task.wait(1)
+		local point = workspace.Downed:GetChildren()[1]
+		assert(point and point:GetAttribute("OwnerId") == fallen.UserId, "sem ponto de resgate")
+		local own, other = seenBy(fallen, true), seenBy(helper, true)
+		log(`o ponto de resgate levou {math.round(own.Waited * 10) / 10} s para chegar a quem caiu`)
+		assert(own.Panel and own.Reach == 0, `quem caiu: aviso {own.Panel}, alcance do próprio resgate {own.Reach}`)
+		assert(not other.Panel and other.Marker and other.Reach > 0, `colega: marcador {other.Marker}, alcance {other.Reach}`)
+		assert(other.Status[fallen.Name] == "CAIU", `lista da equipe: {other.Status[fallen.Name]}`)
+		ask({ helper }, "approach", function()
+			return point
+		end)
+		local result = ask({ helper }, "trigger", function()
+			return { Target = point, At = 0 }
+		end)[helper]
+		log(`resgate: aviso {result.IsShown}, disparou {result.HasTriggered}, {math.round(result.Seconds)} s; {fallen:GetAttribute("State")}`)
+		assert(waitUntil(function()
+			return fallen:GetAttribute("State") == "Active"
+		end, 8), "não foi resgatado")
+		task.wait(1)
+		local root = fallen.Character.HumanoidRootPart
+		assert(root.CFrame.UpVector.Y > 0.95 and not root.Anchored, "não ficou de pé")
+		assert(#workspace.Downed:GetChildren() == 0, "o ponto de resgate ficou")
+		assert(not SurvivalService.Down(fallen), "deveria estar protegido logo depois")
+	end)
+
+	test("sem socorro, morre e acompanha o colega", function()
+		task.wait(SurvivalConfig.ProtectedSeconds)
+		assert(SurvivalService.Down(fallen), "não caiu")
+		assert(waitUntil(function()
+			return fallen:GetAttribute("State") == "Dead"
+		end, SurvivalConfig.BleedoutSeconds[2] + 3), "não morreu")
+		task.wait(1)
+		local own, other = seenBy(fallen), seenBy(helper)
+		assert(own.Watching == helper.Name, `acompanha {own.Watching}`)
+		assert(other.Status[fallen.Name] == "Fora da noite", `lista da equipe: {other.Status[fallen.Name]}`)
+		assert(not session:GetAttribute("Failed"), "a noite não deveria acabar com alguém de pé")
+	end)
+
+	test("todos fora: a noite fracassa, se repete, e todos voltam inteiros", function()
+		local night = session:GetAttribute("Night")
+		assert(SurvivalService.Down(helper), "não caiu")
+		assert(waitUntil(function()
+			return session:GetAttribute("Phase") == "Results"
+		end, SurvivalConfig.TeamDownSeconds + 4), "a noite não acabou")
+		assert(waitUntil(function()
+			return session:GetAttribute("Phase") == "Preparation"
+		end, 16), "não recomeçou")
+		assert(session:GetAttribute("Night") == night, "a noite não se repetiu")
+		task.wait(4)
+		for _, player in Players:GetPlayers() do
+			assert(player:GetAttribute("State") == "Active", `{player.Name}: {player:GetAttribute("State")}`)
+			assert(not player.Character.HumanoidRootPart.Anchored, `{player.Name} preso`)
+			local seen = seenBy(player)
+			assert(not seen.Panel and seen.Watching == player.Name, `{player.Name} vê pela câmera de {seen.Watching}`)
+		end
+	end)
+
 	test("quem sai devolve as caixas, e a meta da equipe diminui", function()
 		local leaver = Players:GetPlayers()[EXPECTED]
 		local crate = findProduct("StockCrate", "PetFood")
@@ -370,21 +466,6 @@ local function run()
 		checkBooks()
 		assert(session.TeamTasks.RestockTeam:GetAttribute("Goal") == goal - 20, "a meta não diminuiu")
 		checkSync()
-	end)
-
-	test("no fim da noite cada um recebe o seu e vê os resultados", function()
-		local before = {}
-		for _, player in Players:GetPlayers() do
-			before[player] = player:GetAttribute("Money")
-		end
-		assert(waitUntil(function()
-			return session:GetAttribute("Phase") == "Results"
-		end, 260), "a noite não acabou")
-		task.wait(1)
-		for player, seen in ask(Players:GetPlayers(), "snapshot") do
-			assert(player:GetAttribute("Money") > before[player], `{player.Name} não recebeu`)
-			assert(seen.Results, `{player.Name} não viu os resultados`)
-		end
 	end)
 
 	log(`clientes parados no caminho: {stalls} vezes em {movingSamples} amostras {table.concat(stallSpots, " ")}`)

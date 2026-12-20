@@ -10,6 +10,7 @@
 	  lune run tools/build-variant night4   build/AbandonedStoreNoite4.rbxl: começa na noite 4
 	  lune run tools/build-variant hunt     build/AbandonedStoreCacada.rbxl: a caçada em menos de 1 min
 	  lune run tools/build-variant multi 3  build/TesteMultijogador.rbxl: com 3 jogadores
+	  lune run tools/build-variant rescue 2 build/TesteResgate.rbxl: só cair, resgatar e morrer
 	  lune run tools/build-variant remote   build/AbandonedStoreRemoto.rbxl: câmera para acesso remoto
 ]]
 local fs = require("@lune/fs")
@@ -68,7 +69,8 @@ local function removeMesses(game)
 	configure(game, "Messes", { ["MaxBase = 6"] = "MaxBase = 0", ["MaxPerPlayer = 2"] = "MaxPerPlayer = 0" })
 end
 
-local VARIANTS = {
+local VARIANTS
+VARIANTS = {
 	stage1 = {
 		Output = "build/TesteEtapa1.rbxl",
 		Apply = function(game, scripts)
@@ -182,11 +184,20 @@ local VARIANTS = {
 			addScript(server, "Script", "MultiTest", "tests/ingame/Multi.server.luau")
 			server:SetAttribute("TestPlayers", tonumber(process.args[2]) or 2)
 			removeFuel(game)
+			configure(game, "SurvivalConfig", { ["{ 45, 30, 18 }"] = "{ 60, 6, 6 }" })
 			configure(game, "NightConfig", {
 				['"Preparation", Seconds = 60'] = '"Preparation", Seconds = 200',
 				['"Shift", Seconds = 270'] = '"Shift", Seconds = 260',
 				['"Closing", Seconds = 90'] = '"Closing", Seconds = 15',
 			})
+		end,
+	},
+	-- Só a parte de cair, resgatar e morrer do teste com vários jogadores.
+	rescue = {
+		Output = "build/TesteResgate.rbxl",
+		Apply = function(game, scripts)
+			VARIANTS.multi.Apply(game, scripts)
+			game:GetService("ServerScriptService"):SetAttribute("OnlyRescue", true)
 		end,
 	},
 	remote = {
@@ -200,7 +211,7 @@ local VARIANTS = {
 }
 
 local variant = VARIANTS[process.args[1]]
-assert(variant, "informe a variante: stage1, stage2, stage3, stage5, stage6, hunt, night, night4, multi ou remote")
+assert(variant, "informe a variante: stage1, stage2, stage3, stage5, stage6, hunt, night, night4, multi, rescue ou remote")
 
 local game = roblox.deserializePlace(fs.readFile("build/AbandonedStore.rbxl"))
 variant.Apply(game, game:GetService("StarterPlayer"):FindFirstChild("StarterPlayerScripts"))

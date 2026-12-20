@@ -139,11 +139,11 @@ return function()
 	end)
 
 	flee()
-	hunt:InvokeServer("run", 260)
+	hunt:InvokeServer("run", 330)
 
 	test("a caçada começa: aviso, criatura longe de mim e em patrulha", function()
 		expect(function()
-			return session:GetAttribute("Hunt") and getHunter() ~= nil
+			return session:GetAttribute("Hunt") and getHunter() ~= nil and getHunter():FindFirstChild("Root") ~= nil
 		end, "não apareceu", 8)
 		assert(flatDistance(getHunter().Root.Position, root.Position) > 30, "nasceu perto demais")
 		expect(function()
@@ -183,9 +183,13 @@ return function()
 		expect(function()
 			return radio:GetAttribute("State") == "Broken"
 		end, "não quebrou", 20)
-		local distance = flatDistance(getHunter().Root.Position, radio.PromptAnchor.Position)
-		print(`[TESTE] rádio quebrado com a criatura a {math.round(distance)} studs`)
-		assert(distance < 8, "o rádio parou sozinho: ela não chegou")
+		-- De longe, ele pode acabar antes; ela vai até lá do mesmo jeito.
+		local nearest = math.huge
+		waitUntil(function()
+			nearest = math.min(nearest, flatDistance(getHunter().Root.Position, radio.PromptAnchor.Position))
+			return nearest < 7
+		end, 12)
+		assert(nearest < 7, `ela só chegou a {math.round(nearest)} studs`)
 	end)
 
 	test("me vê, persegue, me perde de vista, procura e desiste", function()
@@ -240,15 +244,27 @@ return function()
 		Harness.trigger(spot.PromptAnchor.InteractionPrompt)
 	end)
 
-	test("derruba quem alcança; sozinho, há uma segunda chance", function()
+	test("esconder-se à vista dela não adianta: arranca do armário e derruba; sozinho, há uma segunda chance", function()
 		calmDown()
-		provoke(12)
+		local spot = find("HideSpot_Staff") -- sem prateleiras por perto, que também têm aviso
+		Harness.approach(spot)
+		-- Parado diante do armário até ela aparecer e vir atrás.
 		expect(function()
-			if getState() == "Search" then
-				standBefore(10)
-			end
+			return getState() == "Chase"
+		end, `não veio: {getState()}`, 90)
+		local prompt = spot.PromptAnchor.InteractionPrompt
+		local distance = flatDistance(getHunter().Root.Position, root.Position)
+		local isShown = Harness.isShown(prompt)
+		Harness.trigger(prompt)
+		expect(function()
+			return player:GetAttribute("Hidden") or player:GetAttribute("State") == "Downed"
+		end, "não entrou")
+		local wasHidden = player:GetAttribute("Hidden") == true
+		print(`[TESTE] ela me viu a {math.round(distance)} studs; aviso visível: {isShown}; entrei: {wasHidden}`)
+		expect(function()
 			return player:GetAttribute("State") == "Downed"
-		end, "não me derrubou", 25)
+		end, `não me derrubou: {getState()}`, 25)
+		assert(not player:GetAttribute("Hidden") and not spot:GetAttribute("OccupantId"), "continuou no armário")
 		local panel = playerGui.MainHUD.Survival
 		expect(function()
 			return panel.Visible and root.Anchored

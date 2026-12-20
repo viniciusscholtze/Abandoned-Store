@@ -72,10 +72,13 @@ end)
 local function findStandingSpot(target: Instance, anchor: BasePart): Vector3?
 	local params = RaycastParams.new()
 	-- Pessoas não bloqueiam a interação no jogo (ver PromptSightController).
-	local people = workspace:FindFirstChild("Customers") or character
-	params.FilterDescendantsInstances = { character, target, people }
+	local people = { workspace:FindFirstChild("Customers") or character }
+	for _, other in Players:GetPlayers() do
+		table.insert(people, other.Character)
+	end
+	params.FilterDescendantsInstances = { character, target, table.unpack(people) }
 	local overlap = OverlapParams.new()
-	overlap.FilterDescendantsInstances = { character, people }
+	overlap.FilterDescendantsInstances = { character, table.unpack(people) }
 	for _, distance in { 4, 3, 5 } do
 		for step = 0, 7 do
 			local angle = step * math.pi / 4
@@ -116,12 +119,13 @@ local function approach(target: Instance): ProximityPrompt
 	return prompt
 end
 
-local function trigger(prompt: ProximityPrompt)
+-- Retorna true se o prompt chegou a disparar.
+local function trigger(prompt: ProximityPrompt): boolean
 	if prompt.HoldDuration == 0 then
 		prompt:InputHoldBegin()
 		task.wait()
 		prompt:InputHoldEnd()
-		return
+		return true
 	end
 	-- O Roblox solta a tecla se a janela perder o foco, então quem usa o PC pode interromper.
 	local hasTriggered = false
@@ -132,7 +136,7 @@ local function trigger(prompt: ProximityPrompt)
 		prompt:InputHoldBegin()
 		waitUntil(function()
 			return hasTriggered
-		end, prompt.HoldDuration + 0.5)
+		end, prompt.HoldDuration * 2.5 + 0.5) -- uma janela em segundo plano conta o tempo mais devagar
 		prompt:InputHoldEnd()
 		if hasTriggered then
 			break
@@ -140,7 +144,16 @@ local function trigger(prompt: ProximityPrompt)
 		task.wait(0.3)
 	end
 	connection:Disconnect()
+	return hasTriggered
 end
+
+-- Quem morre na caçada volta com outro corpo.
+player.CharacterAdded:Connect(function(added)
+	character = added
+	humanoid = added:WaitForChild("Humanoid") :: Humanoid
+	root = added:WaitForChild("HumanoidRootPart") :: BasePart
+	Harness.character, Harness.humanoid, Harness.root = character, humanoid, root
+end)
 
 Harness.player, Harness.playerGui = player, playerGui
 Harness.character, Harness.humanoid, Harness.root = character, humanoid, root

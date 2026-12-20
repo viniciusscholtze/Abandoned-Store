@@ -35,6 +35,8 @@ local BADGE = style(Material.SmoothPlastic, 226, 226, 216)
 local function newCreature(root, name)
 	local model = Kit.model(root, name)
 	model:AddTag(Tags.Creature)
+	-- Chega inteira aos clientes: sem isso, um membro atrasado ficaria sem animação.
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	local base = Kit.part(model, "Root", Vector3.new(1, 1, 1), CFrame.new(), { Transparency = 1, CanCollide = false, CanQuery = false })
 	model.PrimaryPart = base
 	return model
