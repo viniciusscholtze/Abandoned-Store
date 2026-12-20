@@ -45,3 +45,12 @@ Nenhum arquivo foi baixado: o jogo usa o número de cada som. Os passos dos clie
 | Stinger | 9125736638 | Piano Trails String Impacts Trail Offs Sting (SFX) | ProSoundEffects |
 | Shriek | 9116876960 | Metal Squeals High End Squeals Movement 1 (SFX) | ProSoundEffects |
 | GlassTap | 9119919230 | Tap On Glass Window 10 (SFX) | ProSoundEffects |
+| RadioVoices | 9113733793 | Cb Radio Broadcast 8 (SFX) | ProSoundEffects |
+| HuntAlarm | 9118026602 | Radio Static 1 (SFX) | ProSoundEffects |
+| HunterStep | 9114523345 | Foot Stomp 3 (SFX) | ProSoundEffects |
+| HunterScream | 9113985604 | Creature Roar Mix Of Animals Gate Creaks 1 (SFX) | ProSoundEffects |
+| ChaseThrob | 9119838740 | Synth Throb Constant Speed Low Frequency 1 (SFX) | ProSoundEffects |
+| Heartbeat | 9119855716 | Synth Whomp Boomy Pulsing Various Versions 2 (SFX) | ProSoundEffects |
+| BodyFall | 9113470969 | Body Fall Heavy Rustle 3 (SFX) | ProSoundEffects |
+| Gasp | 9125572450 | Gasps Male Deep Breaths Fast Pants Frightene (SFX) | ProSoundEffects |
+| Locker | 9116646197 | Metal Hinge Open Locker Series Of Squeaks 1 (SFX) | ProSoundEffects |

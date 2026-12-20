@@ -64,6 +64,8 @@ O código-fonte é a pasta `src`. **Alterações feitas nos scripts dentro do St
 - **Só um RemoteEvent vai do cliente para o servidor:** `ShopRequest`, com o pedido ou a melhoria a comprar. O `ShopService` confere tipo, existência, distância, frequência e saldo. Os outros só descem.
 - **Linha de visão dos prompts:** é conferida no cliente pelo `PromptSightController`, porque a do Roblox também é bloqueada por pessoas.
 - **Terror:** o `HorrorDirector` calcula a tensão e sorteia um acontecimento; cada um é uma função nos módulos de `src/server/Horror`. Os que têm `Trigger` respondem ao jogador (abrir porta, abastecer, receber pedido). Só há um susto (`Major`) por vez. Para criar outro, acrescente a função e a linha em `HorrorEvents`.
+- **Caçada:** o `HuntService` decide quando, o `HunterBrain` (só regras) decide o estado e o `Hunter` age, com os sentidos de `HunterSenses` e as pernas de `HunterMotion`. O `CreatureController` de cada cliente suaviza e anima.
+- **Sobrevivência:** o `SurvivalService` é dono do atributo `State` do jogador (`Active`, `Downed` ou `Dead`); quem não está `Active` não interage com nada.
 - **Noite:** o `NightService` conduz as fases e avisa os outros serviços por `PhaseChanged`.
 - **Tarefas:** quem faz o trabalho acontecer (reposição, caixa, limpeza) chama `TaskService.Report`. O `RewardService` calcula e paga no fim da noite.
 - **Estoque:** só o `ProductService` mexe no `StockLedger`, que move unidades entre depósito, mão, prateleira, cliente e vendido. Só entra unidade por entrega e só sai por venda ou vencimento. Ele publica as quantidades em atributos, e cada cliente desenha os itens na própria máquina.
@@ -87,6 +89,8 @@ Preço, estoque, capacidade, aparência e cor da caixa ficam em `src/shared/Conf
 | Forma de cada produto | `ProductShapes.luau` |
 | Chance de o cliente vir de carro | `CustomerConfig.luau` |
 | Posto: frequência, quem precisa de ajuda, tempo e valores | `FuelConfig.luau` |
+| Caçada: quando, velocidade, visão, audição e tempos | `HuntConfig.luau` |
+| Queda, resgate, segunda chance e armários | `SurvivalConfig.luau` |
 | Caixas carregadas por vez | `GameConfig.luau` (a posição de cada uma nas mãos está em `InventoryService`) |
 
 ### Criar um novo tipo de interação
@@ -131,6 +135,16 @@ Para testar dentro do jogo, rode depois um dos comandos abaixo. Ele abre o Studi
 
 ```powershell
 .\tools\studio-test.ps1 stage5 -TimeoutSeconds 900
+```
+
+```powershell
+.\tools\studio-test.ps1 stage6 -TimeoutSeconds 500
+```
+
+Para experimentar a caçada sem jogar uma noite inteira, gere `build/AbandonedStoreCacada.rbxl`, em que ela começa em menos de 1 minuto:
+
+```powershell
+.tools\lune\lune.exe run tools/build-variant hunt
 ```
 
 Uma noite inteira, sem mudar nada no jogo, com um jogador automático trabalhando. Mostra quantos sustos ele sentiu e o maior intervalo entre eles; `-Players` é o número da noite:

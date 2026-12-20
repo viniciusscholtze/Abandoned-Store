@@ -7,6 +7,7 @@
 | 3. Economia e tarefas | Aprovada em 19/12/2026, com ajustes |
 | 4. Multiplayer | Aprovada em 19/12/2026 |
 | 5. Terror | Refeita em 19/12/2026 depois da primeira partida; aguarda nova conferência |
+| 6. Criaturas | Implementada e testada com 1 e 2 jogadores; falta a conferência manual no fim do documento |
 | 6. Criaturas | Próxima |
 | 7 a 9 | Não iniciadas |
 
@@ -351,3 +352,55 @@ A pedido do usuário, o jogador automático jogou 2 minutos no Studio e cada cri
 | "Bomba N: abastecer" aparecia nos corredores e sobre a fala do motorista | Só até 38 studs, e mais alto |
 
 Depois disso: unidade 40 de 40, arquivo 11 de 11, Etapa 1 28 de 28 e Etapa 5 20 de 20. As noites inteiras e as Etapas 2 e 3 não foram repetidas. O cliente sem rosto não saiu nas fotos. O desempenho mediu 32 FPS, de novo com outra partida aberta.
+
+## Etapa 6: Criaturas e sobrevivência
+
+### Pronto
+
+- **O Funcionário:** criatura própria, com avental da loja, boné sobre os olhos, dentes demais e o crachá do corredor 7. É a única que caça; as outras continuam só assustando.
+- **Quando:** no encerramento, da noite 2 em diante, por cerca de 1 minuto. Da noite 4 em diante, também no meio do expediente, por 45 s. Nos 12 s antes e durante a caçada nenhum outro susto acontece.
+- **Inteligência:** IDLE, PATROL, DETECT, CHASE, ATTACK, SEARCH e RETURN, no servidor. As regras estão em `HunterBrain`, sem nada do Roblox, e são testadas fora do jogo.
+- **Percepção:** cone de visão com paredes no caminho, e audição para quem corre, portas e rádios.
+- **Movimento:** rota pelo PathfindingService. Abre portas fechadas, e isso o atrasa.
+- **Como escapar:** correr (ele é mais rápido que andar e mais lento que correr), sair da vista, entrar em um dos 4 armários ou ligar um dos 3 rádios. Esconder-se à vista dele não adianta, e o ar do armário dura 22 s.
+- **Cair e resgatar:** quem é pego cai e espera 45 s, 30 s na segunda vez e 18 s depois. Um colega segura E por 3,5 s para levantá-lo.
+- **Sozinho:** uma segunda chance por noite.
+- **Morrer:** fica fora até a noite seguinte, acompanhando os colegas pela câmera.
+- **Pagamento:** com morte na equipe, 80%. Com todos fora, a noite fracassa, paga 40% e se repete.
+- **Variedade, e não só força:** nas noites avançadas não fica mais rápido. Há a segunda caçada e, da noite 5 em diante, ele às vezes abre o armário perto de onde procura.
+
+### Decisões
+
+- **Caçada no encerramento:** a loja já está vazia, e não disputa a atenção com clientes e posto, o que o usuário tinha apontado como excesso.
+- **Noite 1 sem caçada**, para aprender o trabalho.
+- **Sem física:** o corpo é movido pelo servidor e suavizado em cada cliente, para não prender em móveis.
+
+### Testes
+
+| Teste | Resultado |
+|---|---|
+| Unidade / arquivo montado | 46 de 46 / 11 de 11 |
+| Etapa 6, um jogador | 10 de 10 |
+| Dois jogadores: trabalho, resgate, morte, fracasso da equipe | 14 de 14 |
+| Etapas 1, 2, 3 e 5 (regressão) | 28 de 28, 12 de 12, 15 de 15 e 20 de 20 |
+| Noite 2 inteira, jogador automático | 1 caçada, 4 sustos, sem quedas |
+| Noite 4 inteira, jogador automático | 2 caçadas, 5 sustos, sem quedas |
+
+O jogador automático passa a caçada inteira nos armários, então essas noites não dizem se ela é difícil ou fácil demais. O teste com dois jogadores roda sem o posto e sem a criatura: as quedas são provocadas pelo teste.
+
+### Problemas encontrados e resolvidos
+
+| Problema | Causa | Solução |
+|---|---|---|
+| Depois de perder alguém de vista, ela ainda sabia onde a pessoa estava | A posição real era usada por 2,6 s | Só por 0,5 s; depois vai até onde a viu por último |
+| Erro no diretor quando um susto atravessava a virada da noite | A contagem já tinha sido zerada | Tratado; visto no registro de uma partida longa do usuário |
+| Avisos de interação apareciam para quem estava caído | O cliente não olhava o estado | Somem até a pessoa se levantar |
+| O fundo do vestiário era um beco sem saída para ela | Mesa no meio da sala | Mesa encostada na parede |
+
+### Falta conferir
+
+- [ ] **Dificuldade:** se dá para escapar com justiça, e se 1 minuto é demais ou de menos.
+- [ ] Volume dos sons da caçada: passos, coração, grito e rádio.
+- [ ] A caçada com dois ou mais jogadores de verdade.
+- [ ] Toque e controle: correr, entrar no armário e segurar o resgate.
+- [ ] Desempenho com seis jogadores.
