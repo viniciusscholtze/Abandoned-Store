@@ -6,6 +6,8 @@
 	  lune run tools/build-variant stage3   build/TesteEtapa3.rbxl
 	  lune run tools/build-variant stage5   build/TesteEtapa5.rbxl
 	  lune run tools/build-variant stage6   build/TesteEtapa6.rbxl
+	  lune run tools/build-variant stage7   build/TesteEtapa7.rbxl
+	  lune run tools/build-variant perf     build/TesteDesempenho.rbxl: o custo de cada parte
 	  lune run tools/build-variant outside  build/TesteFora.rbxl: o Vigia e o gerador
 	  lune run tools/build-variant night 2  build/TesteNoite.rbxl: joga a noite 2 inteira
 	  lune run tools/build-variant night4   build/AbandonedStoreNoite4.rbxl: começa na noite 4
@@ -148,6 +150,36 @@ VARIANTS = {
 			configure(game, "NightConfig", { ['"Preparation", Seconds = 60'] = '"Preparation", Seconds = 900' })
 		end,
 	},
+	-- Pistas, sala lacrada, câmeras, equipamento e salvamento (com um DataStore de mentira).
+	stage7 = {
+		Output = "build/TesteEtapa7.rbxl",
+		Apply = function(game, scripts)
+			addTests(scripts, { "Stage7" })
+			addServerSide(game)
+			configure(game, "HorrorConfig", { ["FirstEventDelay = 20"] = "FirstEventDelay = 9999" })
+			configure(game, "HuntConfig", { ["Enabled = true"] = "Enabled = false" })
+			configure(game, "OutsideConfig", { ["Enabled = true"] = "Enabled = false" })
+			configure(game, "CustomerConfig", { ["Enabled = true"] = "Enabled = false" })
+			removeFuel(game)
+			removeMesses(game)
+			configure(game, "NightConfig", { ['"Preparation", Seconds = 60'] = '"Preparation", Seconds = 900' })
+		end,
+	},
+	-- Mede quanto custa cada parte da imagem, com a loja cheia.
+	perf = {
+		Output = "build/TesteDesempenho.rbxl",
+		Apply = function(game, scripts)
+			addTests(scripts, { "Perf" })
+			removeHorror(game)
+			removeFuel(game)
+			addServerSide(game)
+			configure(game, "CustomerConfig", { ["PerPlayer = 1"] = "PerPlayer = 4" })
+			configure(game, "NightConfig", {
+				['"Preparation", Seconds = 60'] = '"Preparation", Seconds = 3',
+				['"Shift", Seconds = 270'] = '"Shift", Seconds = 900',
+			})
+		end,
+	},
 	-- O lado de fora, sem sustos sorteados nem caçada.
 	outside = {
 		Output = "build/TesteFora.rbxl",
@@ -229,7 +261,7 @@ VARIANTS = {
 }
 
 local variant = VARIANTS[process.args[1]]
-assert(variant, "informe a variante: stage1, stage2, stage3, stage5, stage6, outside, hunt, night, night4, multi, rescue ou remote")
+assert(variant, "informe a variante: stage1, stage2, stage3, stage5, stage6, stage7, outside, perf, hunt, night, night4, multi, rescue ou remote")
 
 local game = roblox.deserializePlace(fs.readFile("build/AbandonedStore.rbxl"))
 variant.Apply(game, game:GetService("StarterPlayer"):FindFirstChild("StarterPlayerScripts"))

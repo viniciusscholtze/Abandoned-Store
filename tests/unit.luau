@@ -4,10 +4,11 @@ local task = require("@lune/task")
 local process = require("@lune/process")
 local luau = require("@lune/luau")
 local fs = require("@lune/fs")
+local Enum = require("@lune/roblox").Enum
 
 local function load(name, folder)
 	local source = fs.readFile((folder or "src/shared/Modules/") .. name .. ".luau")
-	return luau.load(source, { debugName = name, environment = { task = task }, injectGlobals = true })()
+	return luau.load(source, { debugName = name, environment = { task = task, Enum = Enum }, injectGlobals = true })()
 end
 
 local CheckoutOrder = load("CheckoutOrder", "src/server/Data/")
@@ -453,43 +454,273 @@ test("as cores das caixas são bem diferentes entre si", function()
 	end
 end)
 
-test("quem cai e volta recupera dinheiro e melhorias, e outra pessoa não", function()
-	local services = {
-		ReplicatedStorage = { Configs = { Upgrades = Upgrades }, Modules = { UpgradeRules = UpgradeRules } },
+local Documents = load("Documents", "src/shared/Configs/")
+local Equipment = load("Equipment", "src/shared/Configs/")
+local PlayerProfile = load("PlayerProfile", "src/server/Data/")
+local Journal = load("Journal")
+local Unlocks = load("Unlocks")
+
+test("Journal guarda os documentos sem repetir e só mostra os números achados", function()
+	equal(Journal.encode(Journal.decode("B,A,B")), "A,B")
+	equal(Journal.count("A,B"), 2)
+	equal(Journal.count(nil), 0)
+	equal(Journal.describeCode({ [1] = 4, [3] = 7 }), "4 _ 7 _")
+	for _ = 1, 200 do
+		local code, seen = Journal.createCode(math.random), {}
+		equal(#code, Journal.CODE_LENGTH)
+		for _, digit in code do
+			assert(digit >= 0 and digit <= 9 and not seen[digit], "número repetido ou inválido")
+			seen[digit] = true
+		end
+	end
+end)
+
+test("Unlocks diz o que falta, e nada quando não há exigência", function()
+	equal(Unlocks.getMissing({}, 0, 0), nil)
+	equal(Unlocks.getMissing({ UnlockNight = 2 }, 1, 99), "unlock.night")
+	equal(Unlocks.getMissing({ UnlockNight = 2 }, 2, 0), nil)
+	equal(Unlocks.getMissing({ UnlockClues = 4 }, 9, 3), "unlock.clues")
+	for id, item in Equipment.Items do
+		assert(item.Price > 0 and (item.UnlockClues or 0) < 11, `{id}: impossível de liberar`)
+	end
+end)
+
+local catalog = { Personal = { Speed = 2 }, Team = { Scanner = 1 }, Equipment = Equipment.Items, Documents = Documents }
+
+test("PlayerProfile aproveita o que é válido e descarta o resto", function()
+	for _, garbage in { false, 7, "x", {}, { Money = "muito", Store = 3, Clues = 1, Upgrades = "a", Equipment = 2 } } do
+		local profile = PlayerProfile.sanitize(garbage, catalog)
+		equal(profile.Money, 0)
+		equal(profile.Store.Night, 1)
+	end
+	local profile = PlayerProfile.sanitize({
+		Money = 120.9,
+		BestNight = 0 / 0,
+		Clues = "ManagerMemo,Apagado,ManagerMemo,EntranceNotice",
+		Upgrades = { Speed = 9, Antiga = 1 },
+		Equipment = { Flashlight = true, Espingarda = true },
+		Store = { Night = 4, TeamMoney = -5, Upgrades = { Scanner = 1 } },
+	}, catalog)
+	equal(profile.Money, 120)
+	equal(profile.BestNight, 0)
+	equal(profile.Clues, "EntranceNotice,ManagerMemo")
+	equal(profile.Upgrades.Speed, 2)
+	equal(profile.Upgrades.Antiga, nil)
+	equal(profile.Equipment.Flashlight, true)
+	equal(profile.Equipment.Espingarda, nil)
+	equal(profile.Store.Night, 4)
+	equal(profile.Store.TeamMoney, 0)
+	equal(profile.Store.Upgrades.Scanner, 1)
+end)
+
+test("a trava vale para outro servidor até expirar", function()
+	local record = { Lock = { Server = "A", At = 1000 } }
+	equal(PlayerProfile.canLock(nil, "B", 1000), true)
+	equal(PlayerProfile.canLock(record, "A", 1001), true)
+	equal(PlayerProfile.canLock(record, "B", 1001), false)
+	equal(PlayerProfile.canLock(record, "B", 1001 + PlayerProfile.LOCK_SECONDS), true)
+end)
+
+-- Um servidor de mentira com o PlayerDataService de verdade. database é o DataStore, dividido entre
+-- os servidores; nil é um lugar sem acesso a ele.
+local function holder(values)
+	return {
+		Values = values,
+		GetAttribute = function(self, name)
+			return self.Values[name]
+		end,
+		SetAttribute = function(self, name, value)
+			self.Values[name] = value
+		end,
 	}
-	local memory = luau.load(fs.readFile("src/server/GameManager/SessionMemory.luau"), {
-		environment = {
-			game = {
-				GetService = function(_, name)
-					return services[name]
-				end,
-			},
-			require = function(module)
-				return module
-			end,
-		},
-		injectGlobals = true,
-	})()
-	local function fakePlayer(userId, attributes)
+end
+local function copy(value)
+	if type(value) ~= "table" then
+		return value
+	end
+	local result = {}
+	for key, inner in value do
+		result[key] = copy(inner)
+	end
+	return result
+end
+
+local function startServer(jobId, database)
+	local server = { Session = holder({ Night = 1, TeamMoney = 0 }), Present = {}, Notices = {} }
+	local events = { PlayerAdded = {}, PlayerRemoving = {} }
+	local function event(name)
 		return {
-			UserId = userId,
-			Values = attributes,
-			GetAttribute = function(self, name)
-				return self.Values[name]
-			end,
-			SetAttribute = function(self, name, value)
-				self.Values[name] = value
+			Connect = function(_, callback)
+				table.insert(events[name], callback)
 			end,
 		}
 	end
-	memory.remember(fakePlayer(7, { Money = 320, UpgradeSpeed = 2, Activity = "Clean" }))
-	local back, stranger = fakePlayer(7, { Money = 0 }), fakePlayer(8, { Money = 0 })
-	memory.restore(back)
-	memory.restore(stranger)
+	server.Players = {
+		PlayerAdded = event("PlayerAdded"),
+		PlayerRemoving = event("PlayerRemoving"),
+		GetPlayers = function()
+			return table.clone(server.Present)
+		end,
+	}
+	local services = {
+		Players = server.Players,
+		RunService = { IsStudio = function() return true end },
+		ServerScriptService = { Data = { PlayerProfile = PlayerProfile } },
+		ReplicatedStorage = {
+			SessionState = server.Session,
+			Remotes = { Notify = { FireClient = function(_, _, key) table.insert(server.Notices, key) end } },
+			Configs = { Documents = Documents, Equipment = Equipment, GameConfig = { InitialNight = 1 }, Upgrades = Upgrades },
+			Modules = { Journal = Journal, UpgradeRules = UpgradeRules },
+		},
+		DataStoreService = {
+			GetDataStore = function()
+				assert(database, "lugar não publicado")
+				return {
+					GetAsync = function() return nil end,
+					UpdateAsync = function(_, key, transform)
+						assert(not database.IsDown, "fora do ar")
+						local result = transform(copy(database[key]))
+						if result ~= nil then
+							database[key] = copy(result)
+						end
+						return result
+					end,
+				}
+			end,
+		},
+	}
+	local instantTask = table.clone(task)
+	instantTask.wait = function()
+		return task.wait(0) -- sem as esperas de verdade
+	end
+	local service = luau.load(fs.readFile("src/server/Services/PlayerDataService.luau"), {
+		environment = {
+			game = {
+				JobId = jobId,
+				BindToClose = function() end,
+				GetService = function(_, name) return services[name] end,
+			},
+			require = function(module) return module end,
+			task = instantTask,
+			warn = function() end,
+		},
+		injectGlobals = true,
+	})()
+	service.Init()
+	local thread = task.spawn(service.Start)
+	function server.join(userId)
+		local player = holder({ Money = 0 })
+		player.UserId, player.Parent = userId, server.Players
+		table.insert(server.Present, player)
+		for _, callback in events.PlayerAdded do
+			callback(player)
+		end
+		return player
+	end
+	function server.leave(player)
+		table.remove(server.Present, table.find(server.Present, player))
+		player.Parent = nil
+		for _, callback in events.PlayerRemoving do
+			callback(player)
+		end
+	end
+	function server.stop()
+		task.cancel(thread)
+	end
+	server.Service = service
+	return server
+end
+
+test("o progresso passa de um servidor para outro, com a loja junto", function()
+	local database = {}
+	local first = startServer("A", database)
+	local player = first.join(7)
+	equal(player.Values.Money, 0)
+	player.Values.Money, player.Values.Clues, player.Values.UpgradeSpeed = 320, "ManagerMemo", 2
+	player.Values.OwnFlashlight, player.Values.BestNight = true, 3
+	first.Session.Values.Night, first.Session.Values.TeamMoney, first.Session.Values.UpgradeScanner = 4, 900, 1
+	first.leave(player)
+	first.stop()
+
+	local second = startServer("B", database)
+	local back = second.join(7)
 	equal(back.Values.Money, 320)
+	equal(back.Values.Clues, "ManagerMemo")
 	equal(back.Values.UpgradeSpeed, 2)
-	equal(back.Values.Activity, nil)
+	equal(back.Values.OwnFlashlight, true)
+	equal(back.Values.BestNight, 3)
+	equal(second.Session.Values.Night, 4)
+	equal(second.Session.Values.TeamMoney, 900)
+	equal(second.Session.Values.UpgradeScanner, 1)
+	local stranger = second.join(8)
 	equal(stranger.Values.Money, 0)
+	second.stop()
+end)
+
+test("visitar uma loja mais atrasada não custa a própria", function()
+	local database = {}
+	local home = startServer("A", database)
+	local veteran = home.join(7)
+	home.Session.Values.Night, home.Session.Values.TeamMoney = 8, 500
+	home.leave(veteran)
+	home.stop()
+
+	local friends = startServer("B", database)
+	local host = friends.join(8)
+	veteran = friends.join(7)
+	equal(friends.Session.Values.Night, 1)
+	friends.Session.Values.Night = 3
+	veteran.Values.Money += 50
+	friends.leave(veteran)
+	friends.leave(host)
+	friends.stop()
+	equal(database.user_7.Profile.Store.Night, 8)
+	equal(database.user_7.Profile.Store.TeamMoney, 500)
+	equal(database.user_7.Profile.Money, 50)
+	equal(database.user_8.Profile.Store.Night, 3)
+end)
+
+test("quem ainda está preso em outro servidor joga, mas nada dele é gravado", function()
+	local database = {}
+	local first = startServer("A", database)
+	local player = first.join(7)
+	player.Values.Money = 100
+	equal(first.Service.Save(player, false), true) -- salva e continua com a trava
+	local second = startServer("B", database)
+	local double = second.join(7)
+	equal(double.Values.Money, 0)
+	equal(second.Notices[1], "notify.save.failed")
+	double.Values.Money = 5000
+	second.leave(double)
+	equal(database.user_7.Profile.Money, 100)
+	-- Liberado o primeiro, o segundo carrega o verdadeiro, e não o que jogou sem salvar.
+	first.leave(player)
+	equal(second.join(7).Values.Money, 100)
+	first.stop()
+	second.stop()
+end)
+
+test("com o DataStore fora do ar ou sem ele, quem cai e volta não perde nada", function()
+	local database = {}
+	local server = startServer("A", database)
+	local player = server.join(7)
+	player.Values.Money = 80
+	database.IsDown = true
+	server.leave(player)
+	database.IsDown = nil
+	equal(server.join(7).Values.Money, 80)
+	server.stop()
+
+	local offline = startServer("", nil)
+	local alone = offline.join(7)
+	alone.Values.Money, alone.Values.OwnMedKit = 60, true
+	offline.leave(alone)
+	local back, stranger = offline.join(7), offline.join(8)
+	equal(back.Values.Money, 60)
+	equal(back.Values.OwnMedKit, true)
+	equal(stranger.Values.Money, 0)
+	equal(#offline.Notices, 0)
+	offline.stop()
 end)
 
 test("a tensão sobe na noite e de uma noite para a outra, e o alívio a derruba", function()
@@ -824,7 +1055,8 @@ test("todo texto pedido pelo código existe em Texts", function()
 			"notify.phase.Preparation", "notify.phase.Shift", "notify.phase.Closing", "notify.phase.Results",
 			"hud.phase.Preparation", "hud.phase.Shift", "hud.phase.Closing", "hud.phase.Results",
 			"notify.shop.Ordered", "notify.shop.StorageFull", "notify.shop.NoMoney", "notify.shop.Bought",
-			"notify.shop.MaxLevel", "shop.tab.Order", "shop.tab.Team", "shop.tab.Personal",
+			"notify.shop.MaxLevel", "shop.tab.Order", "shop.tab.Team", "shop.tab.Personal", "shop.tab.Equipment",
+			"notify.shop.Locked", "unlock.night", "unlock.clues",
 			"results.Participation", "results.Individual", "results.Team", "results.Survival",
 			"results.Performance", "results.Bonus", "team.activity.Restock", "team.activity.Serve",
 			"team.activity.Clean", "team.activity.TidyBox", "team.activity.CheckStock", "team.activity.Fuel",

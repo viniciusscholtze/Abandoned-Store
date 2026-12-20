@@ -6,14 +6,14 @@
 	quem entra no meio da partida:
 	  ReplicatedStorage.SessionState: StoreId, TeamMoney; noite e relógio (NightService);
 	    tarefas da equipe (TaskService); melhorias da loja (UpgradeService)
-	  Player: Money, State (ver SurvivalService), CarriedBoxes; tarefas e melhorias próprias
+	  Player: Money, State (ver SurvivalService), CarriedBoxes; tarefas e melhorias próprias;
+	    o que é salvo (ver PlayerDataService)
 	Só o servidor escreve nesses atributos; mudanças feitas por um cliente não replicam.
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CollisionGroups = require(script.Parent.CollisionGroups)
-local SessionMemory = require(script.Parent.SessionMemory)
 local GameConfig = require(ReplicatedStorage.Configs.GameConfig)
 local Text = require(ReplicatedStorage.Modules.Text)
 
@@ -47,8 +47,10 @@ local function onPlayerAdded(player: Player)
 		player:Kick(Text.get("kick.storeFull"))
 		return
 	end
-	player:SetAttribute("Money", 0)
-	SessionMemory.restore(player)
+	-- O PlayerDataService pode já ter posto o dinheiro salvo.
+	if player:GetAttribute("Money") == nil then
+		player:SetAttribute("Money", 0)
+	end
 	-- O SurvivalService pode já ter marcado quem morreu nesta noite, saiu e voltou.
 	if player:GetAttribute("State") == nil then
 		player:SetAttribute("State", "Active")
@@ -63,7 +65,6 @@ end
 local function onPlayerRemoving(player: Player)
 	-- Sem State: foi recusado na entrada porque a loja estava cheia.
 	if player:GetAttribute("State") then
-		SessionMemory.remember(player)
 		announce(player, "notify.playerLeft")
 	end
 end

@@ -1,18 +1,21 @@
 --!strict
 --[[
-	Computador do depósito: pedidos, melhorias da loja e melhorias pessoais.
+	Computador do depósito: pedidos, melhorias da loja, melhorias pessoais e equipamento.
 	Só mostra e pede; preço, saldo e distância são conferidos pelo servidor (ShopService).
 ]]
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Equipment = require(ReplicatedStorage.Configs.Equipment)
 local Products = require(ReplicatedStorage.Configs.Products)
 local Tags = require(ReplicatedStorage.Configs.Tags)
 local Upgrades = require(ReplicatedStorage.Configs.Upgrades)
 local Format = require(ReplicatedStorage.Modules.Format)
+local Journal = require(ReplicatedStorage.Modules.Journal)
 local SupplyRules = require(ReplicatedStorage.Modules.SupplyRules)
 local Text = require(ReplicatedStorage.Modules.Text)
+local Unlocks = require(ReplicatedStorage.Modules.Unlocks)
 local UpgradeRules = require(ReplicatedStorage.Modules.UpgradeRules)
 local UI = script.Parent.Parent.UI
 local Create = require(UI.Create)
@@ -28,7 +31,7 @@ type Row = {
 	Button: TextButton,
 }
 
-local TABS = { "Order", "Team", "Personal" }
+local TABS = { "Order", "Team", "Personal", "Equipment" }
 local REFRESH_INTERVAL = 0.25
 
 local localPlayer = Players.LocalPlayer
@@ -90,6 +93,13 @@ end
 local function setButton(row: Row, text: string, isAvailable: boolean)
 	row.Button.Text = text
 	row.Button.BackgroundColor3 = if isAvailable then Theme.Green else Theme.PaperMuted
+end
+
+-- O que falta para este jogador liberar o item, ou nil.
+local function getRequirement(item: any): string?
+	local clues = Journal.count(localPlayer:GetAttribute("Clues"))
+	local textKey, count = Unlocks.getMissing(item, getNumber(localPlayer, "BestNight"), clues)
+	return if textKey then Text.get(textKey, { count = count }) else nil
 end
 
 local function indexByProduct(tag: string): { [string]: Instance }
@@ -170,10 +180,40 @@ local function createUpgradeTab(scope: string, holder: Instance, moneyAttribute:
 			local level = getNumber(holder, UpgradeRules.getAttribute(upgradeId))
 			local price = UpgradeRules.getNextPrice(upgrade, level)
 			row.Title.Text = Text.get("shop.level", { name = upgrade.Name, level = level, max = #upgrade.Prices })
-			if price then
+			local requirement = getRequirement(upgrade)
+			if price and requirement then
+				setButton(row, requirement, false)
+			elseif price then
 				setButton(row, Format.money(price), money >= price)
 			else
 				setButton(row, Text.get("shop.maxLevel"), false)
+			end
+		end
+	end
+	return list, refresh
+end
+
+local function createEquipmentTab(): (Frame, () -> ())
+	local list = createList()
+	local rows: { [string]: Row } = {}
+	for itemId, item in Equipment.Items do
+		local row = createRow(item.Order, function()
+			Remotes.ShopRequest:FireServer("Equipment", itemId)
+		end)
+		row.Title.Text, row.Detail.Text = item.Name, item.Description
+		row.Frame.Name = itemId
+		row.Frame.Parent = list
+		rows[itemId] = row
+	end
+	local function refresh()
+		for itemId, row in rows do
+			local item = Equipment.Items[itemId]
+			if localPlayer:GetAttribute("Own" .. itemId) then
+				setButton(row, Text.get("shop.owned"), false)
+			else
+				local isAffordable = getNumber(localPlayer, "Money") >= item.Price
+				local requirement = getRequirement(item)
+				setButton(row, requirement or Format.money(item.Price), requirement == nil and isAffordable)
 			end
 		end
 	end
@@ -193,6 +233,7 @@ function ShopController.Start()
 	lists.Order, refreshes.Order = createOrderTab()
 	lists.Team, refreshes.Team = createUpgradeTab("Team", sessionState, "TeamMoney")
 	lists.Personal, refreshes.Personal = createUpgradeTab("Personal", localPlayer, "Money")
+	lists.Equipment, refreshes.Equipment = createEquipmentTab()
 
 	local tabBar = Create("Frame", {
 		LayoutOrder = 3,
@@ -205,13 +246,13 @@ function ShopController.Start()
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
 	})
-	local scroll = ModalScreen.createScroll(4, 218, { lists.Order, lists.Team, lists.Personal })
+	local scroll = ModalScreen.createScroll(4, 218, { lists.Order, lists.Team, lists.Personal, lists.Equipment })
 	local tabButtons: { [string]: TextButton } = {}
 	local selected = TABS[1]
 
 	local function refresh()
 		refreshes[selected]()
-		local isPersonal = selected == "Personal"
+		local isPersonal = selected == "Personal" or selected == "Equipment"
 		local money = if isPersonal then getNumber(localPlayer, "Money") else getNumber(sessionState, "TeamMoney")
 		balance.Text = Text.get(
 			if isPersonal then "shop.balance.Personal" else "shop.balance.Team",

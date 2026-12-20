@@ -220,6 +220,12 @@ return function()
 		local here = root.Position
 		assert(hasSearched, `não procurou; eu em ({math.round(here.X)}, {math.round(here.Z)}): {table.concat(trace, " ")}`)
 		expect(function()
+			-- A busca pode passar por aqui: sai da frente, como faria uma pessoa.
+			local hunter = getHunter()
+			if hunter and flatDistance(hunter.Root.Position, root.Position) < 16 then
+				flee()
+				task.wait(0.5)
+			end
 			return getState() == "Patrol" or getState() == "Idle"
 		end, "não voltou à patrulha", 40)
 		expect(function()

@@ -209,7 +209,12 @@ end
 
 local function buildSideRooms(root)
 	local security = Kit.folder(root, "Security")
-	Props.table(security, "Console", 21.5, 31, -8.4, -6.2, Styles.DarkMetal)
+	local console = Props.table(security, "Console", 21.5, 31, -8.4, -6.2, Styles.DarkMetal)
+	Kit.box(console, "Keyboard", 23.2, 24.8, 3, 3.1, -7.1, -6.5, Styles.Black)
+	Kit.promptAnchor(console, Vector3.new(24, 3.8, -6.4), Vector3.new(0, 0, 1))
+	Kit.markInteractable(console, "CameraConsole", {})
+	local log = Kit.box(security, "CameraLog", 28.2, 29.5, 3, 3.05, -7.4, -6.5, Styles.White)
+	Kit.document(log, "CameraLog", "object.paper")
 	for column = 0, 2 do
 		for row = 0, 1 do
 			local monitor = Props.monitor(security, CFrame.new(23 + column * 3.2, 4.1 + row * 2.2, -8.1), 3, 2)
@@ -229,9 +234,62 @@ local function buildSideRooms(root)
 		Kit.box(bathroom, "Mirror", 31.3, 31.45, 3.8, 7.4, z0 + 5.2, z0 + 7.8, mirror)
 	end
 
-	-- A sala lacrada ainda não é acessível: só uma cadeira virada para a porta.
+	-- A sala lacrada: uma cadeira virada para a porta e, nas paredes, quem já passou por aqui. O
+	-- quadro Roster recebe os nomes de quem está jogando (ver InvestigationService).
 	local sealed = Kit.folder(root, "Sealed")
-	Props.chair(sealed, CFrame.new(26, 0, -30) * TOWARD_LEFT)
+	Props.chair(sealed, CFrame.new(25, 0, -30) * TOWARD_LEFT)
+	Props.table(sealed, "Desk", 28.8, 31.3, -32.6, -27.6)
+	Kit.document(Kit.box(sealed, "NetworkLetter", 29, 29.9, 3, 3.05, -29.4, -28.2, Styles.White), "NetworkLetter", "object.letter")
+	Kit.document(Kit.box(sealed, "CorridorSeven", 29, 29.9, 3, 3.05, -32, -30.8, Styles.White), "CorridorSeven", "object.paper")
+	Decor.bareBulb(sealed, 26, -30, 10)
+	local roster = Kit.box(sealed, "Roster", 21.5, 27, 3.2, 8.2, -33.5, -33.42, Styles.White)
+	Kit.label(roster, { Enum.NormalId.Back }, "", { TextSize = 24, Color = Color3.fromRGB(60, 18, 16) })
+	local count = Kit.part(sealed, "Count", Vector3.new(9, 3, 0.03), CFrame.new(25, 6, -26.54), Kit.style(Styles.Invisible, { CanCollide = false }))
+	Kit.label(count, { Enum.NormalId.Front }, "CONTE DE NOVO", { TextSize = 50, Color = Color3.fromRGB(92, 16, 14) })
+	Props.keypad(sealed, 17.5, 4.6, -26.4)
+end
+
+-- Documentos da história que não pertencem a nenhum móvel (ver Configs/Documents), pontos onde os
+-- papéis da senha podem estar, e de onde as câmeras filmam.
+local function buildInvestigation(root)
+	local folder = Kit.folder(root, "Investigation")
+	local function paper(documentId, labelKey, ...)
+		Kit.document(Kit.box(folder, documentId, ...), documentId, labelKey)
+	end
+	local old = Kit.style(Styles.White, { Color = Color3.fromRGB(206, 198, 172) })
+	paper("CashierNote", "object.paper", 12, 12.05, 1.5, 2.6, -8.6, -7.7, old) -- sob o balcão do caixa 1
+	paper("LockerLetter", "object.letter", 17.3, 18.2, 3.2, 4.4, -67.6, -67.54, old)
+	paper("DeliverySlip", "object.paper", 1.44, 1.5, 4, 5.2, -66.6, -65.7, old)
+	paper("MaintenanceReport", "object.paper", -32.58, -32.5, 4, 5.2, -19.4, -18.5, old)
+	paper("ManagerDiary", "object.paper", 29.2, 30.1, 3, 3.05, -61.4, -60.2, old)
+
+	for index, at in
+		{
+			{ 13.6, 3.03, -59.8 }, { 23.3, 0.03, -57.4 }, { 30.2, 2.93, -12 }, { 27.5, 0.03, -21 }, { 10.6, 0.03, -55 },
+			{ -5.6, 0.03, -65.4 }, { 30, 0.03, -40.4 }, { -4.4, 0.03, -2 }, { 9, 0.03, -32.4 }, { 30.6, 0.03, -1.6 },
+		}
+	do
+		local spot = Kit.marker(folder, `Scrap_{index}`, at[1], at[3])
+		spot.CFrame = CFrame.new(at[1], at[2], at[3])
+		spot:AddTag(Tags.ScrapSpot)
+	end
+
+	-- Quinze studs à frente de cada câmera o chão precisa estar livre (ver Horror/CameraFeed).
+	for order, camera in
+		{
+			{ "Sales", Vector3.new(-30.6, 11.6, -2), Vector3.new(-10, 0, -14) },
+			{ "Checkouts", Vector3.new(16.6, 11.6, -2), Vector3.new(2, 0, -18) },
+			{ "Corridor", Vector3.new(-31, 11.2, -38), Vector3.new(-12, 0, -38) },
+			{ "Storage", Vector3.new(0.8, 11.6, -44), Vector3.new(-22, 0, -66) },
+			{ "Station", Vector3.new(6, 11, 1.6), Vector3.new(12, 0, 36) },
+			{ "Yard", Vector3.new(-33.2, 10, -2), Vector3.new(-40, 0, -24) },
+		}
+	do
+		local spot = Kit.marker(folder, camera[1], 0, 0)
+		spot.CFrame = CFrame.lookAt(camera[2], camera[3])
+		spot:AddTag(Tags.CameraSpot)
+		spot:SetAttribute("Order", order)
+	end
 end
 
 -- Baú do caminhão encostado na doca. Só se vê com a porta aberta, e ninguém entra.
@@ -692,6 +750,7 @@ return function()
 	buildSales(root)
 	buildSideRooms(root)
 	buildBackRooms(root)
+	buildInvestigation(root)
 	buildExterior(root)
 	buildStation(root)
 	buildMessSpots(root)

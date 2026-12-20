@@ -28,6 +28,7 @@ local NightService = require(ServerScriptService.GameManager.NightService)
 local CheckoutService = require(ServerScriptService.Services.CheckoutService)
 local DockService = require(ServerScriptService.Services.DockService)
 local DoorService = require(ServerScriptService.Services.DoorService)
+local InvestigationService = require(ServerScriptService.Services.InvestigationService)
 
 type Effect = (context: any?) -> boolean?
 
@@ -39,6 +40,8 @@ local RETRY_SECONDS = 3
 local UNSEEN_PAUSE = 10
 -- Som e imagem durante a caçada.
 local HUNT_TENSION = 85
+-- Tempo de olhar em volta na sala lacrada, e por quanto tempo depois o susto ainda vale.
+local SEALED_DELAY, SEALED_TRIES = 5, 60
 
 local sessionState = ReplicatedStorage.SessionState
 local random = Random.new()
@@ -187,6 +190,15 @@ function HorrorDirector.Init()
 	end)
 	CheckoutService.Scanned:Connect(function(player: Player, checkout: Instance)
 		react("Checkout", { Player = player, Checkout = checkout })
+	end)
+	InvestigationService.SealedEntered:Connect(function(player: Player)
+		task.wait(SEALED_DELAY)
+		for _ = 1, SEALED_TRIES do
+			if InvestigationService.IsInSealed(player) and react("Sealed", { Player = player }) then
+				return
+			end
+			task.wait(1)
+		end
 	end)
 	DockService.DeliveryHook = function()
 		return react("Delivery")

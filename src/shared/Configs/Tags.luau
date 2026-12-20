@@ -23,6 +23,9 @@ local Tags = {
 	-- Por onde o Funcionário patrulha, e onde dá para se esconder dele.
 	PatrolPoint = "PatrolPoint",
 	HideSpot = "HideSpot",
+	-- Onde podem estar os papéis da senha, e de onde filmam as câmeras (atributo Order).
+	ScrapSpot = "ScrapSpot",
+	CameraSpot = "CameraSpot",
 	CustomerSpawn = "CustomerSpawn",
 	CustomerEntrance = "CustomerEntrance",
 }

@@ -65,6 +65,14 @@ test("a estrutura de pastas do projeto existe", function()
 			"StarterGui/ShopUI",
 			"StarterGui/ResultsUI",
 			"StarterGui/MenuUI",
+			"StarterGui/JournalUI",
+			"StarterGui/KeypadUI",
+			"StarterGui/CameraUI",
+			"ReplicatedStorage/Remotes/OpenKeypad",
+			"ReplicatedStorage/Remotes/InvestigationRequest",
+			"ReplicatedStorage/Remotes/OpenCameras",
+			"ReplicatedStorage/Remotes/CameraRequest",
+			"ReplicatedStorage/Remotes/EquipmentRequest",
 			"ReplicatedStorage/Remotes/PlaySound",
 			"ReplicatedStorage/Remotes/HorrorCue",
 			"ServerScriptService/Horror/HorrorDirector",
@@ -102,7 +110,7 @@ test("cada interativo tem tipo, âncora, rótulo e dados válidos", function()
 		local kind = target:GetAttribute("InteractionType")
 		byType[kind] = (byType[kind] or 0) + 1
 	end
-	for kind, expected in { Door = 10, LightSwitch = 9, Document = 3, Shelf = 15, StockCrate = 15, Checkout = 2, ReturnPoint = 1, Terminal = 1, Breaker = 1, Pump = 3, Hide = 4, Radio = 3 } do
+	for kind, expected in { Door = 10, LightSwitch = 9, Document = 11, Keypad = 1, CameraConsole = 1, Shelf = 15, StockCrate = 15, Checkout = 2, ReturnPoint = 1, Terminal = 1, Breaker = 1, Pump = 3, Hide = 4, Radio = 3 } do
 		assert(byType[kind] == expected, `{kind}: esperados {expected}, há {byType[kind]}`)
 	end
 	for _, target in interactables do
@@ -216,6 +224,29 @@ test("criaturas, carros e lugares do terror estão completos", function()
 	assert(#tagged(Tags.SecurityScreen) == 6 and #tagged(Tags.DockDoor) == 1, "monitores ou doca")
 end)
 
+test("todo documento está no mapa uma vez, e há câmeras e lugares para a senha", function()
+	local placed = {}
+	for _, target in tagged(Tags.Interactable) do
+		local id = target:GetAttribute("DocumentId")
+		if id then
+			assert(not placed[id], `{id} repetido`)
+			placed[id] = true
+		end
+	end
+	local orders = {}
+	for id, document in Documents do
+		assert(placed[id], `{id} não está no mapa`)
+		assert(not orders[document.Order], `{id}: ordem repetida`)
+		orders[document.Order] = true
+	end
+	assert(#tagged(Tags.ScrapSpot) >= 8, "poucos lugares para os papéis da senha")
+	local cameras = tagged(Tags.CameraSpot)
+	assert(#cameras == #tagged(Tags.SecurityScreen), "uma câmera por monitor")
+	for _, spot in cameras do
+		assert(Texts["camera." .. spot.Name] and spot:GetAttribute("Order"), `{spot.Name}: sem nome ou ordem`)
+	end
+end)
+
 test("há um ponto de entrada por jogador", function()
 	local count = 0
 	for _, instance in descendants do
@@ -233,7 +264,7 @@ test("o total de peças cabe no orçamento de performance", function()
 			parts += 1
 		end
 	end
-	assert(parts <= 2100, `{parts} peças`)
+	assert(parts <= 2200, `{parts} peças`)
 end)
 
 --[[
@@ -328,6 +359,22 @@ test("todas as áreas são alcançáveis a pé e a sala lacrada não é", functi
 		assert(isReached(point[1], point[2]), `inalcançável: {name}`)
 	end
 	assert(not isReached(25, -30), "a sala lacrada está acessível")
+
+	local function isNearReach(position)
+		for dx = -5, 5, 0.5 do
+			for dz = -5, 5, 0.5 do
+				if dx * dx + dz * dz <= 25 and isReached(math.round((position.X + dx) / CELL) * CELL, math.round((position.Z + dz) / CELL) * CELL) then
+					return true
+				end
+			end
+		end
+		return false
+	end
+	for _, target in descendants do
+		if target:HasTag(Tags.ScrapSpot) then
+			assert(isNearReach(target.CFrame.Position), `papel da senha inalcançável: {target.Name}`)
+		end
+	end
 
 	-- Onde jogadores e clientes param: diante de cada prateleira, pilha e posição de fila.
 	local function snap(value)

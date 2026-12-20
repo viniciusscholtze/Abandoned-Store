@@ -10,6 +10,7 @@ local GameManager = ServerScriptService.GameManager
 
 Lifecycle.run({
 	{ Name = "GameService", Module = require(GameManager.GameService) },
+	{ Name = "PlayerDataService", Module = require(Services.PlayerDataService) },
 	{ Name = "NightService", Module = require(GameManager.NightService) },
 	{ Name = "InteractionService", Module = require(Services.InteractionService) },
 	{ Name = "DoorService", Module = require(Services.DoorService) },
@@ -28,12 +29,14 @@ Lifecycle.run({
 	{ Name = "RestockService", Module = require(Services.RestockService) },
 	{ Name = "CheckoutService", Module = require(Services.CheckoutService) },
 	{ Name = "CleaningService", Module = require(Services.CleaningService) },
+	{ Name = "EquipmentService", Module = require(Services.EquipmentService) },
 	{ Name = "ShopService", Module = require(Services.ShopService) },
 	{ Name = "RewardService", Module = require(Services.RewardService) },
 	{ Name = "CreatureBuilder", Module = require(ServerScriptService.AI.CreatureBuilder) },
 	{ Name = "CustomerService", Module = require(Services.CustomerService) },
 	{ Name = "FuelService", Module = require(Services.FuelService) },
 	{ Name = "HuntService", Module = require(ServerScriptService.Horror.HuntService) },
+	{ Name = "CameraFeed", Module = require(ServerScriptService.Horror.CameraFeed) },
 	{ Name = "OutsideService", Module = require(ServerScriptService.Horror.OutsideService) },
 	{ Name = "HorrorDirector", Module = require(ServerScriptService.Horror.HorrorDirector) },
 })

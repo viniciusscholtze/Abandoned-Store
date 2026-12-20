@@ -30,6 +30,10 @@ local function pay(player: Player, team: TaskService.Summary, hasCasualties: boo
 		Multiplier = UpgradeService.GetPersonalValue(player, "Badge"),
 	})
 	EconomyService.AddMoney(player, reward.Total)
+	if not NightService.HasFailed() and player:GetAttribute("State") ~= "Dead" then
+		local best = (player:GetAttribute("BestNight") or 0) :: number
+		player:SetAttribute("BestNight", math.max(best, NightService.GetNight()))
+	end
 	ReplicatedStorage.Remotes.NightResults:FireClient(player, {
 		Night = NightService.GetNight(),
 		HasFailed = NightService.HasFailed(),

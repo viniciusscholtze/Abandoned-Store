@@ -136,13 +136,13 @@ return function()
 		assert(session:GetAttribute("UpgradeScanner") == 1, "passou do nível máximo")
 		assert(money() == 3000 - spent, "cobrou além do máximo")
 
-		for _, id in { "Speed", "Badge" } do
+		for _, id in { "Speed", "Stamina" } do
 			buy("Upgrade", id)
 			expect(function()
 				return player:GetAttribute("Upgrade" .. id) == 1
 			end, `{id} não comprada`)
 		end
-		assert(player:GetAttribute("Money") == 650, tostring(player:GetAttribute("Money")))
+		assert(player:GetAttribute("Money") == 730, tostring(player:GetAttribute("Money")))
 		expect(function()
 			return math.abs(Harness.humanoid.WalkSpeed - MovementConfig.WalkSpeed * 1.06) < 0.01
 		end, `velocidade {Harness.humanoid.WalkSpeed}`)
@@ -307,8 +307,8 @@ return function()
 		end
 		local received = player:GetAttribute("Money") - before
 		local base = EconomyConfig.Participation + EconomyConfig.Survival + tasks
-		local least = math.round(base * 1.1)
-		local most = math.round((base + EconomyConfig.MaxPerformance) * 1.1)
+		local least = base
+		local most = base + EconomyConfig.MaxPerformance
 		assert(received > least and received <= most, `recebeu {received}, esperado entre {least} e {most}`)
 		assert(hasText(playerGui.ResultsUI, Format.money(received)), "o total da tela não é o recebido")
 		print(`[TESTE] recebeu {received}, dos quais {tasks} por tarefas`)

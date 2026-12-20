@@ -2,7 +2,8 @@
 --[[
 	Melhorias compradas no computador do depósito.
 	Team usa o caixa da equipe e vale para a loja; Personal usa o dinheiro do jogador.
-	Values é o efeito em cada nível, e Base o efeito sem a melhoria. Valem durante a sessão.
+	Values é o efeito em cada nível, e Base o efeito sem a melhoria. UnlockNight e UnlockClues:
+	ver Modules/Unlocks. Todas são salvas (ver PlayerDataService).
 ]]
 export type Upgrade = {
 	Scope: "Team" | "Personal",
@@ -12,6 +13,8 @@ export type Upgrade = {
 	Base: number,
 	Values: { number },
 	Prices: { number },
+	UnlockNight: number?,
+	UnlockClues: number?,
 }
 
 local Upgrades: { [string]: Upgrade } = {
@@ -77,6 +80,7 @@ local Upgrades: { [string]: Upgrade } = {
 		Base = 1,
 		Values = { 1.1, 1.2 },
 		Prices = { 200, 400 },
+		UnlockNight = 3,
 	},
 }
 

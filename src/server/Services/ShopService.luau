@@ -1,20 +1,21 @@
 --!strict
 --[[
-	Computador do depósito: pedidos de mercadoria e melhorias.
+	Computador do depósito: pedidos de mercadoria, melhorias e equipamentos.
 
-	ShopRequest é o único RemoteEvent do cliente para o servidor. Nada do que chega por ele é
-	confiável: tipo, existência, distância, frequência e saldo são conferidos aqui.
+	Nada do que chega por ShopRequest (cliente -> servidor) é confiável: tipo, existência, distância, frequência e saldo são conferidos aqui.
 ]]
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Equipment = require(ReplicatedStorage.Configs.Equipment)
 local InteractionConfig = require(ReplicatedStorage.Configs.InteractionConfig)
 local Products = require(ReplicatedStorage.Configs.Products)
 local Tags = require(ReplicatedStorage.Configs.Tags)
 local Upgrades = require(ReplicatedStorage.Configs.Upgrades)
 local RateLimiter = require(ReplicatedStorage.Modules.RateLimiter)
 local Text = require(ReplicatedStorage.Modules.Text)
+local EquipmentService = require(script.Parent.EquipmentService)
 local InteractionService = require(script.Parent.InteractionService)
 local SupplyService = require(script.Parent.SupplyService)
 local TaskService = require(script.Parent.TaskService)
@@ -49,6 +50,8 @@ local function handle(player: Player, kind: string, id: string): (string?, { [st
 		return "notify.shop." .. SupplyService.Order(id), { name = Products[id].Name }
 	elseif kind == "Upgrade" and Upgrades[id] then
 		return "notify.shop." .. UpgradeService.Purchase(player, id), { name = Upgrades[id].Name }
+	elseif kind == "Equipment" and Equipment.Items[id] then
+		return "notify.shop." .. EquipmentService.Purchase(player, id), { name = Equipment.Items[id].Name }
 	end
 	return nil, nil
 end
@@ -67,7 +70,7 @@ local function onRequest(player: Player, kind: unknown, id: unknown)
 	end
 	-- O caixa da equipe é de todos, então todos sabem quem gastou e em quê.
 	local isTeamPurchase = textKey == "notify.shop.Ordered"
-		or (textKey == "notify.shop.Bought" and Upgrades[id].Scope == "Team")
+		or (kind == "Upgrade" and textKey == "notify.shop.Bought" and Upgrades[id].Scope == "Team")
 	Remotes.Notify:FireClient(player, textKey, values)
 	if isTeamPurchase then
 		for _, other in Players:GetPlayers() do

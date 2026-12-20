@@ -6,7 +6,8 @@
 	até a noite seguinte). O corpo de quem cai fica ancorado pelo servidor, deitado onde caiu, com
 	um ponto de resgate na pasta workspace.Downed.
 
-	Com ninguém de pé, a noite fracassa. Sozinho, há uma segunda chance (ver SurvivalConfig).
+	Com ninguém de pé, a noite fracassa. Sozinho, há uma segunda chance (ver SurvivalConfig), e o
+	kit de socorros (atributo OwnMedKit) dá mais uma, também em equipe.
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -120,10 +121,12 @@ local function createPoint(player: Player)
 	points[player] = point
 end
 
+-- Quem ainda vai se levantar por conta própria conta como de pé.
 local function countStanding(): number
 	local count = 0
 	for _, player in Players:GetPlayers() do
-		count += if SurvivalService.IsActive(player) then 1 else 0
+		local isRecovering = player:GetAttribute("State") == "Downed" and player:GetAttribute("CanRecover") == true
+		count += if SurvivalService.IsActive(player) or isRecovering then 1 else 0
 	end
 	return count
 end
@@ -172,7 +175,11 @@ local function getUp(player: Player)
 end
 
 local function hasSecondChance(player: Player): boolean
-	return #Players:GetPlayers() == 1 and (secondChances[player.UserId] or 0) < SurvivalConfig.SoloSecondChances
+	local chances = if #Players:GetPlayers() == 1 then SurvivalConfig.SoloSecondChances else 0
+	if player:GetAttribute("OwnMedKit") then
+		chances += 1
+	end
+	return (secondChances[player.UserId] or 0) < chances
 end
 
 -- Derruba quem está de pé. Retorna false se não estava.

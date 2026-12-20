@@ -4,7 +4,8 @@
 
 	Sem Trigger, são sorteados pelo HorrorDirector de tempos em tempos. Com Trigger, respondem a
 	algo que um jogador acabou de fazer:
-	  Door (abriu uma porta de serviço), Checkout (registrou um item), Delivery (chegou um pedido)
+	  Door (abriu uma porta de serviço), Checkout (registrou um item), Delivery (chegou um pedido),
+	  Sealed (entrou na sala lacrada pela primeira vez)
 	Overdue é do próprio diretor: faz tempo demais que ninguém leva um susto.
 ]]
 export type Event = {
@@ -39,6 +40,8 @@ local HorrorEvents: { Event } = {
 	{ Id = "DoorAmbush", Trigger = "Door", Chance = 0.09, Min = 18, MinNight = 1, Cooldown = 200, Weight = 1, Relief = 8, Major = true, MaxPerNight = 1, RestNights = 1 },
 	{ Id = "CheckoutCrawler", Group = "Crawler", Trigger = "Checkout", Chance = 0.06, Min = 20, MinNight = 1, Cooldown = 200, Weight = 1, Relief = 8, Major = true, MaxPerNight = 1 },
 	{ Id = "CargoThing", Trigger = "Delivery", Chance = 0.5, Min = 14, MinNight = 1, Cooldown = 150, Weight = 1, Relief = 5, Major = true, MaxPerNight = 1 },
+
+	{ Id = "SealedGuest", Trigger = "Sealed", Min = 0, MinNight = 1, Cooldown = 200, Weight = 1, Relief = 8, Major = true, MaxPerNight = 1 },
 
 	{ Id = "InYourFace", Trigger = "Overdue", Min = 10, MinNight = 1, Cooldown = 20, Weight = 1, Relief = 3, Major = true, MaxPerNight = 2 },
 

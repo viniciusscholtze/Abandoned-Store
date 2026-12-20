@@ -159,6 +159,18 @@ function Props.terminal(parent, x, zWall)
 	return model
 end
 
+-- Teclado de senha na parede, de frente para -X.
+function Props.keypad(parent, x, y, z)
+	local model = Kit.model(parent, "Keypad")
+	Kit.markInteractable(model, "Keypad", {})
+	Kit.box(model, "Case", x - 0.16, x, y - 0.75, y + 0.75, z - 0.5, z + 0.5, Styles.DarkMetal)
+	Kit.box(model, "Display", x - 0.2, x - 0.16, y + 0.38, y + 0.64, z - 0.38, z + 0.38, { Material = Enum.Material.Neon, Color = Color3.fromRGB(120, 26, 18), CanCollide = false, CastShadow = false })
+	local keys = Kit.box(model, "Keys", x - 0.2, x - 0.16, y - 0.64, y + 0.3, z - 0.38, z + 0.38, Styles.Black)
+	Kit.label(keys, { Enum.NormalId.Left }, "1 2 3\n4 5 6\n7 8 9\n* 0 #", { TextSize = 9 })
+	Kit.promptAnchor(model, Vector3.new(x - 0.5, y, z), Vector3.new(-1, 0, 0))
+	return model
+end
+
 -- Quadro de energia. cframe: no chão, encostado na parede e de frente para quem usa.
 function Props.breaker(parent, cframe)
 	local model = Kit.model(parent, "Breaker")

@@ -1,7 +1,7 @@
 --!strict
 --[[
 	Conduz o ciclo da noite: Preparation -> Shift -> Closing -> Results -> noite seguinte.
-	Começa quando o primeiro jogador entra.
+	Começa quando o primeiro jogador entra e a loja dele é carregada (ver PlayerDataService).
 
 	Uma noite fracassada (Fail) vai direto aos resultados e se repete.
 
@@ -16,6 +16,9 @@ local GameConfig = require(ReplicatedStorage.Configs.GameConfig)
 local NightConfig = require(ReplicatedStorage.Configs.NightConfig)
 local Signal = require(ReplicatedStorage.Modules.Signal)
 local NightClock = require(ServerScriptService.Data.NightClock)
+local PlayerDataService = require(ServerScriptService.Services.PlayerDataService)
+
+local LOAD_TIMEOUT = 30
 
 local sessionState = ReplicatedStorage.SessionState
 local nightStartedAt = 0
@@ -86,6 +89,7 @@ function NightService.Start()
 	while #Players:GetPlayers() == 0 do
 		Players.PlayerAdded:Wait()
 	end
+	PlayerDataService.WaitForStore(LOAD_TIMEOUT)
 	while true do
 		hasFailed = false
 		sessionState:SetAttribute("Failed", false)

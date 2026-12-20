@@ -48,6 +48,9 @@ Lifecycle.run({
 	{ Name = "InteractionController", Module = require(Controllers.InteractionController) },
 	{ Name = "NotificationController", Module = require(Controllers.NotificationController) },
 	{ Name = "DocumentController", Module = require(Controllers.DocumentController) },
+	{ Name = "KeypadController", Module = require(Controllers.KeypadController) },
+	{ Name = "CameraFeedController", Module = require(Controllers.CameraFeedController) },
+	{ Name = "EquipmentController", Module = require(Controllers.EquipmentController) },
 	{ Name = "ShopController", Module = require(Controllers.ShopController) },
 	{ Name = "ResultsController", Module = require(Controllers.ResultsController) },
 })

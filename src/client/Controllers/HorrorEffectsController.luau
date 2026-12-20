@@ -18,6 +18,7 @@ local Tags = require(ReplicatedStorage.Configs.Tags)
 local Text = require(ReplicatedStorage.Modules.Text)
 local SurfaceText = require(script.Parent.Parent.UI.SurfaceText)
 local AudioController = require(script.Parent.AudioController)
+local CameraFeedController = require(script.Parent.CameraFeedController)
 local InteractionController = require(script.Parent.InteractionController)
 local JumpscareController = require(script.Parent.JumpscareController)
 local SettingsController = require(script.Parent.SettingsController)
@@ -164,6 +165,11 @@ function cues.Blink(seconds: number)
 	tween.Completed:Once(function()
 		gui:Destroy()
 	end)
+end
+
+-- Chuvisco nas câmeras de segurança.
+function cues.FeedStatic(seconds: number)
+	CameraFeedController.Static(seconds)
 end
 
 function cues.Jumpscare(body: Model, blackSeconds: number)

@@ -20,6 +20,11 @@ local EconomyConfig = {
 	} :: { [string]: number },
 	MaxPerformance = 50,
 
+	-- Para quem lê um documento pela primeira vez, e para cada um na primeira vez em que a equipe
+	-- abre a sala lacrada.
+	ClueReward = 15,
+	SealedReward = 150,
+
 	-- Pedidos ao fornecedor: custo em relação ao preço de venda e caixas por pedido.
 	WholesaleFactor = 0.5,
 	BoxesPerOrder = 2,

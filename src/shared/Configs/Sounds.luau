@@ -25,6 +25,7 @@ local Sounds: { [string]: Sound } = {
 
 	-- Trabalho
 	Scan = { Id = 9113400139, Group = "Effects", Volume = 0.35, Range = 45 },
+	Keypad = { Id = 9113400139, Group = "Effects", Volume = 0.18, Speed = { Min = 1.5, Max = 1.6 } },
 	Register = { Id = 9113728049, Group = "Effects", Volume = 0.5, Range = 45 },
 	EntryBell = { Id = 9119643158, Group = "Effects", Volume = 0.25, Range = 90 },
 	BoxPick = { Id = 9114054266, Group = "Effects", Volume = 0.5, Range = 40, Speed = { Min = 0.9, Max = 1.1 } },

@@ -6,7 +6,9 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Upgrades = require(ReplicatedStorage.Configs.Upgrades)
+local Journal = require(ReplicatedStorage.Modules.Journal)
 local Signal = require(ReplicatedStorage.Modules.Signal)
+local Unlocks = require(ReplicatedStorage.Modules.Unlocks)
 local UpgradeRules = require(ReplicatedStorage.Modules.UpgradeRules)
 local EconomyService = require(script.Parent.EconomyService)
 
@@ -29,7 +31,7 @@ function UpgradeService.GetPersonalValue(player: Player, upgradeId: string): num
 	return UpgradeRules.getValue(Upgrades[upgradeId], getLevel(player, upgradeId))
 end
 
-function UpgradeService.Purchase(player: Player, upgradeId: string): "Bought" | "NoMoney" | "MaxLevel"
+function UpgradeService.Purchase(player: Player, upgradeId: string): "Bought" | "NoMoney" | "MaxLevel" | "Locked"
 	local upgrade = Upgrades[upgradeId]
 	local isTeam = upgrade.Scope == "Team"
 	local holder: Instance = if isTeam then sessionState else player
@@ -37,6 +39,10 @@ function UpgradeService.Purchase(player: Player, upgradeId: string): "Bought" | 
 	local price = UpgradeRules.getNextPrice(upgrade, level)
 	if not price then
 		return "MaxLevel"
+	end
+	local bestNight = (player:GetAttribute("BestNight") or 0) :: number
+	if Unlocks.getMissing(upgrade, bestNight, Journal.count(player:GetAttribute("Clues"))) then
+		return "Locked"
 	end
 	local isPaid = if isTeam
 		then EconomyService.TrySpendTeamMoney(price)

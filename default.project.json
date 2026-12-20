@@ -14,7 +14,12 @@
         "OpenShop": { "$className": "RemoteEvent" },
         "ShopRequest": { "$className": "RemoteEvent" },
         "PlaySound": { "$className": "RemoteEvent" },
-        "HorrorCue": { "$className": "RemoteEvent" }
+        "HorrorCue": { "$className": "RemoteEvent" },
+        "OpenKeypad": { "$className": "RemoteEvent" },
+        "InvestigationRequest": { "$className": "RemoteEvent" },
+        "OpenCameras": { "$className": "RemoteEvent" },
+        "CameraRequest": { "$className": "RemoteEvent" },
+        "EquipmentRequest": { "$className": "RemoteEvent" }
       },
       "SessionState": { "$className": "Configuration" }
     },
@@ -68,6 +73,18 @@
       "ResultsUI": {
         "$className": "ScreenGui",
         "$properties": { "ResetOnSpawn": false, "DisplayOrder": 11, "IgnoreGuiInset": true, "ZIndexBehavior": "Sibling", "Enabled": false }
+      },
+      "JournalUI": {
+        "$className": "ScreenGui",
+        "$properties": { "ResetOnSpawn": false, "DisplayOrder": 9, "IgnoreGuiInset": true, "ZIndexBehavior": "Sibling", "Enabled": false }
+      },
+      "KeypadUI": {
+        "$className": "ScreenGui",
+        "$properties": { "ResetOnSpawn": false, "DisplayOrder": 10, "IgnoreGuiInset": true, "ZIndexBehavior": "Sibling", "Enabled": false }
+      },
+      "CameraUI": {
+        "$className": "ScreenGui",
+        "$properties": { "ResetOnSpawn": false, "DisplayOrder": 8, "IgnoreGuiInset": true, "ZIndexBehavior": "Sibling", "Enabled": false }
       },
       "InvestigationUI": {
         "$className": "ScreenGui",

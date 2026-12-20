@@ -25,6 +25,9 @@ local Types: { [string]: TypeConfig } = {
 	Hide = { MaxDistance = 6, HoldDuration = 0, RequiresLineOfSight = false },
 	Radio = { MaxDistance = 7, HoldDuration = 0, RequiresLineOfSight = true },
 	Checkout = { MaxDistance = 7, HoldDuration = 0, RequiresLineOfSight = true },
+	Scrap = { MaxDistance = 6, HoldDuration = 0, RequiresLineOfSight = true },
+	Keypad = { MaxDistance = 7, HoldDuration = 0, RequiresLineOfSight = true },
+	CameraConsole = { MaxDistance = 7, HoldDuration = 0, RequiresLineOfSight = true },
 }
 
 local InteractionConfig = {

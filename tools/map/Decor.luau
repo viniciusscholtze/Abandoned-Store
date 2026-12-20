@@ -257,6 +257,20 @@ function Decor.beacon(parent, position)
 	glow(bulb, Color3.fromRGB(255, 132, 58), 15, 0.75)
 end
 
+-- Lâmpada nua pendurada por um fio, que ninguém apaga.
+function Decor.bareBulb(parent, x, z, y)
+	local model = Kit.model(parent, "BareBulb")
+	Kit.box(model, "Cord", x - 0.04, x + 0.04, y, Kit.WALL_HEIGHT, z - 0.04, z + 0.04, Styles.Black)
+	local glass = Kit.part(model, "Glass", Vector3.new(0.5, 0.5, 0.5), CFrame.new(x, y, z), {
+		Material = Enum.Material.Neon,
+		Color = Color3.fromRGB(214, 168, 96),
+		CanCollide = false,
+		CastShadow = false,
+	})
+	glass.Shape = Enum.PartType.Ball
+	glow(glass, Color3.fromRGB(255, 190, 110), 14, 0.6)
+end
+
 -- Totem de preços, visível da rua e da loja.
 function Decor.priceTotem(parent, x, z)
 	local model = Kit.model(parent, "PriceTotem")

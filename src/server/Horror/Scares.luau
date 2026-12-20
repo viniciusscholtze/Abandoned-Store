@@ -239,6 +239,21 @@ function Effects.WindowKnock(): boolean
 	return true
 end
 
+-- Na sala lacrada, alguém de avental aparece entre a pessoa e a única saída.
+local SEALED_GUEST = CFrame.new(20.6, 0, -28.6) * CFrame.Angles(0, math.rad(-90), 0)
+function Effects.SealedGuest(context: { Player: Player }): boolean
+	AudioService.Play("BoneCrack", SEALED_GUEST.Position + Vector3.new(0, 6, 0))
+	AudioService.PlayTo(context.Player, "Breath", SEALED_GUEST.Position)
+	return Apparition.show("Employee", SEALED_GUEST, {
+		VanishDistance = 3,
+		SeenSeconds = 0.8,
+		MaxSeconds = 14,
+		SeenRange = 20,
+		FacesPlayers = true,
+		BlackSeconds = 1.2,
+	})
+end
+
 -- As luzes se apagam uma a uma na direção do jogador.
 local CHASE_STEP = 0.2
 function Effects.LightsChase(): boolean

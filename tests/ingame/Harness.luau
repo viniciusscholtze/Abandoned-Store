@@ -160,6 +160,7 @@ Harness.character, Harness.humanoid, Harness.root = character, humanoid, root
 Harness.camera = camera
 Harness.report, Harness.test, Harness.waitUntil = report, test, waitUntil
 Harness.approach, Harness.trigger = approach, trigger
+Harness.findStandingSpot = findStandingSpot
 
 function Harness.isShown(prompt: ProximityPrompt): boolean
 	return shownPrompt == prompt

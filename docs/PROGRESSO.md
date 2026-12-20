@@ -8,8 +8,8 @@
 | 4. Multiplayer | Aprovada em 19/12/2026 |
 | 5. Terror | Refeita em 19/12/2026 depois da primeira partida; aguarda nova conferência |
 | 6. Criaturas | Implementada e testada com 1 e 2 jogadores; falta a conferência manual no fim do documento |
-| 6. Criaturas | Próxima |
-| 7 a 9 | Não iniciadas |
+| 7. Investigação, equipamento e salvamento | Implementada e testada com 1 jogador; o salvamento de verdade depende de publicar o jogo |
+| 8 e 9 | Não iniciadas |
 
 ## Pedidos para mais adiante
 
@@ -422,6 +422,58 @@ Pedido do usuário depois de jogar a Etapa 6.
 Unidade 46 de 46, arquivo 11 de 11, Etapa 5 18 de 18. Noite 2 inteira com jogador automático: 5 de 5, com 4 sustos, 3 de tela inteira.
 
 Não foram repetidas depois destas mudanças: Etapas 1, 2, 3 e 6, e o teste com dois jogadores. **O desempenho com os corpos novos não foi medido.** Também não foram vistos: a boca do Vigia se abrindo no susto e o cliente sem rosto no corpo novo.
+
+## Quarta revisão: sustos, loja velha e o lado de fora (20/12/2026)
+
+Pedido do usuário depois de jogar a terceira.
+
+- **Um susto de tela inteira para cada monstro**, com cena e grito próprios. O rosto do Vigia começa em branco e a boca se rasga; o Gerente sobe e estala o pescoço.
+- **Rastejante** vem do teto, pelo chão ou por cima do caixa enquanto se registra um item. As três vindas contam como uma, no máximo uma vez por noite.
+- **Loja envelhecida:** reboco caído, mofo, forro furado, piso faltando, poças, ferrugem, vidro trincado e lâmpadas falhando (`tools/map/Wear.luau`).
+- **Lado de fora:** os postes se apagam um a um, vultos atravessam correndo, e o Vigia avança quando a luz do posto falha, mesmo sendo olhado.
+- **Gerador:** a energia se religa nele, no pátio lateral, com uma luz fraca que nunca apaga. A loja sem energia ficou um pouco menos escura.
+
+## Etapa 7: Investigação, equipamento e salvamento
+
+### Pronto
+
+- **11 documentos**, que contam a história do corredor 7. Quatro só aparecem a partir das noites 2, 3 e 4.
+- **Diário (J):** o que já foi lido, o que falta e os números conhecidos da senha. Cada documento novo rende $15.
+- **Sala lacrada:** abre com uma senha de quatro números, sorteada a cada servidor. Cada número está em um papel rasgado, em 4 de 10 lugares. Vale $150 na primeira vez. Lá dentro, a escala já tem o nome de quem está jogando, e alguém aparece na saída.
+- **Câmeras:** seis, no painel da sala de segurança. Às vezes mostram alguém que não está na loja.
+- **Equipamento**, com o dinheiro do jogador: lanterna ($120), rádio de pilha que atrai a criatura ($180, após a noite 2) e kit de socorros ($260, com 4 pistas).
+- **Desbloqueios:** por noite sobrevivida ou por pistas. O Crachá de veterano agora pede a noite 3.
+- **Salvamento:** ver o README.
+
+### Decisões
+
+- **A loja salva é a de quem abriu o servidor.** Quem visita só fica com a noite do amigo se ela estiver à frente da sua.
+- **Trava por servidor:** dois servidores nunca gravam a mesma pessoa ao mesmo tempo. Se um cair sem soltar a trava, ela expira em 10 minutos; até lá a pessoa joga com um aviso de que nada será salvo.
+- **Quem está nas câmeras não some do lugar:** o corpo continua na sala de segurança, e pode ser pego.
+
+### Testes
+
+| Teste | Resultado |
+|---|---|
+| Unidade / arquivo montado | 53 de 53 / 12 de 12 |
+| Salvamento entre servidores, com um DataStore de mentira | Dentro dos 53: troca de servidor, visita, trava e queda do serviço |
+| Etapa 7, um jogador | 9 de 9 |
+| Etapas 1, 2, 3, 5 e 6 (regressão) | 32 de 32, 12 de 12, 15 de 15, 20 de 20 e 10 de 10 |
+| Noite 2 inteira, jogador automático | 5 de 5: 4 sustos, pelo menos 42 s entre eles |
+| Dois jogadores: cair, resgatar e morrer | 4 de 4 |
+| O Vigia do lado de fora e o gerador | 2 de 2, antes da Etapa 7 |
+
+O teste completo com dois jogadores (trabalho dividido) não foi repetido. As Etapas 1, 3 e 5, a noite e o resgate rodaram antes da última mudança, que tirou a sombra dos clientes.
+
+**Desempenho** no Studio, com 3 ou 4 clientes: 35 a 36 FPS. Duas medições deram 14 e 15 FPS com outro projeto testando ao mesmo tempo no mesmo computador. As medições variam uns 7 FPS para mais ou para menos. `studio-test.ps1 perf` mede o custo de cada parte. Celular não foi medido.
+
+### Falta conferir
+
+- [ ] Salvar e carregar em uma experiência publicada. Os testes usam um DataStore de mentira.
+- [ ] Sustos novos, volume dos gritos e o medo lá fora, jogando.
+- [ ] Toque e controle: teclado da senha, câmeras e botões de equipamento.
+- [ ] Se a lanterna não deixou o jogo claro demais.
+- [ ] Diário, câmeras e sala lacrada com dois ou mais jogadores.
 
 ## Ideias para o futuro
 

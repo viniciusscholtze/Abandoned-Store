@@ -144,11 +144,12 @@ return function()
 	task.wait(2)
 	local targets = {}
 	for _, target in CollectionService:GetTagged(Tags.Interactable) do
-		if testers[target:GetAttribute("InteractionType")] then
+		local document = Documents[target:GetAttribute("DocumentId") or ""]
+		if testers[target:GetAttribute("InteractionType")] and not (document and document.MinNight) then
 			table.insert(targets, target)
 		end
 	end
-	report("os 22 interativos da etapa chegaram ao cliente", #targets == 22, #targets)
+	report("os 26 interativos da etapa chegaram ao cliente", #targets == 26, #targets)
 	for _, target in targets do
 		test(`{target:GetAttribute("InteractionType")} {target.Name}`, function()
 			testers[target:GetAttribute("InteractionType") :: string](target)

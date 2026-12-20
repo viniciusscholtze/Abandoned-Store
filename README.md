@@ -22,6 +22,10 @@ O andamento por etapa está em [docs/PROGRESSO.md](docs/PROGRESSO.md).
 | Olhar | Mouse | Analógico direito | Arrastar na tela |
 | Correr | Shift | L3 | Botão CORRER |
 | Opções (volumes e luzes piscando) | M | Direcional para cima | Botão Opções |
+| Diário (documentos e senha) | J | Direcional para baixo | Botão Diário |
+| Lanterna, depois de comprada | F | Direcional para a esquerda | Botão Lanterna |
+| Rádio de pilha, depois de comprado | G | Direcional para a direita | Botão Rádio de pilha |
+| Trocar de câmera / sair | A e D / W ou S | LB e RB / B | Botões na tela |
 | Interagir / fechar tela | E (segurar para limpar) | X | Tocar no aviso / botão Fechar |
 
 Para ver o terror avançado sem jogar três noites antes, monte e abra `build/AbandonedStoreNoite4.rbxl`:
@@ -61,7 +65,9 @@ O código-fonte é a pasta `src`. **Alterações feitas nos scripts dentro do St
 - **Inicialização:** `ServerMain` e `ClientController` listam os módulos. `Lifecycle` roda todos os `Init` e depois os `Start`.
 - **Estado para o HUD:** o servidor escreve atributos em `ReplicatedStorage.SessionState` e no `Player`. Eles replicam sozinhos, inclusive para quem entra depois.
 - **Interações:** um objeto com a tag `Interactable` e o atributo `InteractionType` recebe um prompt do `InteractionService`, que valida vida, distância e frequência antes de chamar o serviço responsável.
-- **Só um RemoteEvent vai do cliente para o servidor:** `ShopRequest`, com o pedido ou a melhoria a comprar. O `ShopService` confere tipo, existência, distância, frequência e saldo. Os outros só descem.
+- **Quatro RemoteEvents vão do cliente para o servidor:** `ShopRequest` (comprar), `InvestigationRequest` (a senha digitada), `CameraRequest` (a câmera que se está vendo) e `EquipmentRequest` (usar um equipamento). Quem os recebe confere tipo, distância, frequência, posse e saldo. Os outros só descem.
+- **Salvamento:** o `PlayerDataService` lê os atributos do jogador para gravar e os preenche ao entrar. O formato e a conferência estão em `PlayerProfile`. Para salvar algo novo, acrescente o campo lá e em `capture` e `apply`.
+- **Pistas:** o `InvestigationService` sorteia a senha da sala lacrada a cada servidor e esconde os quatro papéis em pontos com a tag `ScrapSpot`. Os clientes só recebem os números já achados.
 - **Linha de visão dos prompts:** é conferida no cliente pelo `PromptSightController`, porque a do Roblox também é bloqueada por pessoas.
 - **Terror:** o `HorrorDirector` calcula a tensão e sorteia um acontecimento; cada um é uma função nos módulos de `src/server/Horror`. Os que têm `Trigger` respondem ao jogador (abrir porta, abastecer, receber pedido). Só há um susto (`Major`) por vez. Para criar outro, acrescente a função e a linha em `HorrorEvents`.
 - **Caçada:** o `HuntService` decide quando, o `HunterBrain` (só regras) decide o estado e o `Hunter` age, com os sentidos de `HunterSenses` e as pernas de `HunterMotion`. O `CreatureController` de cada cliente suaviza e anima.
@@ -82,6 +88,8 @@ Preço, estoque, capacidade, aparência e cor da caixa ficam em `src/shared/Conf
 | Tarefas, metas e recompensas | `Tasks.luau` |
 | Pagamento no fim da noite e preço dos pedidos | `EconomyConfig.luau` |
 | Melhorias, preços e efeitos | `Upgrades.luau` |
+| Equipamentos, preços, bateria e o que os libera | `Equipment.luau` |
+| Textos dos documentos e a noite em que cada um aparece | `Documents.luau` |
 | Bagunças e ritmo em que surgem | `Messes.luau` |
 | Tensão por noite, intervalo entre sustos e luz de cada fase | `HorrorConfig.luau` |
 | Quais acontecimentos existem e quando podem ocorrer | `HorrorEvents.luau` |
@@ -144,6 +152,16 @@ Para testar dentro do jogo, rode depois um dos comandos abaixo. Ele abre o Studi
 .\tools\studio-test.ps1 stage6 -TimeoutSeconds 500
 ```
 
+```powershell
+.\tools\studio-test.ps1 stage7
+```
+
+O Vigia do lado de fora e o gerador:
+
+```powershell
+.\tools\studio-test.ps1 outside
+```
+
 Para experimentar a caçada sem jogar uma noite inteira, gere `build/AbandonedStoreCacada.rbxl`, em que ela começa em menos de 1 minuto:
 
 ```powershell
@@ -174,6 +192,18 @@ Ficam em `.tools`, fora do Git. Em outro computador, baixe e extraia:
 | `.tools/lune` | github.com/lune-org/lune | 0.11.2 |
 | `.tools/luau-lsp` | github.com/JohnnyMorganz/luau-lsp | 1.71.0 |
 | `.tools/types/globalTypes.d.luau` | `scripts/` do repositório do luau-lsp | – |
+
+## Salvamento
+
+Só funciona com o jogo publicado. Sem isso, o Output avisa uma vez e o progresso vale até o servidor fechar.
+
+1. No Studio, abra `build/AbandonedStore.rbxl` e use *Arquivo > Publicar no Roblox como…*. Deixe a experiência **privada** enquanto testa.
+2. Em *Arquivo > Configurações da experiência > Segurança*, ligue **Permitir acesso do Studio aos serviços de API**. Serve só para testar o salvamento pelo Studio; no jogo publicado ele funciona sem isso.
+3. Jogue pelo site ou pelo aplicativo do Roblox, compre algo, saia e volte.
+
+O atalho da Área de Trabalho abre o arquivo local, que não é o publicado: nele o progresso não é salvo. Depois de cada mudança no jogo, publique de novo por cima da mesma experiência.
+
+São salvos: dinheiro, melhorias e equipamentos do jogador, documentos lidos, melhor noite e a loja (noite, caixa e melhorias da equipe). A loja de um servidor novo é a do primeiro que entra.
 
 ## Antes de publicar
 
