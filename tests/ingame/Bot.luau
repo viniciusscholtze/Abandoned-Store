@@ -105,11 +105,33 @@ function jobs.restorePower()
 	end
 end
 
+-- Passa a caçada dentro de um armário, saindo só para respirar.
+local function hide()
+	local spots = CollectionService:GetTagged(Tags.HideSpot)
+	local spot = spots[random:NextInteger(1, #spots)]
+	Harness.trigger(Harness.approach(spot))
+	Harness.waitUntil(function()
+		return not player:GetAttribute("Hidden") or not ReplicatedStorage.SessionState:GetAttribute("Hunt")
+	end, 30)
+	if player:GetAttribute("Hidden") then
+		Harness.trigger(spot.PromptAnchor.InteractionPrompt)
+		task.wait(0.5)
+	end
+end
+
 -- names: quais serviços fazer; sem a lista, os da Etapa 4.
 function Bot.work(deadline, names)
 	names = names or { "restock", "serve", "clean" }
 	local done, missed = 0, 0
 	while workspace:GetServerTimeNow() < deadline do
+		if player:GetAttribute("State") ~= "Active" then
+			task.wait(0.5)
+			continue
+		elseif ReplicatedStorage.SessionState:GetAttribute("Hunt") then
+			pcall(hide)
+			task.wait(0.1)
+			continue
+		end
 		-- Outro jogador pode terminar o serviço no meio do caminho.
 		if pcall(jobs[names[random:NextInteger(1, #names)]]) then
 			done += 1

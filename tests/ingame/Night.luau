@@ -18,14 +18,39 @@ return function()
 		creatures[creature.Name] = (creatures[creature.Name] or 0) + 1
 	end)
 	local startedAt = os.clock()
+	-- O jogador automático salta de uma tarefa a outra: vale também onde ele estava há pouco.
+	local trail = {}
+	task.spawn(function()
+		while true do
+			table.insert(trail, 1, Harness.camera.CFrame.Position)
+			trail[16] = nil
+			task.wait(0.15)
+		end
+	end)
+	local function isNear(position)
+		for _, spot in trail do
+			if (position - spot).Magnitude <= FELT_RANGE then
+				return true
+			end
+		end
+		return false
+	end
 	ReplicatedStorage.Remotes.HorrorCue.OnClientEvent:Connect(function(name, position)
 		cues[name] = (cues[name] or 0) + 1
-		if name == "Scare" and (position - Harness.camera.CFrame.Position).Magnitude <= FELT_RANGE then
+		if name == "Scare" and isNear(position) then
 			longest = math.max(longest, os.clock() - lastAt)
 			shortest = if #scares > 0 then math.min(shortest, os.clock() - lastAt) else shortest
 			lastAt = os.clock()
 			table.insert(scares, math.round(os.clock() - startedAt))
 		end
+	end)
+	local falls, wasHunted = 0, false
+	Harness.player:GetAttributeChangedSignal("State"):Connect(function()
+		falls += if Harness.player:GetAttribute("State") == "Downed" then 1 else 0
+	end)
+	session:GetAttributeChangedSignal("Hunt"):Connect(function()
+		wasHunted = wasHunted or session:GetAttribute("Hunt") == true
+		print(`[TESTE] caçada {if session:GetAttribute("Hunt") then "começou" else "acabou"} aos {math.round(os.clock() - startedAt)} s`)
 	end)
 	local duration = 0
 	for _, phase in NightConfig.Phases do
@@ -38,8 +63,13 @@ return function()
 	Harness.test(`a noite {session:GetAttribute("Night")} rende de 4 a 9 sustos sentidos`, function()
 		assert(#scares >= 4 and #scares <= 9, `{#scares}`)
 	end)
+	Harness.test("a caçada acontece da noite 2 em diante, e dá para sobreviver a ela", function()
+		assert(wasHunted == (session:GetAttribute("Night") >= 2), `caçada: {wasHunted}`)
+		assert(session:GetAttribute("Failed") ~= true and falls <= 1, `{falls} quedas`)
+	end)
 	Harness.test("há respiro entre os sustos, sem passar tempo demais", function()
-		assert(shortest >= 30, `dois em {math.round(shortest)} s`)
+		-- Na caçada, golpes seguidos são possíveis.
+		assert(wasHunted or shortest >= 30, `dois em {math.round(shortest)} s`)
 		assert(longest <= 140, `{math.round(longest)} s sem susto`)
 	end)
 	Harness.test("o repositor aparece no máximo duas vezes", function()

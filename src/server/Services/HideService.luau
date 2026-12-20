@@ -86,8 +86,8 @@ function HideService.Init()
 		GetActionText = function(spot)
 			return Text.get(if spot:GetAttribute("OccupantId") then "action.unhide" else "action.hide")
 		end,
-		GetObjectText = function(spot)
-			return Text.get(if spot:GetAttribute("OccupantId") then "object.hideSpotBusy" else "object.hideSpot")
+		GetObjectText = function()
+			return Text.get("object.hideSpot")
 		end,
 		Interact = function(player, spot)
 			local occupantId = spot:GetAttribute("OccupantId")

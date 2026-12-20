@@ -15,6 +15,8 @@ local HuntConfig = {
 	Enabled = true,
 	Hunts = Hunts,
 	CreatureId = "Employee",
+	-- Brilho das luzes internas enquanto ela está na loja (ver HorrorConfig.LightLevel).
+	LightLevel = 0.28,
 
 	Speed = { Patrol = 7, Detect = 0, Search = 10, Chase = 18, Return = 13 } :: { [string]: number },
 

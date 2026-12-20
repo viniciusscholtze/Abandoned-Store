@@ -145,7 +145,7 @@ end
 -- Algo que um jogador fez pode render um susto. Retorna true se rendeu (e já começou).
 local function react(trigger: string, context: any?): boolean
 	local phase, now = NightService.GetPhase(), os.clock()
-	local isResting = phase == nil or phase == "Results" or HuntService.IsActive()
+	local isResting = phase == nil or phase == "Results" or HuntService.IsNear()
 	if not HorrorConfig.Enabled or isResting or isScaring then
 		return false
 	end
@@ -215,7 +215,7 @@ function HorrorDirector.Start()
 		end
 		sessionState:SetAttribute("Tension", math.round(tension))
 		local now = os.clock()
-		if not isResting and not isScaring and not isHunt and now >= nextAt then
+		if not isResting and not isScaring and not HuntService.IsNear() and now >= nextAt then
 			tryNext(now, phase :: string, tension)
 		end
 	end

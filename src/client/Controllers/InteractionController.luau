@@ -18,7 +18,8 @@ local Theme = require(UI.Theme)
 
 local InteractionController = {}
 
-local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+local localPlayer = Players.LocalPlayer
+local playerGui = localPlayer:WaitForChild("PlayerGui")
 
 local panel: TextButton
 local keyLabel: TextLabel
@@ -157,6 +158,12 @@ local function clear()
 	holdBar.Visible = false
 end
 
+-- Caído ou morto, o servidor recusa tudo: não há o que mostrar.
+local function updateVisibility()
+	local isActive = localPlayer:GetAttribute("State") == "Active"
+	panel.Visible = currentPrompt ~= nil and isActive and os.clock() >= hiddenUntil
+end
+
 local function show(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInputType)
 	if prompt.Style ~= Enum.ProximityPromptStyle.Custom then
 		return
@@ -180,18 +187,14 @@ local function show(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInpu
 		end))
 	end
 	panel.Active = inputType == Enum.ProximityPromptInputType.Touch
-	panel.Visible = os.clock() >= hiddenUntil
+	updateVisibility()
 end
 
 -- Esconde o aviso por um instante, para não cobrir um susto. A interação continua valendo.
 function InteractionController.HideFor(seconds: number)
 	hiddenUntil = os.clock() + seconds
-	panel.Visible = false
-	task.delay(seconds, function()
-		if currentPrompt and os.clock() >= hiddenUntil then
-			panel.Visible = true
-		end
-	end)
+	updateVisibility()
+	task.delay(seconds, updateVisibility)
 end
 
 function InteractionController.Start()
@@ -199,6 +202,7 @@ function InteractionController.Start()
 	createHoldBar(screen)
 	createPanel(screen)
 	ProximityPromptService.PromptShown:Connect(show)
+	localPlayer:GetAttributeChangedSignal("State"):Connect(updateVisibility)
 	ProximityPromptService.PromptHidden:Connect(function(prompt: ProximityPrompt)
 		if prompt == currentPrompt then
 			clear()

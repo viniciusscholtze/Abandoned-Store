@@ -66,7 +66,6 @@ local Texts: { [string]: string } = {
 	["object.equipment"] = "Equipamento sujo",
 	["object.expired"] = "Produtos vencidos",
 	["object.hideSpot"] = "Armário",
-	["object.hideSpotBusy"] = "Armário ocupado",
 	["object.radio"] = "Rádio",
 	["object.checkout"] = "Caixa {number}",
 
