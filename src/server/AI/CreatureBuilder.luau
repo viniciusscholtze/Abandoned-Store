@@ -20,8 +20,11 @@ local CreatureBuilder = {}
 
 local ATTEMPTS = 3
 local VOID = Color3.fromRGB(4, 3, 4)
-local TOOTH = Color3.fromRGB(206, 194, 156)
-local GUM = Color3.fromRGB(58, 14, 14)
+local TOOTH = Color3.fromRGB(198, 182, 132)
+local GUM = Color3.fromRGB(70, 18, 20)
+local BLOOD = Color3.fromRGB(52, 6, 8)
+local BRUISE = Color3.fromRGB(44, 22, 34)
+local GRIME = Color3.fromRGB(26, 22, 16)
 
 -- Do quadril para fora, para cada peça já encontrar a anterior no lugar.
 local JOINTS: { Joint } = {
@@ -140,48 +143,108 @@ local function block(size: Vector3, color: Color3, cframe: CFrame, parent: Insta
 	return part
 end
 
--- Dentes irregulares em arco. width e height são os da boca.
+-- Peças da boca: o susto de tela inteira as afasta para abri-la (ver JumpscareController).
+local function mouthBall(size: Vector3, color: Color3, cframe: CFrame, parent: Instance, isWet: boolean?)
+	local part = ball(size, color, cframe, parent, if isWet then Enum.Material.SmoothPlastic else nil)
+	part.Reflectance = if isWet then 0.06 else 0
+	part:SetAttribute("Mouth", true)
+end
+
+-- Dentes finos e tortos, em arco, que nascem de dentro da gengiva.
 local function addTeeth(head: CFrame, center: Vector3, width: number, height: number, count: number, length: number, parent: Instance)
 	local random = Random.new(count * 31)
 	for _, direction in { 1, -1 } do
 		for index = 1, count do
+			if random:NextNumber() < 0.1 then
+				continue -- falta um
+			end
 			local across = (index - (count + 1) / 2) / ((count - 1) / 2)
-			local arch = 1 - across * across * 0.75
-			local size = Vector3.new(width / count * 0.86, length * random:NextNumber(0.65, 1.15), 0.05)
+			local arch = math.sqrt(math.max(0.08, 1 - across * across * 0.92))
+			local tall = length * random:NextNumber(0.7, 1.7)
+			local size = Vector3.new(width / count * random:NextNumber(0.75, 1.05), tall, 0.085)
 			local position = center
-				+ Vector3.new(across * width * 0.44, direction * (height * 0.46 * arch - size.Y * 0.4), across * across * 0.12)
-			local tilt = CFrame.Angles(0, -across * 0.5, random:NextNumber(-0.14, 0.14))
-			block(size, TOOTH, head * CFrame.new(position) * tilt, parent)
+				+ Vector3.new(across * width * 0.47, direction * (height * 0.5 * arch - tall * 0.3), math.abs(across) ^ 2 * 0.16)
+			local tilt = CFrame.Angles(direction * 0.22, -across * 0.7, random:NextNumber(-0.22, 0.22))
+			local shade = random:NextNumber(0.6, 1)
+			local color = Color3.new(TOOTH.R * shade, TOOTH.G * shade * 0.97, TOOTH.B * shade * 0.82)
+			mouthBall(size, color, head * CFrame.new(position) * tilt, parent, true)
+		end
+	end
+end
+
+-- Fios de pele que ainda prendem o maxilar, e sangue seco escorrido.
+local function addStrands(look: Look, head: CFrame, center: Vector3, width: number, height: number, parent: Instance)
+	local random = Random.new(77)
+	local skin = Color3.fromHex(look.Colors.Head)
+	for _, side in { -1, 1 } do
+		for index = 0, 2 do
+			local x = side * width * (0.53 - index * 0.075)
+			local size = Vector3.new(0.035, height * random:NextNumber(0.7, 0.98), 0.035)
+			mouthBall(size, skin:Lerp(GUM, 0.35 + index * 0.15), head * CFrame.new(center + Vector3.new(x, 0, 0.05)) * CFrame.Angles(0, 0, side * 0.1), parent)
+		end
+	end
+	for _ = 1, 5 do
+		local size = Vector3.new(random:NextNumber(0.05, 0.11), random:NextNumber(0.2, 0.5), 0.05)
+		local at = center + Vector3.new(random:NextNumber(-0.4, 0.4) * width, -height * 0.5 - size.Y * 0.4, 0.06)
+		mouthBall(size, BLOOD, head * CFrame.new(at), parent, true)
+	end
+end
+
+local function addMouth(look: Look, head: CFrame, size: Vector3, center: Vector3, width: number, height: number, teeth: number, parent: Instance)
+	local inside = center + Vector3.new(0, 0, size.Z * 0.04)
+	mouthBall(Vector3.new(width * 1.2, height * 1.14, size.Z * 0.4), GUM, head * CFrame.new(inside), parent, true)
+	mouthBall(Vector3.new(width, height, size.Z * 0.46), VOID, head * CFrame.new(center), parent)
+	-- Língua, no fundo.
+	local tongue = center + Vector3.new(0, -height * 0.26, -size.Z * 0.17)
+	mouthBall(Vector3.new(width * 0.5, height * 0.2, size.Z * 0.2), BLOOD:Lerp(GUM, 0.4), head * CFrame.new(tongue), parent, true)
+	addTeeth(head, center + Vector3.new(0, 0, -size.Z * 0.2), width, height, teeth, size.Y * 0.12, parent)
+	addStrands(look, head, center + Vector3.new(0, 0, -size.Z * 0.16), width, height, parent)
+end
+
+local function addEyes(look: Look, head: CFrame, size: Vector3, front: number, parent: Instance)
+	local skin = Color3.fromHex(look.Colors.Head)
+	for _, side in { -1, 1 } do
+		-- Um olho um pouco mais baixo e maior que o outro.
+		local scale = if side < 0 then 1.12 else 0.94
+		local at = head * CFrame.new(side * size.X * 0.21, size.Y * (if side < 0 then 0.05 else 0.08), front)
+		ball(Vector3.new(size.X * 0.4, size.Y * 0.28, size.Z * 0.2) * scale, skin:Lerp(BRUISE, 0.75), at * CFrame.new(0, 0, size.Z * 0.02), parent)
+		ball(Vector3.new(size.X * 0.29, size.Y * 0.2, size.Z * 0.24) * scale, VOID, at, parent)
+		if look.Face.Eyes == "Pinpoints" then
+			local glow = at * CFrame.new(0, 0, -size.Z * 0.115)
+			ball(Vector3.one * size.X * 0.05, Color3.fromRGB(236, 226, 190), glow, parent, Enum.Material.Neon)
+		else
+			-- Escorreu.
+			local tear = at * CFrame.new(0, -size.Y * 0.19, size.Z * 0.02)
+			ball(Vector3.new(size.X * 0.06, size.Y * 0.3, size.Z * 0.1), VOID:Lerp(BLOOD, 0.5), tear, parent)
 		end
 	end
 end
 
 local function addFace(look: Look, head: CFrame, size: Vector3, parent: Instance)
 	local front = -size.Z * 0.43
-	local eyes, mouth = look.Face.Eyes, look.Face.Mouth
-	if eyes ~= "None" then
-		for _, side in { -1, 1 } do
-			local at = head * CFrame.new(side * size.X * 0.2, size.Y * 0.07, front)
-			ball(Vector3.new(size.X * 0.3, size.Y * 0.2, size.Z * 0.28), VOID, at, parent)
-			if eyes == "Pinpoints" then
-				local glow = at * CFrame.new(0, 0, -size.Z * 0.13)
-				ball(Vector3.one * size.X * 0.055, Color3.fromRGB(236, 226, 190), glow, parent, Enum.Material.Neon)
-			end
-		end
+	if look.Face.Eyes ~= "None" then
+		addEyes(look, head, size, front, parent)
 	end
-	if mouth == "Scream" then
+	if look.Face.Mouth == "Scream" then
 		-- O maxilar caiu muito além do que deveria.
-		local width, height = size.X * 0.5, size.Y * 0.62
-		local center = Vector3.new(0, -size.Y * 0.4, front + size.Z * 0.02)
-		ball(Vector3.new(width * 1.18, height * 1.12, size.Z * 0.42), GUM, head * CFrame.new(center + Vector3.new(0, 0, 0.03)), parent)
-		ball(Vector3.new(width, height, size.Z * 0.46), VOID, head * CFrame.new(center), parent)
-		addTeeth(head, center + Vector3.new(0, 0, -size.Z * 0.2), width, height, 7, size.Y * 0.13, parent)
-	elseif mouth == "Grin" then
-		local width, height = size.X * 0.92, size.Y * 0.36
-		local center = Vector3.new(0, -size.Y * 0.16, front + size.Z * 0.06)
-		ball(Vector3.new(width * 1.08, height * 1.16, size.Z * 0.5), GUM, head * CFrame.new(center + Vector3.new(0, 0, 0.03)), parent)
-		ball(Vector3.new(width, height, size.Z * 0.54), VOID, head * CFrame.new(center), parent)
-		addTeeth(head, center + Vector3.new(0, 0, -size.Z * 0.24), width, height, 11, size.Y * 0.16, parent)
+		addMouth(look, head, size, Vector3.new(0, -size.Y * 0.4, front + size.Z * 0.02), size.X * 0.52, size.Y * 0.62, 9, parent)
+	elseif look.Face.Mouth == "Grin" then
+		addMouth(look, head, size, Vector3.new(0, -size.Y * 0.16, front + size.Z * 0.06), size.X * 0.94, size.Y * 0.34, 15, parent)
+	end
+end
+
+-- Sujeira e sangue na roupa, sempre nos mesmos lugares para cada criatura.
+local function addStains(frames: { [string]: CFrame }, parts: { [string]: BasePart }, look: Look, body: Model)
+	local random = Random.new(look.Body % 9973 + #look.Colors.Torso)
+	for _, name in { "UpperTorso", "LowerTorso" } do
+		local size = parts[name].Size * getScale(look, name)
+		for _ = 1, 4 do
+			local extent = Vector3.new(random:NextNumber(0.2, 0.55), random:NextNumber(0.25, 0.8), 0.12)
+			local side = if random:NextNumber() < 0.75 then -1 else 1
+			local at = Vector3.new(random:NextNumber(-0.32, 0.32) * size.X, random:NextNumber(-0.35, 0.35) * size.Y, side * size.Z * 0.44)
+			local stain = ball(extent, if random:NextNumber() < 0.6 then BLOOD else GRIME, frames[name] * CFrame.new(at), body)
+			stain.Name = "Stain"
+		end
 	end
 end
 
@@ -317,6 +380,31 @@ local function addClothes(look: Look, frames: { [string]: CFrame }, parts: { [st
 	end
 end
 
+-- Braços a mais, cópias dos de verdade, abertos em leque a partir do tronco.
+local function addExtraArms(look: Look, frames: { [string]: CFrame }, parts: { [string]: BasePart }, finished: Model)
+	for index = 1, look.ExtraArms or 0 do
+		local side = if index % 2 == 0 then "Left" else "Right"
+		local direction = if side == "Left" then -1 else 1
+		local shoulder = frames.UpperTorso * CFrame.new(direction * 0.5, -0.25 * index, 0.1)
+		local turn = shoulder * CFrame.Angles(0.25 * index, direction * 0.4 * index, direction * (0.5 + 0.28 * index))
+		local origin = frames[side .. "UpperArm"]
+		local limb = getLimb(finished, side .. "ArmExtra" .. index)
+		setPivot(limb, shoulder.Position)
+		for _, name in { "UpperArm", "LowerArm", "Hand" } do
+			local full = side .. name
+			local piece = parts[full]:Clone() :: MeshPart
+			piece:ClearAllChildren()
+			piece.Size = parts[full].Size * getScale(look, full)
+			piece.CFrame = turn * CFrame.new(0, -0.6, 0) * origin:ToObjectSpace(frames[full])
+			piece.Color = getColor(look, full)
+			piece.TextureID = ""
+			piece.Material = Enum.Material.Sand
+			prepare(piece)
+			piece.Parent = limb
+		end
+	end
+end
+
 local function rebuild(template: Model, look: Look)
 	local rig = getRig(look.Body)
 	local headRig = if look.Head then getRig(look.Head) else rig
@@ -367,6 +455,8 @@ local function rebuild(template: Model, look: Look)
 		addHair(look, if look.Hair == look.Body then rig else getRig(look.Hair), frames.Head, headLimb)
 	end
 	addClothes(look, frames, parts, body)
+	addStains(frames, parts, look, body)
+	addExtraArms(look, frames, parts, finished)
 
 	for _, child in template:GetChildren() do
 		if child:IsA("Model") then

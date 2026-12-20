@@ -20,7 +20,7 @@ end)
 local trigger = Instance.new("RemoteFunction")
 trigger.Name = "TestTrigger"
 trigger.OnServerInvoke = function(player, eventId, target)
-	local context = { Player = player, Door = target, Pump = target }
+	local context = { Player = player, Door = target, Checkout = target }
 	return require(game:GetService("ServerScriptService").Horror.HorrorDirector).Trigger(eventId, context)
 end
 trigger.Parent = ReplicatedStorage

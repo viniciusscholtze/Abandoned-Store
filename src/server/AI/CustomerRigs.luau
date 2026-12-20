@@ -13,10 +13,10 @@ local CollisionGroups = require(ServerScriptService.GameManager.CollisionGroups)
 
 local CustomerRigs = {}
 
--- Animações padrão do próprio Roblox para R15.
-local IDLE_ANIMATION = "rbxassetid://507766388"
-local WALK_ANIMATION = "rbxassetid://507777826"
-local WALK_ANIMATION_SPEED = 8 -- velocidade em que os passos combinam com o chão
+-- Pacote Rthro do próprio Roblox, feito para corpos de proporção humana.
+local IDLE_ANIMATION = "rbxassetid://2510197257"
+local WALK_ANIMATION = "rbxassetid://2510202577"
+local WALK_ANIMATION_SPEED = 9 -- velocidade em que os passos combinam com o chão
 
 local DISABLED_STATES = {
 	Enum.HumanoidStateType.Climbing,

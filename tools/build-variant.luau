@@ -6,6 +6,7 @@
 	  lune run tools/build-variant stage3   build/TesteEtapa3.rbxl
 	  lune run tools/build-variant stage5   build/TesteEtapa5.rbxl
 	  lune run tools/build-variant stage6   build/TesteEtapa6.rbxl
+	  lune run tools/build-variant outside  build/TesteFora.rbxl: o Vigia e o gerador
 	  lune run tools/build-variant night 2  build/TesteNoite.rbxl: joga a noite 2 inteira
 	  lune run tools/build-variant night4   build/AbandonedStoreNoite4.rbxl: começa na noite 4
 	  lune run tools/build-variant hunt     build/AbandonedStoreCacada.rbxl: a caçada em menos de 1 min
@@ -147,6 +148,18 @@ VARIANTS = {
 			configure(game, "NightConfig", { ['"Preparation", Seconds = 60'] = '"Preparation", Seconds = 900' })
 		end,
 	},
+	-- O lado de fora, sem sustos sorteados nem caçada.
+	outside = {
+		Output = "build/TesteFora.rbxl",
+		Apply = function(game, scripts)
+			addTests(scripts, { "Outside" })
+			addServerSide(game)
+			configure(game, "HorrorConfig", { ["FirstEventDelay = 20"] = "FirstEventDelay = 9999" })
+			configure(game, "HuntConfig", { ["Enabled = true"] = "Enabled = false" })
+			configure(game, "CustomerConfig", { ["Enabled = true"] = "Enabled = false" })
+			configure(game, "NightConfig", { ['"Preparation", Seconds = 60'] = '"Preparation", Seconds = 900' })
+		end,
+	},
 	-- Para experimentar a caçada sem jogar uma noite: noite 2, com preparação e expediente curtos.
 	hunt = {
 		Output = "build/AbandonedStoreCacada.rbxl",
@@ -216,7 +229,7 @@ VARIANTS = {
 }
 
 local variant = VARIANTS[process.args[1]]
-assert(variant, "informe a variante: stage1, stage2, stage3, stage5, stage6, hunt, night, night4, multi, rescue ou remote")
+assert(variant, "informe a variante: stage1, stage2, stage3, stage5, stage6, outside, hunt, night, night4, multi, rescue ou remote")
 
 local game = roblox.deserializePlace(fs.readFile("build/AbandonedStore.rbxl"))
 variant.Apply(game, game:GetService("StarterPlayer"):FindFirstChild("StarterPlayerScripts"))

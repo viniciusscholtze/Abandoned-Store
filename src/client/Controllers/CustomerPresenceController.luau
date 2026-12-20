@@ -1,5 +1,8 @@
 --!strict
--- Passos e falas dos clientes. O servidor publica a fala no atributo Line do corpo.
+--[[
+	O que faz um cliente parecer vivo: passos, falas, piscar de olhos e a cabeça que acompanha quem
+	chega perto. O servidor publica a fala no atributo Line do corpo.
+]]
 local RunService = game:GetService("RunService")
 
 local UI = script.Parent.Parent.UI
@@ -18,7 +21,20 @@ local STEP_SPEED = 9
 local MIN_SPEED = 1.5
 local SPEECH_RANGE = 45
 
-type Presence = { Root: BasePart, Steps: Sound, LastPosition: Vector3 }
+-- Alcance do olhar e quanto a cabeça vira, em graus.
+local GAZE_RANGE, GAZE_LIMIT, GAZE_RESPONSE = 14, 62, 4
+local BLINK_SECONDS = 0.13
+
+type Presence = {
+	Root: BasePart,
+	Steps: Sound,
+	LastPosition: Vector3,
+	Neck: Motor6D?,
+	Yaw: number,
+	Face: FaceControls?,
+	NextBlink: number,
+}
+local random = Random.new()
 local presences: { [Instance]: Presence } = {}
 
 local function createSpeech(model: Instance, root: BasePart)
@@ -78,7 +94,17 @@ local function bind(model: Instance)
 	steps.RollOffMaxDistance = STEP_RANGE
 	steps.SoundGroup = game:GetService("SoundService"):FindFirstChild("Effects") :: SoundGroup
 	steps.Parent = root
-	presences[model] = { Root = root, Steps = steps, LastPosition = root.Position }
+	local head = model:WaitForChild("Head", 5)
+	local neck = head and head:FindFirstChild("Neck")
+	presences[model] = {
+		Root = root,
+		Steps = steps,
+		LastPosition = root.Position,
+		Neck = if neck and neck:IsA("Motor6D") then neck else nil,
+		Yaw = 0,
+		Face = if head then head:FindFirstChildOfClass("FaceControls") else nil,
+		NextBlink = os.clock() + random:NextNumber(1, 5),
+	}
 	if not root:FindFirstChild("Speech") then
 		createSpeech(model, root)
 	end
@@ -92,6 +118,30 @@ local function unbind(model: Instance)
 	end
 end
 
+-- Depois das animações do quadro, para o giro se somar a elas.
+local function updateFace(model: Instance, presence: Presence, dt: number)
+	local now = os.clock()
+	local neck = presence.Neck
+	if neck then
+		local offset = presence.Root.CFrame:PointToObjectSpace(workspace.CurrentCamera.CFrame.Position)
+		local yaw = math.atan2(-offset.X, -offset.Z)
+		local isNear = offset.Magnitude < GAZE_RANGE and math.abs(math.deg(yaw)) < GAZE_LIMIT + 40
+		local limit = math.rad(GAZE_LIMIT)
+		local goal = if isNear then math.clamp(yaw, -limit, limit) else 0
+		presence.Yaw += (goal - presence.Yaw) * math.min(1, dt * GAZE_RESPONSE)
+		neck.Transform *= CFrame.Angles(0, presence.Yaw, 0)
+	end
+	local face = presence.Face
+	if face then
+		local isClosed = now > presence.NextBlink
+		if now > presence.NextBlink + BLINK_SECONDS then
+			presence.NextBlink = now + random:NextNumber(2, 6)
+		end
+		face.LeftEyeClosed, face.RightEyeClosed = if isClosed then 1 else 0, if isClosed then 1 else 0
+		face.JawDrop = if model:GetAttribute("Line") then math.max(0, math.sin(now * 13)) * 0.45 else 0
+	end
+end
+
 function CustomerPresenceController.Start()
 	local folder = workspace:WaitForChild("Customers", 30)
 	if not folder then
@@ -102,6 +152,11 @@ function CustomerPresenceController.Start()
 	for _, model in folder:GetChildren() do
 		task.spawn(bind, model)
 	end
+	RunService.PreSimulation:Connect(function(dt: number)
+		for model, presence in presences do
+			updateFace(model, presence, dt)
+		end
+	end)
 	local elapsed = 0
 	RunService.Heartbeat:Connect(function(dt: number)
 		elapsed += dt

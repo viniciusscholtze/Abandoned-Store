@@ -59,6 +59,18 @@ local Sounds: { [string]: Sound } = {
 	BulbBuzz = { Id = 9112823813, Group = "Horror", Volume = 0.35, Range = 45 },
 	Static = { Id = 9119583122, Group = "Horror", Volume = 0.3, Range = 50, Speed = { Min = 0.85, Max = 1.1 } },
 	Jumpscare = { Id = 9116302511, Group = "Horror", Volume = 0.7, Speed = { Min = 0.72, Max = 0.82 } },
+	-- Um grito para cada criatura, e o golpe comum a todas
+	ScreamStocker = { Id = 9125474518, Group = "Horror", Volume = 0.7, Speed = { Min = 0.7, Max = 0.78 } },
+	ScreamWatcher = { Id = 9114038256, Group = "Horror", Volume = 0.7, Speed = { Min = 0.95, Max = 1.05 } },
+	ScreamManager = { Id = 9114038441, Group = "Horror", Volume = 0.7, Speed = { Min = 0.72, Max = 0.8 } },
+	ScreamCrawler = { Id = 9125478014, Group = "Horror", Volume = 0.7, Speed = { Min = 0.85, Max = 0.95 } },
+	ScreamCargo = { Id = 9116967612, Group = "Horror", Volume = 0.7, Speed = { Min = 0.75, Max = 0.85 } },
+	ScareHit = { Id = 9117314924, Group = "Horror", Volume = 0.6 },
+	Scuttle = { Id = 9113982943, Group = "Horror", Volume = 0.7, Range = 70 },
+	BoneCrack = { Id = 9113538757, Group = "Horror", Volume = 0.7, Range = 60, Speed = { Min = 0.75, Max = 0.95 } },
+	DistantScream = { Id = 9114397034, Group = "Horror", Volume = 0.5, Range = 160 },
+	Howl = { Id = 9120789596, Group = "Horror", Volume = 0.4, Range = 170, Speed = { Min = 0.8, Max = 0.9 } },
+	SheetMetal = { Id = 9119068481, Group = "Horror", Volume = 0.6, Range = 120, Speed = { Min = 0.8, Max = 1 } },
 	NightWind = { Id = 9114057104, Group = "Ambience", Volume = 0.4 },
 
 	-- Caçada

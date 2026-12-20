@@ -25,6 +25,7 @@ local HuntService = require(script.Parent.HuntService)
 local OutsideService = require(script.Parent.OutsideService)
 local Apparition = require(ServerScriptService.AI.Apparition)
 local NightService = require(ServerScriptService.GameManager.NightService)
+local CheckoutService = require(ServerScriptService.Services.CheckoutService)
 local DockService = require(ServerScriptService.Services.DockService)
 local DoorService = require(ServerScriptService.Services.DoorService)
 
@@ -32,7 +33,7 @@ type Effect = (context: any?) -> boolean?
 
 local HorrorDirector = {}
 
-local EFFECT_MODULES = { script.Parent.Scares, script.Parent.Noises, script.Parent.Lights, script.Parent.Objects, script.Parent.Visitors }
+local EFFECT_MODULES = { script.Parent.Scares, script.Parent.Noises, script.Parent.Lights, script.Parent.Objects, script.Parent.Visitors, script.Parent.Crawls }
 local RETRY_SECONDS = 3
 -- Um susto que ninguém viu, mas que durou, também ocupou a atenção: vem uma pausa.
 local UNSEEN_PAUSE = 10
@@ -97,7 +98,8 @@ end
 local function perform(event: HorrorEvents.Event, tension: number, context: any?)
 	local previousId = lastId
 	lastId, lastAt[event.Id] = event.Id, os.clock()
-	counts[event.Id] = (counts[event.Id] or 0) + 1
+	local key = HorrorModel.getKey(event :: any)
+	counts[key] = (counts[key] or 0) + 1
 	nextAt = os.clock() + HorrorModel.getInterval(HorrorConfig, tension) * random:NextNumber(0.75, 1.25)
 	local startedAt = os.clock()
 	isScaring = isScaring or event.Major == true
@@ -109,7 +111,7 @@ local function perform(event: HorrorEvents.Event, tension: number, context: any?
 		print(`[HorrorDirector] {event.Id} (tensão {math.round(tension)}){if hasHappened then "" else ": não aconteceu"}`)
 	end
 	if hasHappened then
-		lastNight[event.Id] = NightService.GetNight()
+		lastNight[key] = NightService.GetNight()
 		relief += event.Relief
 		if event.Major then
 			-- Vale o momento em que alguém o sentiu; algo visto ao longe não conta.
@@ -121,7 +123,7 @@ local function perform(event: HorrorEvents.Event, tension: number, context: any?
 		-- Espera um pouco antes de tentar o mesmo de novo.
 		lastAt[event.Id] = os.clock() - math.max(0, event.Cooldown - HorrorConfig.FailureCooldown)
 		-- A contagem pode ter zerado no meio, se a noite virou.
-		counts[event.Id] = math.max(0, (counts[event.Id] or 0) - 1)
+		counts[key] = math.max(0, (counts[key] or 0) - 1)
 		if os.clock() - startedAt < RETRY_SECONDS then
 			nextAt = math.min(nextAt, os.clock() + RETRY_SECONDS)
 		else
@@ -182,6 +184,9 @@ function HorrorDirector.Init()
 		if not door:HasTag(Tags.CustomerEntrance) then
 			react("Door", { Player = player, Door = door })
 		end
+	end)
+	CheckoutService.Scanned:Connect(function(player: Player, checkout: Instance)
+		react("Checkout", { Player = player, Checkout = checkout })
 	end)
 	DockService.DeliveryHook = function()
 		return react("Delivery")

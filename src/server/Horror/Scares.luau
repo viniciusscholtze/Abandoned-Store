@@ -19,6 +19,9 @@ local cue = ReplicatedStorage.Remotes.HorrorCue
 
 local Effects = {}
 
+-- Tela preta depois do susto.
+local BLACK_SECONDS = 1
+
 local function flat(vector: Vector3): Vector3
 	local result = Vector3.new(vector.X, 0, vector.Z)
 	return if result.Magnitude > 0.01 then result.Unit else Vector3.zAxis
@@ -121,9 +124,8 @@ function Effects.BehindYou(): boolean
 		local toCreature = root.Position - observer.Position
 		if flat(toCreature):Dot(flat(observer.Look)) > 0.6 then
 			creature:SetAttribute("Noticed", true)
-			Apparition.scare(root.Position, 1)
-			task.wait(0.35)
-			Apparition.lunge(creature, observer.Position, 0.28)
+			Apparition.jumpscare(creature, observer.Player, BLACK_SECONDS)
+			task.wait(0.8)
 			creature:Destroy()
 			Lights.flickerAt(observer.Position, 1)
 			return true
@@ -175,9 +177,9 @@ function Effects.InYourFace(): boolean
 	local creature = Apparition.create(name, standing(position, observer.Position))
 	task.wait(0.15)
 	creature:SetAttribute("Noticed", true)
-	Apparition.scare(position, 1)
-	task.wait(0.4)
-	Apparition.lunge(creature, observer.Position, 0.3)
+	task.wait(0.35)
+	Apparition.jumpscare(creature, observer.Player, BLACK_SECONDS)
+	task.wait(0.8)
 	creature:Destroy()
 	return true
 end
@@ -204,14 +206,37 @@ function Effects.WindowKnock(): boolean
 			task.wait(2.4)
 		end
 	end)
-	return Apparition.show("Watcher", spot.CFrame, {
+	local wasSeen = Apparition.show("Watcher", spot.CFrame, {
 		VanishDistance = 9,
-		SeenSeconds = 1.5,
+		SeenSeconds = 1.3,
 		MaxSeconds = 10,
 		SeenRange = 45,
 		FacesPlayers = true,
-		Strength = 0.7,
+		Strength = 0.4,
+		Sound = "GlassTap",
 	})
+	if not wasSeen then
+		return false
+	end
+	-- Sumiu do vidro. A loja apaga, e ele já está do lado de dentro.
+	local victim = Observers.nearest(spot.Position)
+	if not victim or not LightService.HasPower() then
+		return true
+	end
+	task.wait(1.6)
+	LightService.SetZone("Sales", false)
+	AudioService.Play("PowerDown")
+	task.wait(1.3)
+	local observer = getObserver(victim.Player)
+	if observer then
+		local place = findAhead(observer) or observer.Position + flat(observer.Look) * 4
+		local creature = Apparition.create("Watcher", standing(place, observer.Position))
+		Apparition.jumpscare(creature, observer.Player, BLACK_SECONDS)
+		task.wait(2)
+		creature:Destroy()
+	end
+	LightService.SetZone("Sales", true)
+	return true
 end
 
 -- As luzes se apagam uma a uma na direção do jogador.
@@ -249,9 +274,10 @@ function Effects.LightsChase(): boolean
 		local creature = Apparition.create("Manager", standing(position, observer.Position))
 		task.wait(0.5)
 		creature:SetAttribute("Noticed", true)
-		Apparition.scare(position, 1)
-		task.wait(0.35)
-		Apparition.lunge(creature, observer.Position, 0.35)
+		AudioService.Play("BoneCrack", position + Vector3.new(0, 8, 0))
+		task.wait(0.7)
+		Apparition.jumpscare(creature, observer.Player, BLACK_SECONDS)
+		task.wait(0.8)
 		creature:Destroy()
 	else
 		AudioService.PlayTo(target.Player, "Growl", target.Position)

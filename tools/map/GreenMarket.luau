@@ -11,6 +11,7 @@
 local Kit = require("./Kit")
 local Props = require("./Props")
 local Decor = require("./Decor")
+local Wear = require("./Wear")
 local Tags = require("../../src/shared/Configs/Tags")
 
 local roblox = Kit.roblox
@@ -114,9 +115,18 @@ end
 
 local function buildLights(root)
 	local lights = Kit.folder(root, "Lights")
-	for _, x in { -24.25, -13, -1.75, 11 } do
-		for _, z in { -6, -17.5, -28.5 } do
-			Kit.ceilingLight(lights, "Sales", x, z, { SizeZ = 6, Brightness = 0.42, Range = 22 })
+	for column, x in { -24.25, -13, -1.75, 11 } do
+		for row, z in { -6, -17.5, -28.5 } do
+			if column == 1 and row == 2 then
+				-- Queimada há anos, pendurada por um lado.
+				local dead = Kit.style(Styles.White, { Color = Color3.fromRGB(104, 102, 92), CanCollide = false })
+				Kit.part(lights, "DeadLight", Vector3.new(2, 0.2, 6), CFrame.new(x, 13, z) * CFrame.Angles(math.rad(13), 0, math.rad(6)), dead)
+				continue
+			end
+			local light = Kit.ceilingLight(lights, "Sales", x, z, { SizeZ = 6, Brightness = 0.4, Range = 23 })
+			if (column + row) % 3 == 0 then
+				light:SetAttribute("Faulty", true)
+			end
 		end
 	end
 	for _, x in { -22, 0, 22 } do
@@ -410,9 +420,10 @@ local function buildExterior(root)
 		addStall("Pump", number, x, PUMP_Z)
 	end
 
-	-- O quadro de energia fica no corredor dos funcionários: lá fora só se vai para abastecer.
-	Props.breaker(exterior, CFrame.new(11, 0, -34.5))
+	-- Religa-se a energia no próprio gerador, no escuro do pátio lateral.
 	Decor.generator(exterior, -42, -20)
+	Props.breaker(exterior, CFrame.new(-40.1, -1.6, -20) * CFrame.Angles(0, math.rad(-90), 0))
+	Decor.beacon(exterior, Vector3.new(-40.1, 7, -20))
 	Kit.fixture(
 		exterior,
 		"Yard",
@@ -538,6 +549,57 @@ local function buildHunt(root)
 	end
 end
 
+-- Uma loja que ninguém conserta há muito tempo (ver Wear).
+local function buildWear(root)
+	local wear = Kit.folder(root, "Wear")
+	local random = Kit.random(5150)
+	local x, z = Vector3.new(1, 0, 0), Vector3.new(0, 0, 1)
+
+	-- Área de vendas, corredor técnico, depósito e banheiros. Os trechos pulam portas e móveis.
+	Wear.wall(wear, random, Vector3.new(0, 0, -0.5), x, -z, { { -22, -18.5 }, { -7.5, -6 }, { 6, 8 } }, 1.3)
+	Wear.wall(wear, random, Vector3.new(0, 0, -33.5), x, z, { { -28, -23.5 }, { -20, -17.5 }, { -2.5, 2.5 }, { 5.5, 11 } }, 1.5)
+	Wear.wall(wear, random, Vector3.new(17.5, 0, 0), z, -x, { { -34, -33 }, { -27.4, -24.4 }, { -10.6, -9.6 }, { -1.9, -0.6 } }, 1.6)
+	Wear.wall(wear, random, Vector3.new(0, 0, -34.5), x, -z, { { -28, -19.5 }, { -7, 30 } }, 0.9)
+	Wear.wall(wear, random, Vector3.new(0, 0, -41.5), x, z, { { -28, -17.5 }, { -8, 1 }, { 20, 24 } }, 1.1)
+	Wear.wall(wear, random, Vector3.new(-31.5, 0, 0), z, x, { { -69, -46 } }, 0.9)
+	Wear.wall(wear, random, Vector3.new(0, 0, -69.5), x, z, { { -31, -8 } }, 0.8)
+	Wear.wall(wear, random, Vector3.new(31.5, 0, 0), z, -x, { { -69, -43 }, { -25.5, -22 }, { -9.5, -9.1 } }, 0.8)
+
+	Wear.ceilingHoles(wear, random, Kit.WALL_HEIGHT, 3.4, { { -7.5, -22 }, { 14, -9 }, { -28, -31 }, { 8, -38 }, { -16, -57 } })
+	Wear.ceilingStains(wear, random, Kit.WALL_HEIGHT, { { -19, -9 }, { -3, -30 }, { 6, -15 }, { -28, -14 }, { -10, -38 }, { 25, -38 }, { -26, -50 }, { -5, -60 }, { 25, -14 } })
+
+	Wear.floor(wear, random, -28, 16, -32, -2, 0, { Cracks = 7, Missing = 9, Puddles = 2, Papers = 8 })
+	Wear.floor(wear, random, -26, 30, -41, -35, 0, { Cracks = 5, Puddles = 2, Papers = 4 })
+	Wear.floor(wear, random, -30, 0, -68, -44, 0, { Cracks = 6, Puddles = 2, Papers = 5 })
+
+	Wear.rust(wear, random, {
+		{ Vector3.new(-27.35, 0, -29), z, x, 18 }, -- geladeiras
+		{ Vector3.new(-17, 0, -34.52), x, -z, 8 },
+		{ Vector3.new(-17, 0, -41.48), x, z, 8 },
+	}, 0.9)
+	for _, pump in PUMPS do
+		local side = pump + ISLAND_OFFSET
+		Wear.rust(wear, random, { { Vector3.new(side - 1, 0.1, PUMP_Z - 1.06), x, -z, 2 }, { Vector3.new(side - 1, 0.1, PUMP_Z + 1.06), x, z, 2 } }, 1.8)
+	end
+	Wear.glass(wear, random, 12.4, 6.4, -0.16)
+	Wear.glass(wear, random, -27.6, 5, -0.16)
+
+	Wear.note(wear, CFrame.new(-28.3, 5.6, -7.5) * CFrame.Angles(0, math.rad(-90), 0), "QUEBRADO\ndesde março")
+	Wear.note(wear, CFrame.new(-13, 6.2, -33.05) * HALF_TURN, "NÃO ANDE\nSOZINHO")
+	Wear.note(wear, CFrame.new(7, 6, -41.4) * HALF_TURN, "FECHE\nSEMPRE")
+
+	-- Do lado de fora: mato no asfalto, lixo e o que deixaram para trás.
+	Wear.floor(wear, random, -58, 60, 10, 84, -0.3, { Cracks = 6, Puddles = 3, Papers = 4, Weeds = 8 })
+	Wear.floor(wear, random, -60, 60, 1, 8, 0, { Cracks = 5, Papers = 4, Weeds = 7 })
+	Wear.floor(wear, random, -45, -34, -33, -2, 0, { Cracks = 3, Puddles = 1, Weeds = 6 })
+	Wear.bags(wear, random, 46, 4, 6)
+	Wear.bags(wear, random, -43, -5, 4)
+	Wear.wall(wear, random, Vector3.new(0, 0, 0.5), x, z, { { -32, -31 }, { 18.5, 32 } }, 1.4)
+	Wear.wall(wear, random, Vector3.new(-32.5, 0, 0), z, -x, { { -33, -1 } }, 0.9)
+	local warning = Kit.part(wear, "Graffiti", Vector3.new(9, 3.4, 0.03), CFrame.new(-32.56, 5.4, -10) * TOWARD_LEFT, Kit.style(Styles.Invisible, { CanCollide = false }))
+	Kit.label(warning, { Enum.NormalId.Front }, "ELE NÃO ANDA\nSE VOCÊ OLHAR", { TextSize = 44, Color = Color3.fromRGB(92, 16, 14) })
+end
+
 -- O que faz a loja parecer usada.
 local function buildDecor(root)
 	local decor = Kit.folder(root, "Decor")
@@ -636,6 +698,7 @@ return function()
 	buildHorrorSpots(root)
 	buildHunt(root)
 	buildDecor(root)
+	buildWear(root)
 	buildSpawns(root)
 	buildCustomerPoints(root)
 	return root

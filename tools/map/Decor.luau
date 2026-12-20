@@ -243,6 +243,20 @@ function Decor.generator(parent, x, z)
 	pipe.Shape = Enum.PartType.Cylinder
 end
 
+-- Luz de serviço do gerador: fraca, e a única que não depende da energia da loja.
+function Decor.beacon(parent, position)
+	local model = Kit.model(parent, "Beacon")
+	Kit.part(model, "Arm", Vector3.new(0.16, 2.2, 0.16), CFrame.new(position - Vector3.new(0, 1.1, 0)), Styles.Rust)
+	local bulb = Kit.part(model, "Bulb", Vector3.new(0.4, 0.4, 0.4), CFrame.new(position), {
+		Material = Enum.Material.Neon,
+		Color = Color3.fromRGB(196, 92, 34),
+		CanCollide = false,
+		CastShadow = false,
+	})
+	bulb.Shape = Enum.PartType.Ball
+	glow(bulb, Color3.fromRGB(255, 132, 58), 15, 0.75)
+end
+
 -- Totem de preços, visível da rua e da loja.
 function Decor.priceTotem(parent, x, z)
 	local model = Kit.model(parent, "PriceTotem")

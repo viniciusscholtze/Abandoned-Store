@@ -41,6 +41,7 @@ local STEP = 1 / 15
 local SENSE_EVERY = 2 -- passos entre uma olhada e outra
 local EYE = HunterSenses.EYE
 local LOOK_SECONDS = 1.3
+local STRIKE_BLACK_SECONDS = 0.7
 local FLICKER_SECONDS, FLICKER_RADIUS = 5, 17
 local LEAVE_SECONDS = 9
 -- Patrulha: longe do ponto atual, e de preferência perto de alguém, mas não em cima.
@@ -122,6 +123,7 @@ local function finishStrike(hunter: Hunter)
 	end
 	if HunterSenses.hasClearView(hunter.Root, root) and SurvivalService.Down(player) then
 		HunterBrain.satisfy(hunter.Brain, HuntConfig)
+		Apparition.jumpscare(hunter.Body, player, STRIKE_BLACK_SECONDS)
 		hunter.Attention.Target = nil
 	end
 end

@@ -17,7 +17,7 @@ local CustomerConfig = {
 	MaxCars = 2,
 	CarColors = { "7C1F24", "27406B", "C9CCD0", "2C2F33", "5F6B4E", "8A7B5E" },
 
-	WalkSpeed = 8,
+	WalkSpeed = 7,
 	BrowseTime = { Min = 1.5, Max = 3 },
 	DistinctProducts = { Min = 1, Max = 4 },
 	UnitsPerProduct = { Min = 1, Max = 2 },

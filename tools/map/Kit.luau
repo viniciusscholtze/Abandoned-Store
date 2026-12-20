@@ -12,20 +12,20 @@ Kit.roblox = roblox
 Kit.WALL_HEIGHT = 14
 
 Kit.Styles = {
-	Wall = { Material = Material.Plaster, Color = Color3.fromRGB(192, 188, 166) },
-	ServiceWall = { Material = Material.Concrete, Color = Color3.fromRGB(128, 130, 120) },
-	SalesFloor = { Material = Material.CeramicTiles, Color = Color3.fromRGB(158, 154, 138), Reflectance = 0.07 },
-	ServiceFloor = { Material = Material.Concrete, Color = Color3.fromRGB(122, 124, 120) },
+	Wall = { Material = Material.Plaster, Color = Color3.fromRGB(166, 156, 126) },
+	ServiceWall = { Material = Material.Concrete, Color = Color3.fromRGB(106, 106, 94) },
+	SalesFloor = { Material = Material.CeramicTiles, Color = Color3.fromRGB(126, 120, 100), Reflectance = 0.03 },
+	ServiceFloor = { Material = Material.Concrete, Color = Color3.fromRGB(94, 94, 88) },
 	ColdFloor = { Material = Material.DiamondPlate, Color = Color3.fromRGB(150, 160, 166) },
-	BathroomFloor = { Material = Material.CeramicTiles, Color = Color3.fromRGB(150, 172, 168) },
-	Ceiling = { Material = Material.Plaster, Color = Color3.fromRGB(162, 162, 146) },
-	Green = { Material = Material.SmoothPlastic, Color = Color3.fromRGB(32, 92, 58) },
-	ShelfMetal = { Material = Material.Metal, Color = Color3.fromRGB(178, 176, 160) },
+	BathroomFloor = { Material = Material.CeramicTiles, Color = Color3.fromRGB(116, 128, 116) },
+	Ceiling = { Material = Material.Plaster, Color = Color3.fromRGB(134, 128, 104) },
+	Green = { Material = Material.SmoothPlastic, Color = Color3.fromRGB(46, 80, 56) },
+	ShelfMetal = { Material = Material.Metal, Color = Color3.fromRGB(138, 132, 112) },
 	DarkMetal = { Material = Material.Metal, Color = Color3.fromRGB(62, 66, 66) },
-	Steel = { Material = Material.Metal, Color = Color3.fromRGB(168, 174, 176) },
+	Steel = { Material = Material.Metal, Color = Color3.fromRGB(128, 130, 126) },
 	Black = { Material = Material.SmoothPlastic, Color = Color3.fromRGB(28, 30, 30) },
-	White = { Material = Material.SmoothPlastic, Color = Color3.fromRGB(236, 238, 234) },
-	PriceStrip = { Material = Material.SmoothPlastic, Color = Color3.fromRGB(206, 182, 92) },
+	White = { Material = Material.SmoothPlastic, Color = Color3.fromRGB(196, 192, 172) },
+	PriceStrip = { Material = Material.SmoothPlastic, Color = Color3.fromRGB(168, 146, 78) },
 	-- Não usa Material.Glass: ele esconde textos e outras transparências que estejam atrás.
 	Glass = {
 		Material = Material.SmoothPlastic,

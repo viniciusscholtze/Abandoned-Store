@@ -42,6 +42,7 @@ local function applyToFixture(fixture: Instance)
 	end
 	local zone = getZone(fixture)
 	local isOn = if zone == EMERGENCY then not hasPower else hasPower and zoneIsOn[zone] ~= false
+	isOn = isOn and not fixture:GetAttribute("Broken")
 	-- Guarda a cor acesa antes da primeira mudança.
 	local litColor = fixture:GetAttribute("LitColor")
 	if typeof(litColor) ~= "Color3" then
@@ -85,6 +86,12 @@ function LightService.SetZone(zone: string, isOn: boolean)
 			InteractionService.Refresh(target)
 		end
 	end
+end
+
+-- Apaga uma única luminária, qualquer que seja o estado da zona dela.
+function LightService.SetBroken(fixture: Instance, isBroken: boolean)
+	fixture:SetAttribute("Broken", if isBroken then true else nil)
+	applyToFixture(fixture)
 end
 
 function LightService.HasPower(): boolean

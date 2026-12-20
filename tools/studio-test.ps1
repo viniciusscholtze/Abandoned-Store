@@ -1,5 +1,5 @@
 # Roda uma variante de teste no Studio, sem precisar de cliques, e mostra o relatorio.
-# Uso, depois de tools/check.sh: tools\studio-test.ps1 stage1|stage2|stage3|stage5|stage6|night|multi
+# Uso, depois de tools/check.sh: tools\studio-test.ps1 stage1|stage2|stage3|stage5|stage6|outside|night|multi
 # Com "multi", -Players define quantos jogadores abrir; com "night", qual noite jogar.
 param([Parameter(Mandatory)][string]$Variant, [int]$Players = 2, [int]$TimeoutSeconds = 420)
 $ErrorActionPreference = 'Stop'

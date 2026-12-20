@@ -21,6 +21,7 @@ type Event = {
 	Weight: number,
 	MaxPerNight: number?,
 	RestNights: number?,
+	Group: string?,
 	Trigger: string?,
 	Major: boolean?,
 }
@@ -59,8 +60,13 @@ local function contains(list: { string }?, value: string): boolean
 	return list == nil or table.find(list, value) ~= nil
 end
 
+-- Acontecimentos do mesmo Group dividem o limite por noite e o descanso.
+function HorrorModel.getKey(event: Event): string
+	return event.Group or event.Id
+end
+
 function HorrorModel.canHappen(event: Event, state: State): boolean
-	local lastAt, lastNight = state.LastAt[event.Id], state.LastNight[event.Id]
+	local lastAt, lastNight = state.LastAt[event.Id], state.LastNight[HorrorModel.getKey(event)]
 	local isRested = lastNight == nil
 		or lastNight == state.Night
 		or state.Night - lastNight > (event.RestNights or 0)
@@ -72,7 +78,7 @@ function HorrorModel.canHappen(event: Event, state: State): boolean
 		and contains(event.Phases, state.Phase)
 		and contains(event.Stores, state.StoreId)
 		and (lastAt == nil or state.Now - lastAt >= event.Cooldown)
-		and (state.Counts[event.Id] or 0) < (event.MaxPerNight or math.huge)
+		and (state.Counts[HorrorModel.getKey(event)] or 0) < (event.MaxPerNight or math.huge)
 end
 
 -- Sorteio por peso. Não repete o último, e prefere os que ainda não aconteceram nesta noite.
@@ -89,7 +95,7 @@ function HorrorModel.pick(
 	for _, event in events do
 		local isCandidate = event.Trigger == trigger and (event.Major or not majorsOnly)
 		if isCandidate and event.Id ~= state.LastId and HorrorModel.canHappen(event, state) then
-			local weight = event.Weight / (1 + (state.Counts[event.Id] or 0))
+			local weight = event.Weight / (1 + (state.Counts[HorrorModel.getKey(event)] or 0))
 			total += weight
 			table.insert(options, { Event = event, Weight = weight })
 		end

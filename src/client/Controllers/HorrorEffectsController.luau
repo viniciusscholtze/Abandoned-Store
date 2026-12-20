@@ -148,6 +148,24 @@ function cues.Scare(position: Vector3, strength: number)
 	end)
 end
 
+-- A tela fecha e abre, como quem se encolhe quando algo passa perto demais.
+function cues.Blink(seconds: number)
+	local gui = Instance.new("ScreenGui")
+	gui.IgnoreGuiInset, gui.ResetOnSpawn, gui.DisplayOrder = true, false, 900
+	local frame = Instance.new("Frame")
+	frame.Size = UDim2.fromScale(1, 1)
+	frame.BackgroundColor3 = Color3.new()
+	frame.BackgroundTransparency = 1
+	frame.Parent = gui
+	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	local info = TweenInfo.new(seconds / 2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, true)
+	local tween = TweenService:Create(frame, info, { BackgroundTransparency = 0 })
+	tween:Play()
+	tween.Completed:Once(function()
+		gui:Destroy()
+	end)
+end
+
 function cues.Jumpscare(body: Model, blackSeconds: number)
 	if typeof(body) == "Instance" then
 		JumpscareController.play(body, blackSeconds)
@@ -221,7 +239,7 @@ local function updateMood()
 			TintColor = Color3.new(0.96, 1, 0.94):Lerp(Color3.fromRGB(208, 226, 214), level),
 		}):Play()
 	end
-	local shade = if hasPower then 1 - level * 0.45 else 0.2
+	local shade = if hasPower then 1 - level * 0.45 else 0.36
 	TweenService:Create(Lighting, info, { Ambient = Color3.new(0.115 * shade, 0.125 * shade, 0.115 * shade) }):Play()
 end
 
@@ -262,7 +280,25 @@ function HorrorEffectsController.SetDanger(value: number)
 	refreshVignette()
 end
 
+-- Lâmpadas velhas (atributo Faulty) falham de vez em quando.
+local FAULT_INTERVAL = { Min = 2.5, Max = 7 }
+local function flickerFaulty()
+	while true do
+		task.wait(random:NextNumber(FAULT_INTERVAL.Min, FAULT_INTERVAL.Max))
+		local faulty: { BasePart } = {}
+		for _, fixture in CollectionService:GetTagged(Tags.LightFixture) do
+			if fixture:IsA("BasePart") and fixture:GetAttribute("Faulty") and fixture:GetAttribute("Lit") then
+				table.insert(faulty, fixture)
+			end
+		end
+		if #faulty > 0 then
+			cues.Flicker({ faulty[random:NextInteger(1, #faulty)] }, random:NextNumber(0.3, 1.4))
+		end
+	end
+end
+
 function HorrorEffectsController.Start()
+	task.spawn(flickerFaulty)
 	local setVignette = createVignette()
 	local function updateVignette()
 		local tension = ((sessionState:GetAttribute("Tension") or 0) :: number) / 100

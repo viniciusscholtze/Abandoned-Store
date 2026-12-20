@@ -1,10 +1,11 @@
 --!strict
 --[[
-	O medo de sair: enquanto alguém está fora da loja, o Vigia se aproxima, e só quando não está
-	sendo visto. Quem o deixa chegar leva um susto e acorda na entrada. Números em OutsideConfig.
+	O medo de sair: sons, postes que se apagam, vultos e o Vigia. Os tempos estão em OutsideConfig.
+	Cada saída da loja é uma Excursion, que recomeça quando todos voltam para dentro.
 ]]
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local OutsideConfig = require(ReplicatedStorage.Configs.OutsideConfig)
@@ -14,11 +15,23 @@ local HunterMotion = require(ServerScriptService.AI.HunterMotion)
 local NightService = require(ServerScriptService.GameManager.NightService)
 local AudioService = require(ServerScriptService.Services.AudioService)
 local InventoryService = require(ServerScriptService.Services.InventoryService)
+local LightService = require(ServerScriptService.Services.LightService)
 local HuntService = require(script.Parent.HuntService)
-local Lights = require(script.Parent.Lights)
 local Observers = require(script.Parent.Observers)
 
-type Stalker = { Body: Model, Motion: HunterMotion.Motion, NextSign: number, EmptySince: number? }
+type Range = { read Min: number, read Max: number }
+type Excursion = {
+	Seconds: number, -- há quanto tempo há alguém lá fora
+	Empty: number, -- há quanto tempo não há ninguém
+	NextSound: number,
+	NextLamp: number,
+	NextRunner: number,
+	NextBeat: number,
+	Stalker: Model?,
+	Motion: HunterMotion.Motion?,
+	Lamps: { BasePart }, -- postes apagados
+	Watched: number, -- por quanto tempo o Vigia foi encarado
+}
 
 local OutsideService = {}
 
@@ -27,18 +40,27 @@ local SIGHT = 120
 -- Dentro da loja: X de -32 a 32 e Z negativo.
 local WALL_X, FRONT_Z = 33, 1
 local ENTRANCE = CFrame.new(-13, 3.2, -7)
-local SIGN_SECONDS = 5
-local NEAR_DISTANCE = 22
+local DARK = "Station"
+local LAST_REACH = 4
+-- Ouvidos às costas de quem está lá fora, alguns longe e outros perto demais.
+local FAR_SOUNDS = { "DistantScream", "Howl", "SheetMetal", "MetalBoom" }
+local NEAR_SOUNDS = { "Whisper", "Breath", "HunterStep", "BoneCrack" }
 
 local random = Random.new()
-local stalker: Stalker? = nil
+local excursion: Excursion? = nil
 local hasBeenWarned: { [Player]: boolean } = {}
+-- Corpos que já entraram na loja: quem acabou de nascer, lá fora, ainda não saiu de lugar nenhum.
+local hasEntered: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 
-function OutsideService.IsActive(): boolean
-	return stalker ~= nil
+local function between(range: Range): number
+	return random:NextNumber(range.Min, range.Max)
 end
 
-local function isOutside(position: Vector3): boolean
+function OutsideService.IsActive(): boolean
+	return excursion ~= nil and excursion.Stalker ~= nil
+end
+
+function OutsideService.IsOutside(position: Vector3): boolean
 	return position.Z > FRONT_Z or math.abs(position.X) > WALL_X
 end
 
@@ -47,11 +69,68 @@ local function findPrey(): Observers.Observer?
 	local best: Observers.Observer?, bestDistance = nil, -1
 	for _, observer in Observers.get() do
 		local distance = Observers.flatDistance(observer.Position, ENTRANCE.Position)
-		if isOutside(observer.Position) and distance > bestDistance then
+		local body = observer.Player.Character :: Model
+		local isOutside = OutsideService.IsOutside(observer.Position)
+		hasEntered[body] = hasEntered[body] or not isOutside
+		if isOutside and hasEntered[body] and distance > bestDistance then
 			best, bestDistance = observer, distance
 		end
 	end
 	return best
+end
+
+local function behind(prey: Observers.Observer, distance: number): Vector3
+	local look = Vector3.new(prey.Look.X, 0, prey.Look.Z)
+	local turn = CFrame.Angles(0, random:NextNumber(-0.9, 0.9), 0)
+	return prey.Position - (turn * (if look.Magnitude > 0.1 then look.Unit else Vector3.zAxis)) * distance
+end
+
+local function playSound(prey: Observers.Observer, seconds: number)
+	-- Com o tempo, os sons chegam mais perto.
+	local isNear = random:NextNumber() < math.clamp(seconds / 22, 0.15, 0.75)
+	local names = if isNear then NEAR_SOUNDS else FAR_SOUNDS
+	AudioService.PlayTo(prey.Player, names[random:NextInteger(1, #names)], behind(prey, if isNear then 7 else 45))
+end
+
+-- O poste aceso mais longe da pessoa se apaga: a escuridão vem se fechando.
+local function breakLamp(current: Excursion, prey: Observers.Observer)
+	local best: BasePart?, bestDistance = nil, -1
+	for _, fixture in CollectionService:GetTagged(Tags.LightFixture) do
+		if fixture:IsA("BasePart") and fixture:GetAttribute("Zone") == "Parking" and fixture:GetAttribute("Lit") then
+			local distance = Observers.flatDistance(fixture.Position, prey.Position)
+			if distance > bestDistance then
+				best, bestDistance = fixture, distance
+			end
+		end
+	end
+	if best then
+		table.insert(current.Lamps, best)
+		LightService.SetBroken(best, true)
+		AudioService.Play("BulbBuzz", best.Position)
+		AudioService.Play("LightSwitch", best.Position - Vector3.new(0, 14, 0))
+	end
+end
+
+-- Alguém atravessa correndo entre a pessoa e o escuro, e some.
+local function sendRunner(prey: Observers.Observer)
+	local look = Vector3.new(prey.Look.X, 0, prey.Look.Z).Unit
+	local right = look:Cross(Vector3.yAxis)
+	local side = if random:NextNumber() < 0.5 then 1 else -1
+	local ahead = prey.Position + look * random:NextNumber(17, 26)
+	local floor = Vector3.new(ahead.X, -0.3, ahead.Z)
+	local from, to = floor + right * side * 24, floor - right * side * 24
+	if from.Z < 12 or to.Z < 12 then
+		return -- passaria por dentro da loja
+	end
+	local seconds = (to - from).Magnitude / OutsideConfig.RunnerSpeed
+	local body = Apparition.create("Watcher", CFrame.lookAt(from, to))
+	body:SetAttribute("MoveTo", CFrame.lookAt(to, to + (to - from)))
+	body:SetAttribute("MoveSeconds", seconds)
+	body:SetAttribute("MoveStartedAt", workspace:GetServerTimeNow())
+	AudioService.Play("Scuttle", ahead)
+	task.delay(seconds, function()
+		body:Destroy()
+	end)
 end
 
 local function findDarkSpot(prey: Observers.Observer): Vector3?
@@ -69,38 +148,66 @@ local function findDarkSpot(prey: Observers.Observer): Vector3?
 	return if #options > 0 then options[random:NextInteger(1, #options)] else nil
 end
 
-local function appear(prey: Observers.Observer)
+local function appear(current: Excursion, prey: Observers.Observer)
 	local spot = findDarkSpot(prey)
 	if not spot then
 		return
 	end
 	local body = Apparition.create("Watcher", CFrame.lookAt(spot, Vector3.new(prey.Position.X, spot.Y, prey.Position.Z)))
-	stalker = {
-		Body = body,
-		Motion = HunterMotion.new(body.PrimaryPart :: BasePart),
-		NextSign = os.clock() + 1,
-		EmptySince = nil,
-	}
-	AudioService.PlayTo(prey.Player, "Whisper", spot)
+	current.Stalker = body
+	current.Motion = HunterMotion.new(body.PrimaryPart :: BasePart)
+	current.NextBeat = current.Seconds + between(OutsideConfig.BeatInterval)
+	AudioService.PlayTo(prey.Player, "Whisper", behind(prey, 5))
 	if not hasBeenWarned[prey.Player] then
 		hasBeenWarned[prey.Player] = true
 		ReplicatedStorage.Remotes.Notify:FireClient(prey.Player, "notify.outside.warning")
 	end
-end
-
-local function vanish()
-	if stalker then
-		stalker.Body:Destroy()
-		stalker = nil
+	if RunService:IsStudio() then
+		print(`[OutsideService] o Vigia surgiu a {math.round(Observers.flatDistance(spot, prey.Position))} studs`)
 	end
 end
 
-local function catch(current: Stalker, prey: Observers.Observer)
-	Apparition.jumpscare(current.Body, prey.Player, OutsideConfig.BlackSeconds)
+-- A luz cai e ele corre. Volta com ele mais perto.
+local function beat(current: Excursion, prey: Observers.Observer)
+	local motion = current.Motion :: HunterMotion.Motion
+	local seconds = between(OutsideConfig.BeatSeconds)
+	local hadLight = LightService.HasPower() and LightService.IsZoneOn(DARK)
+	AudioService.Play("PowerDown")
+	LightService.SetZone(DARK, false)
+	local deadline = os.clock() + seconds
+	while os.clock() < deadline do
+		local dt = task.wait(STEP)
+		if Observers.flatDistance(motion.Root.Position, prey.Position) > OutsideConfig.CatchDistance + 1.5 then
+			HunterMotion.walk(motion, prey.Position, OutsideConfig.BeatDistance / seconds, dt)
+		end
+	end
+	HunterMotion.turn(motion, prey.Position, 1)
+	AudioService.PlayTo(prey.Player, "HunterStep", motion.Root.Position)
+	if hadLight then
+		LightService.SetZone(DARK, true)
+	end
+end
+
+-- Volta tudo ao normal e esquece a saída.
+local function finish(current: Excursion)
+	if current.Stalker then
+		current.Stalker:Destroy()
+	end
+	for _, lamp in current.Lamps do
+		LightService.SetBroken(lamp, false)
+	end
+	excursion = nil
+end
+
+local function catch(current: Excursion, prey: Observers.Observer)
+	if RunService:IsStudio() then
+		print(`[OutsideService] o Vigia pegou {prey.Player.Name} após {math.round(current.Seconds)} s lá fora, {math.round(current.Watched)} deles encarando`)
+	end
+	Apparition.jumpscare(current.Stalker :: Model, prey.Player, OutsideConfig.BlackSeconds)
 	InventoryService.ReturnAll(prey.Player)
 	-- Com a tela já preta, a pessoa volta para dentro.
-	task.wait(1)
-	vanish()
+	task.wait(2.2)
+	finish(current)
 	local character = prey.Player.Character
 	if character and prey.Player:GetAttribute("State") == "Active" then
 		character:PivotTo(ENTRANCE)
@@ -109,22 +216,68 @@ local function catch(current: Stalker, prey: Observers.Observer)
 	task.wait(OutsideConfig.CooldownSeconds)
 end
 
-local function stalk(current: Stalker, prey: Observers.Observer, dt: number)
-	local root = current.Motion.Root
-	if Observers.isSeen(Apparition.getHead(current.Body), SIGHT, { current.Body }) then
-		return
-	end
-	HunterMotion.walk(current.Motion, prey.Position, OutsideConfig.Speed, dt)
-	HunterMotion.turn(current.Motion, prey.Position, 1)
-	local distance = Observers.flatDistance(root.Position, prey.Position)
+local function stalk(current: Excursion, prey: Observers.Observer, dt: number)
+	local body, motion = current.Stalker :: Model, current.Motion :: HunterMotion.Motion
+	local distance = Observers.flatDistance(motion.Root.Position, prey.Position)
 	if distance < OutsideConfig.CatchDistance then
 		catch(current, prey)
-	elseif distance < NEAR_DISTANCE and os.clock() > current.NextSign then
-		-- Perto, ele se denuncia: a luz falha e ouve-se algo.
-		current.NextSign = os.clock() + SIGN_SECONDS
-		Lights.flickerAt(prey.Position, 0.8, 30)
-		AudioService.PlayTo(prey.Player, if random:NextNumber() < 0.5 then "Breath" else "HunterStep", root.Position)
+	elseif current.Seconds > current.NextBeat and distance < OutsideConfig.CatchDistance + LAST_REACH then
+		-- Já estava a um braço de distância quando a luz caiu: desta vez ela não volta a tempo.
+		local hadLight = LightService.HasPower() and LightService.IsZoneOn(DARK)
+		AudioService.Play("PowerDown")
+		LightService.SetZone(DARK, false)
+		task.wait(0.7)
+		if hadLight then
+			task.delay(3, LightService.SetZone, DARK, true)
+		end
+		catch(current, prey)
+	elseif current.Seconds > current.NextBeat then
+		beat(current, prey)
+		current.NextBeat = current.Seconds + between(OutsideConfig.BeatInterval)
+	elseif Observers.isSeen(Apparition.getHead(body), SIGHT, { body }) then
+		current.Watched += dt
+	else
+		HunterMotion.walk(motion, prey.Position, OutsideConfig.Speed, dt)
+		HunterMotion.turn(motion, prey.Position, 1)
 	end
+end
+
+local function haunt(current: Excursion, prey: Observers.Observer, dt: number)
+	current.Seconds += dt
+	current.Empty = 0
+	local seconds = current.Seconds
+	if seconds > current.NextSound then
+		current.NextSound = seconds + between(OutsideConfig.SoundInterval)
+		playSound(prey, seconds)
+	end
+	if seconds > current.NextLamp then
+		current.NextLamp = seconds + between(OutsideConfig.LampInterval)
+		breakLamp(current, prey)
+	end
+	if seconds > current.NextRunner then
+		current.NextRunner = seconds + between(OutsideConfig.RunnerInterval)
+		sendRunner(prey)
+	end
+	if current.Stalker then
+		stalk(current, prey, dt)
+	elseif seconds > OutsideConfig.StalkerAfter then
+		appear(current, prey)
+	end
+end
+
+local function newExcursion(): Excursion
+	return {
+		Seconds = 0,
+		Empty = 0,
+		NextSound = OutsideConfig.SoundsAfter,
+		NextLamp = OutsideConfig.LampsAfter,
+		NextRunner = OutsideConfig.RunnerAfter,
+		NextBeat = 0,
+		Stalker = nil,
+		Motion = nil,
+		Lamps = {},
+		Watched = 0,
+	}
 end
 
 local function isQuietTime(): boolean
@@ -133,26 +286,25 @@ local function isQuietTime(): boolean
 end
 
 function OutsideService.Start()
-	local outsideSince: number? = nil
 	while OutsideConfig.Enabled do
 		local dt = task.wait(STEP)
-		local prey = if isQuietTime() then nil else findPrey()
-		local current = stalker
+		local isQuiet = isQuietTime()
+		local prey = if isQuiet then nil else findPrey()
 		if prey then
-			outsideSince = outsideSince or os.clock()
-			if current then
-				current.EmptySince = nil
-				stalk(current, prey, dt)
-			elseif os.clock() - (outsideSince :: number) > OutsideConfig.AppearSeconds then
-				appear(prey)
+			local current: Excursion = excursion or newExcursion()
+			excursion = current
+			local ok, problem = pcall(haunt, current, prey, dt)
+			if not ok then
+				warn(`[OutsideService] {problem}`)
+				finish(current)
 			end
-		else
-			outsideSince = nil
-			if current then
-				current.EmptySince = current.EmptySince or os.clock()
-				if os.clock() - (current.EmptySince :: number) > OutsideConfig.LeaveSeconds then
-					vanish()
-				end
+			continue
+		end
+		local current = excursion
+		if current then
+			current.Empty += dt
+			if isQuiet or current.Empty > OutsideConfig.LeaveSeconds then
+				finish(current)
 			end
 		end
 	end

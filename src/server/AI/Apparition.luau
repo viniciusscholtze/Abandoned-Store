@@ -18,7 +18,7 @@ export type Options = {
 	FacesPlayers: boolean?,
 	Sound: string?, -- ao sumir depois de vista
 	Strength: number?, -- do susto em quem está perto, de 0 a 1
-	Lunges: boolean?, -- avança sobre a pessoa antes de sumir
+	BlackSeconds: number?, -- com isto, termina em susto de tela inteira para quem a viu de perto
 	OnNoticed: (() -> ())?, -- na primeira vez em que alguém a vê
 }
 
@@ -119,12 +119,11 @@ function Apparition.watch(body: Model, options: Options): boolean
 		end
 		local isFound = wasSeen and (seenFor >= options.SeenSeconds or distance < options.VanishDistance)
 		if isFound then
-			if distance < SCARE_RANGE then
+			if options.BlackSeconds and nearest and distance < SCARE_RANGE then
+				Apparition.jumpscare(body, nearest.Player, options.BlackSeconds)
+				task.wait(0.7)
+			elseif distance < SCARE_RANGE then
 				Apparition.scare(root.Position, options.Strength or 0.5)
-			end
-			if options.Lunges and nearest and distance < SCARE_RANGE then
-				task.wait(0.2)
-				Apparition.lunge(body, nearest.Position, 0.32)
 			end
 			ReplicatedStorage.Remotes.HorrorCue:FireAllClients("Vanish", root.Position)
 			AudioService.Play(options.Sound or "Static", root.Position)

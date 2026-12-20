@@ -1,22 +1,38 @@
 --!strict
 --[[
-	O Vigia, do lado de fora da loja: vem do escuro na direção de quem sai e só anda quando ninguém
-	olha para ele. Tempos em segundos, distâncias em studs.
+	O medo de sair da loja. Quanto mais tempo alguém fica lá fora, pior: primeiro os sons, depois as
+	luzes, vultos, e por fim o Vigia, que vem do escuro.
+
+	Ele só anda quando ninguém olha. Mas a luz do posto cai de tempos em tempos, e no escuro ele
+	corre: olhar para ele atrasa, e não salva. Tempos em segundos, distâncias em studs.
 ]]
 local OutsideConfig = {
 	Enabled = true,
 
-	-- Quanto tempo alguém fica lá fora até ele surgir, e de quão longe.
-	AppearSeconds = 2.5,
-	AppearDistance = { Min = 26, Max = 60 },
-	Speed = 6.5,
+	-- Segundos lá fora até cada coisa poder acontecer.
+	SoundsAfter = 1.5,
+	LampsAfter = 4,
+	StalkerAfter = 6,
+	RunnerAfter = 9,
+
+	SoundInterval = { Min = 3.5, Max = 7 },
+	LampInterval = { Min = 4, Max = 7 },
+	RunnerInterval = { Min = 11, Max = 18 },
+	RunnerSpeed = 30,
+
+	AppearDistance = { Min = 36, Max = 66 },
+	Speed = 5.5,
+	-- Quedas de luz com ele por perto, quanto duram e quanto ele avança em cada uma.
+	BeatInterval = { Min = 7, Max = 11 },
+	BeatSeconds = { Min = 0.8, Max = 1.4 },
+	BeatDistance = 10,
+
 	-- Encostar nele é acordar na porta da loja, depois da tela preta.
 	CatchDistance = 6,
-	BlackSeconds = 1.5,
-	-- Sem ninguém lá fora, vai embora depois disto.
+	BlackSeconds = 1.6,
+	-- Sem ninguém lá fora, tudo volta ao normal depois disto.
 	LeaveSeconds = 4,
-	-- Depois de pegar alguém, dá este sossego.
-	CooldownSeconds = 30,
+	CooldownSeconds = 25,
 }
 
 return table.freeze(OutsideConfig)

@@ -25,6 +25,7 @@ export type Look = {
 	Pose: { [string]: Vector3 },
 	Face: Face,
 	OnCeiling: boolean?, -- pendurada: mãos e pés no teto
+	ExtraArms: number?,
 	Badge: string?,
 	Tie: boolean?,
 }
@@ -150,6 +151,32 @@ local Looks: { [string]: Look } = {
 		HairScale = 1.35,
 		Face = { Eyes = "None", Mouth = "Grin" },
 		Badge = "7",
+	},
+	-- Coube no fundo do caminhão porque se dobrou. Tem braços demais.
+	Cargo = {
+		Body = SLENDER,
+		Colors = { Torso = "5C5750", Sleeves = "6B665E", Arms = "6B665E", Legs = "57524B", Feet = "46423C", Head = "7C766C" },
+		Scale = {
+			Head = Vector3.new(1.5, 1.4, 1.5),
+			Torso = Vector3.new(1.25, 1.1, 1.3),
+			Arms = Vector3.new(0.8, 1.7, 0.8),
+			Hands = Vector3.new(1.3, 1.9, 1.2),
+			Legs = Vector3.new(0.9, 0.95, 0.9),
+		},
+		Pose = {
+			Waist = Vector3.new(-62, 0, 0),
+			Neck = Vector3.new(58, 0, 14),
+			LeftShoulder = Vector3.new(96, 0, -34),
+			RightShoulder = Vector3.new(96, 0, 34),
+			LeftElbow = Vector3.new(34, 0, 0),
+			RightElbow = Vector3.new(34, 0, 0),
+			LeftHip = Vector3.new(96, 0, -20),
+			RightHip = Vector3.new(96, 0, 20),
+			LeftKnee = Vector3.new(-128, 0, 0),
+			RightKnee = Vector3.new(-128, 0, 0),
+		},
+		ExtraArms = 4,
+		Face = { Eyes = "Pinpoints", Mouth = "Scream" },
 	},
 }
 

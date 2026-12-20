@@ -17,6 +17,7 @@ local CustomerConfig = require(ReplicatedStorage.Configs.CustomerConfig)
 local Products = require(ReplicatedStorage.Configs.Products)
 local Tags = require(ReplicatedStorage.Configs.Tags)
 local Format = require(ReplicatedStorage.Modules.Format)
+local Signal = require(ReplicatedStorage.Modules.Signal)
 local Text = require(ReplicatedStorage.Modules.Text)
 local CheckoutOrder = require(ServerScriptService.Data.CheckoutOrder)
 local AudioService = require(script.Parent.AudioService)
@@ -41,7 +42,10 @@ export type Ticket = {
 	IsPaid: boolean,
 }
 
-local CheckoutService = {}
+local CheckoutService = {
+	-- (player: Player, checkout: Instance), a cada item registrado
+	Scanned = Signal.new(),
+}
 
 local checkouts: { Checkout } = {}
 local byModel: { [Instance]: Checkout } = {}
@@ -153,6 +157,7 @@ function CheckoutService.Init()
 				return
 			end
 			AudioService.Play("Scan", counter.Position)
+			CheckoutService.Scanned:Fire(player, model)
 			for _ = 1, UpgradeService.GetTeamValue("Scanner") do
 				order:Scan()
 			end

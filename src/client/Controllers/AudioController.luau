@@ -15,10 +15,22 @@ local GROUPS = { "Ambience", "Effects", "Horror", "Music" }
 local random = Random.new()
 local groups: { [string]: SoundGroup } = {}
 
+-- Enquanto os.clock() for menor que isto, só o terror é ouvido.
+local duckedUntil = 0
+
 local function updateVolumes()
+	local isDucked = os.clock() < duckedUntil
 	for name, group in groups do
-		group.Volume = SettingsController.Get(name) * SettingsController.Get("Master")
+		local scale = if isDucked and name ~= "Horror" then 0 else 1
+		group.Volume = SettingsController.Get(name) * SettingsController.Get("Master") * scale
 	end
+end
+
+-- Cala loja, música e efeitos por um tempo, para o susto cair no silêncio.
+function AudioController.duck(seconds: number)
+	duckedUntil = math.max(duckedUntil, os.clock() + seconds)
+	updateVolumes()
+	task.delay(seconds + 0.05, updateVolumes)
 end
 
 -- Cria um som sem tocar. parent: peça ou ponto de onde ele sai.

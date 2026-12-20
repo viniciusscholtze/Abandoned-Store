@@ -552,7 +552,7 @@ test("a escolha varia, não repete o último e nunca sai do permitido em 3000 so
 			assert(HorrorModel.canHappen(event, state), `{event.Id} fora das regras`)
 			seen[event.Id] = true
 			state.LastId, state.LastAt[event.Id] = event.Id, state.Now
-			state.Counts[event.Id] = (state.Counts[event.Id] or 0) + 1
+			state.Counts[HorrorModel.getKey(event)] = (state.Counts[HorrorModel.getKey(event)] or 0) + 1
 		end
 		if step % 20 == 0 then
 			state.Counts = {}
@@ -613,7 +613,7 @@ test("uma noite inteira rende alguns sustos, com respiro entre eles", function()
 					nextAt += 28
 				else
 					state.LastAt[event.Id], state.LastId = nextAt, event.Id
-					state.Counts[event.Id] = (state.Counts[event.Id] or 0) + 1
+					state.Counts[HorrorModel.getKey(event)] = (state.Counts[HorrorModel.getKey(event)] or 0) + 1
 					local pause = HorrorModel.getInterval(HorrorConfig, state.Tension)
 					if event.Major then
 						total += 1
@@ -630,16 +630,22 @@ test("uma noite inteira rende alguns sustos, com respiro entre eles", function()
 	end
 end)
 
-test("o repositor e o rastejante aparecem no máximo uma vez, em noites alternadas", function()
-	for _, id in { "DoorAmbush", "CeilingCrawler" } do
-		local event = nil
-		for _, candidate in HorrorEvents do
-			event = if candidate.Id == id then candidate else event
+test("o repositor é raro, e as três vindas do rastejante contam como uma", function()
+	local function find(id)
+		for _, event in HorrorEvents do
+			if event.Id == id then
+				return event
+			end
 		end
-		equal(event.MaxPerNight, 1)
-		equal(HorrorModel.canHappen(event, horrorState({ Night = 3 })), true)
-		equal(HorrorModel.canHappen(event, horrorState({ Night = 3, LastNight = { [id] = 2 } })), false)
-		equal(HorrorModel.canHappen(event, horrorState({ Night = 4, LastNight = { [id] = 2 } })), true)
+		error(id)
+	end
+	local door = find("DoorAmbush")
+	equal(door.MaxPerNight, 1)
+	equal(HorrorModel.canHappen(door, horrorState({ Night = 3, LastNight = { DoorAmbush = 2 } })), false)
+	equal(HorrorModel.canHappen(door, horrorState({ Night = 4, LastNight = { DoorAmbush = 2 } })), true)
+	for _, id in { "CeilingCrawler", "FloorCrawler", "CheckoutCrawler" } do
+		equal(HorrorModel.canHappen(find(id), horrorState({})), true)
+		equal(HorrorModel.canHappen(find(id), horrorState({ Counts = { Crawler = 1 } })), false)
 	end
 end)
 
