@@ -120,6 +120,19 @@ local ACTS: { [string]: Act } = {
 			return { At = Vector3.new(0, 0.1, 2.5 - time * 1.15), Open = bite, Shake = 0.9, Arms = 1.4 }
 		end,
 	},
+	-- O rosto da frente sai do meio dos outros, e todos gritam.
+	Queue = {
+		Quiet = 0.15,
+		Seconds = 1.4,
+		Sound = "ScreamQueue",
+		Play = function(time)
+			if time < 0.45 then
+				return { At = Vector3.new(0, -0.6, 5.2), Roll = math.sin(time * 9) * 0.3, Open = 0.4, Shake = 0.3, Arms = 0.6 }
+			end
+			local near = rush(time, 0.45, 0.62, 5.2, 1.9)
+			return { At = Vector3.new(0, 0, near), Roll = math.sin(time * 23) * 0.22, Open = 1.4, Shake = 1.2, Arms = 1.5 }
+		end,
+	},
 	Cargo = {
 		Quiet = 0.3,
 		Seconds = 1.1,

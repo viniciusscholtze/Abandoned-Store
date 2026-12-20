@@ -27,6 +27,10 @@ local Types: { [string]: TypeConfig } = {
 	Checkout = { MaxDistance = 7, HoldDuration = 0, RequiresLineOfSight = true },
 	Scrap = { MaxDistance = 6, HoldDuration = 0, RequiresLineOfSight = true },
 	Keypad = { MaxDistance = 7, HoldDuration = 0, RequiresLineOfSight = true },
+	Gauge = { MaxDistance = 7, HoldDuration = 0, RequiresLineOfSight = true },
+	Passage = { MaxDistance = 7, HoldDuration = 0, RequiresLineOfSight = true },
+	CorridorExit = { MaxDistance = 9, HoldDuration = 0, RequiresLineOfSight = false },
+	CorridorGoal = { MaxDistance = 8, HoldDuration = 1.2, RequiresLineOfSight = true },
 	CameraConsole = { MaxDistance = 7, HoldDuration = 0, RequiresLineOfSight = true },
 }
 

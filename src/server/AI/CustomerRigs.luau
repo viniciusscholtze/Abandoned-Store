@@ -154,10 +154,23 @@ local function take(isRare: boolean): (Model, boolean)
 	return create(nextPerson(), false), true
 end
 
--- Coloca um corpo no mapa. Pode ceder a execução e falhar na primeira criação.
-function CustomerRigs.acquire(parent: Instance, position: Vector3): Model
-	local rig, isNew = take(random:NextNumber() < CustomerBodies.SkinChance)
+-- ScaleTo nem sempre leva junto a altura do quadril, e o corpo afundaria no chão.
+local function setScale(rig: Model, humanoid: Humanoid, scale: number)
+	local current = rig:GetScale()
+	if math.abs(current - scale) < 0.001 then
+		return
+	end
+	local hip = humanoid.HipHeight * scale / current
+	rig:ScaleTo(scale)
+	humanoid.HipHeight = hip
+end
+
+-- Coloca um corpo no mapa. Pode ceder a execução e falhar na primeira criação. Com scale, é sempre
+-- uma pessoa comum, mais alta.
+function CustomerRigs.acquire(parent: Instance, position: Vector3, scale: number?): Model
+	local rig, isNew = take(scale == nil and random:NextNumber() < CustomerBodies.SkinChance)
 	local humanoid = rig:FindFirstChildOfClass("Humanoid") :: Humanoid
+	setScale(rig, humanoid, scale or 1)
 	local root = rig:FindFirstChild("HumanoidRootPart") :: BasePart
 	rig:PivotTo(CFrame.new(position + Vector3.new(0, humanoid.HipHeight + root.Size.Y / 2, 0)))
 	rig.Parent = parent

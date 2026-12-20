@@ -8,7 +8,9 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Documents = require(ReplicatedStorage.Configs.Documents)
+local Story = require(ReplicatedStorage.Configs.Story)
 local Journal = require(ReplicatedStorage.Modules.Journal)
+local NightPlan = require(ReplicatedStorage.Modules.NightPlan)
 local Text = require(ReplicatedStorage.Modules.Text)
 local UI = script.Parent.Parent.UI
 local Create = require(UI.Create)
@@ -88,9 +90,14 @@ local function createJournal(showDocument: (string, boolean) -> ()): () -> ()
 		end)
 		rows[id] = row
 	end
-	local scroll = ModalScreen.createScroll(3, 150, { list })
+	local progress = ModalScreen.createText(3, Theme.Regular, 16, Theme.PaperMuted)
+	local endingCount = 0
+	for _ in Story.Endings do
+		endingCount += 1
+	end
+	local scroll = ModalScreen.createScroll(4, 182, { list })
 	local screen = playerGui:WaitForChild("JournalUI") :: ScreenGui
-	local modal = ModalScreen.new(screen, Vector2.new(560, 560), { title, code, scroll })
+	local modal = ModalScreen.new(screen, Vector2.new(560, 560), { title, code, progress, scroll })
 
 	return function()
 		if modal:IsOpen() then
@@ -107,6 +114,13 @@ local function createJournal(showDocument: (string, boolean) -> ()): () -> ()
 			rows[id].BackgroundTransparency = if isFound then 0 else 0.9
 		end
 		title.Text = Text.get("journal.title", { count = total, total = #ids })
+		local chapter = NightPlan.get(Story, (sessionState:GetAttribute("Night") or 1) :: number).Chapter
+		progress.Text = Text.get("journal.story", {
+			number = chapter,
+			name = Story.Chapters[chapter],
+			count = Journal.count(localPlayer:GetAttribute("Endings")),
+			total = endingCount,
+		})
 		local digits: { [number]: any } = {}
 		for index = 1, Journal.CODE_LENGTH do
 			digits[index] = sessionState:GetAttribute("Code" .. index)

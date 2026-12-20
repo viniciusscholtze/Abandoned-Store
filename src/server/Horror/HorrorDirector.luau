@@ -19,9 +19,12 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local GameConfig = require(ReplicatedStorage.Configs.GameConfig)
 local HorrorConfig = require(ReplicatedStorage.Configs.HorrorConfig)
 local HorrorEvents = require(ReplicatedStorage.Configs.HorrorEvents)
+local RulesConfig = require(ReplicatedStorage.Configs.RulesConfig)
 local Tags = require(ReplicatedStorage.Configs.Tags)
 local HorrorModel = require(ServerScriptService.Data.HorrorModel)
+local CorridorService = require(script.Parent.CorridorService)
 local HuntService = require(script.Parent.HuntService)
+local RuleService = require(script.Parent.RuleService)
 local OutsideService = require(script.Parent.OutsideService)
 local Apparition = require(ServerScriptService.AI.Apparition)
 local NightService = require(ServerScriptService.GameManager.NightService)
@@ -55,6 +58,16 @@ local relief = 0
 local nextAt = math.huge
 local lastScareAt = 0
 local isScaring = false
+
+-- Respiro mínimo entre dois sustos, maior quando a noite tem regra.
+local function getSpacing(): number
+	return HorrorConfig.MinSecondsBetweenScares * (if RuleService.GetActive() then RulesConfig.ScareSpacing else 1)
+end
+
+-- Outra coisa já ocupa a atenção.
+local function isBusyElsewhere(): boolean
+	return HuntService.IsNear() or OutsideService.IsActive() or CorridorService.IsOpen()
+end
 
 local function getTension(): number
 	local night, progress = NightService.GetNight(), NightService.GetProgress()
@@ -119,7 +132,7 @@ local function perform(event: HorrorEvents.Event, tension: number, context: any?
 		if event.Major then
 			-- Vale o momento em que alguém o sentiu; algo visto ao longe não conta.
 			lastScareAt = math.max(lastScareAt, Apparition.getLastFeltAt())
-			nextAt = math.max(nextAt, lastScareAt + HorrorConfig.MinSecondsBetweenScares)
+			nextAt = math.max(nextAt, lastScareAt + getSpacing())
 		end
 	else
 		lastId = previousId
@@ -153,11 +166,11 @@ end
 -- Algo que um jogador fez pode render um susto. Retorna true se rendeu (e já começou).
 local function react(trigger: string, context: any?): boolean
 	local phase, now = NightService.GetPhase(), os.clock()
-	local isResting = phase == nil or phase == "Results" or HuntService.IsNear() or OutsideService.IsActive()
+	local isResting = phase == nil or phase == "Results" or isBusyElsewhere()
 	if not HorrorConfig.Enabled or isResting or isScaring then
 		return false
 	end
-	if now - lastScareAt < HorrorConfig.MinSecondsBetweenScares then
+	if now - lastScareAt < getSpacing() then
 		return false
 	end
 	local tension = getTension()
@@ -231,8 +244,14 @@ function HorrorDirector.Start()
 			nextAt = math.max(nextAt, os.clock() + HorrorConfig.MinSecondsBetweenScares)
 		end
 		sessionState:SetAttribute("Tension", math.round(tension))
+		-- Sustos de fora daqui (a regra da noite, as câmeras, o Vigia) também pedem respiro.
+		local feltAt = Apparition.getLastFeltAt()
+		if feltAt > lastScareAt and not isScaring then
+			lastScareAt = feltAt
+			nextAt = math.max(nextAt, feltAt + getSpacing())
+		end
 		local now = os.clock()
-		if not isResting and not isScaring and not HuntService.IsNear() and not OutsideService.IsActive() and now >= nextAt then
+		if not isResting and not isScaring and not isBusyElsewhere() and now >= nextAt then
 			tryNext(now, phase :: string, tension)
 		end
 	end

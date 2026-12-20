@@ -9,7 +9,8 @@
 | 5. Terror | Refeita em 19/12/2026 depois da primeira partida; aguarda nova conferência |
 | 6. Criaturas | Implementada e testada com 1 e 2 jogadores; falta a conferência manual no fim do documento |
 | 7. Investigação, equipamento e salvamento | Implementada e testada com 1 jogador; o salvamento de verdade depende de publicar o jogo |
-| 8 e 9 | Não iniciadas |
+| 8. Conteúdo adicional | Implementada e testada com 1 jogador; os outros três supermercados ficaram de fora |
+| 9 | Não iniciada |
 
 ## Pedidos para mais adiante
 
@@ -475,6 +476,35 @@ O teste completo com dois jogadores (trabalho dividido) não foi repetido. As Et
 - [ ] Se a lanterna não deixou o jogo claro demais.
 - [ ] Diário, câmeras e sala lacrada com dois ou mais jogadores.
 
+## Etapa 8: Conteúdo adicional
+
+### Pronto
+
+- **Mostra de sustos** (`build/AbandonedStoreSustos.rbxl`): o jumpscare de cada uma das 7 criaturas e as 11 situações em que elas aparecem, uma atrás da outra.
+- **História em capítulos.** Cada noite tem título; a 7ª termina em um de dois finais. Depois dela o jogo continua, alternando as noites especiais.
+- **Noites com regra**, sempre à vista no alto da tela, com uma barra de quanto falta para quebrá-la:
+  - **3. Sem rosto:** todos os clientes são altos e sem rosto. Encarar um dá susto. É a ideia do usuário.
+  - **4. Meia-luz:** as áreas se apagam sozinhas; quem não acende a tempo leva um susto.
+  - **6. Silêncio:** com a loja aberta, correr dá susto.
+  - Na terceira vez na mesma noite, a pessoa cai.
+- **Corredor 7** (noites 5 e 7): no encerramento, uma passagem se abre na sala lacrada para um corredor debaixo da loja, com prateleiras repetidas, etiquetas com o nome de quem joga e uma fila de costas. No fundo está o livro de ponto (noite 5) ou a chave geral (noite 7).
+- **A Fila**, criatura nova: todos os clientes da fila em um corpo só, com várias cabeças. Quando alguém mexe no balcão, ela vem apagando as luzes. Andando, ela alcança; correndo, dá para escapar. Quem é alcançado acorda na sala lacrada.
+- **Finais:** desligar o corredor e voltar, ou deixar a noite 7 passar. Ficam salvos e aparecem no diário.
+- **Tarefas novas:** conferir os aparelhos (geladeiras, câmara fria e doca) e fazer a ronda pelas câmeras.
+- **Produtos novos:** café, pilhas e velas, no outro lado da gôndola 3.
+
+### Decisões
+
+- **Uma ameaça por vez:** a regra ocupa o expediente; o corredor, o encerramento. Nessas noites a caçada daquela fase não acontece, e os outros sustos ficam mais espaçados.
+- **O corredor só existe nas noites dele:** fica guardado e é posto no mapa no encerramento, então não pesa nas outras.
+- **Quem encara é medido no cliente do jogo**, o único que sabe para onde a câmera aponta. O servidor confere distância e direção antes do susto.
+- **Os outros supermercados** (Super Center, Forgotten Store e Sector 09) ficaram de fora: cada um é um mapa novo inteiro, com clima e criaturas próprios. O código já aceita outro mapa sem mudanças grandes.
+
+### Testes
+
+@@T8@@
+
 ## Ideias para o futuro
 
-- **Noites com regra própria.** Primeira, do usuário: só vêm pessoas sem rosto, e não se pode olhar para elas. Elas são mais altas que o normal, para ser mais fácil evitar o olhar.
+- ~~Noites com regra própria~~: feito na Etapa 8, com a noite dos sem rosto.
+- Os outros três supermercados do plano.

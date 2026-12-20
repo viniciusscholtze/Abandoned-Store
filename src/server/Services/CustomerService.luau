@@ -6,7 +6,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local CustomerConfig = require(ReplicatedStorage.Configs.CustomerConfig)
+local RulesConfig = require(ReplicatedStorage.Configs.RulesConfig)
+local Story = require(ReplicatedStorage.Configs.Story)
 local Tags = require(ReplicatedStorage.Configs.Tags)
+local NightPlan = require(ReplicatedStorage.Modules.NightPlan)
 local Customer = require(ServerScriptService.AI.Customer)
 local CustomerRigs = require(ServerScriptService.AI.CustomerRigs)
 local NightService = require(ServerScriptService.GameManager.NightService)
@@ -15,7 +18,7 @@ local UpgradeService = require(script.Parent.UpgradeService)
 
 local CustomerService = {}
 
-export type Traits = { IsFaceless: boolean, Lines: string }
+export type Traits = { IsFaceless: boolean, Lines: string, Scale: number? }
 
 local random = Random.new()
 local nextTraits: { Traits } = {}
@@ -32,8 +35,12 @@ local function getLimit(): number
 	return math.min(limit + UpgradeService.GetTeamValue("Advertising"), CustomerConfig.MaxActive)
 end
 
--- Características marcadas para o próximo cliente, se houver. Vale também para os motoristas.
+-- Características marcadas para o próximo cliente, se houver. Vale também para os motoristas. Na
+-- noite dos sem rosto, são todos (ver RulesConfig).
 function CustomerService.TakeTraits(): Traits?
+	if RulesConfig.Enabled and NightPlan.get(Story, NightService.GetNight()).Rule == "Faceless" then
+		return { IsFaceless = true, Lines = "Faceless", Scale = RulesConfig.Faceless.Scale }
+	end
 	return table.remove(nextTraits, 1)
 end
 
@@ -44,7 +51,8 @@ local function runVisit()
 		CarService.Slam(car)
 		CarService.TurnOff(car)
 	end
-	local ok, rig = pcall(CustomerRigs.acquire, folder, home)
+	local traits = CustomerService.TakeTraits()
+	local ok, rig = pcall(CustomerRigs.acquire, folder, home, if traits then traits.Scale else nil)
 	if not ok then
 		if car then
 			task.spawn(CarService.Depart, car)
@@ -52,7 +60,6 @@ local function runVisit()
 		warn(`[CustomerService] Não foi possível criar um cliente: {rig}`)
 		return
 	end
-	local traits = CustomerService.TakeTraits()
 	CustomerRigs.setFaceless(rig, traits ~= nil and traits.IsFaceless)
 	local visit: Customer.Visit = { Model = rig, Basket = {}, Ticket = nil, Lines = if traits then traits.Lines else nil }
 	local finished, err = pcall(Customer.run, visit, if car then home else getSpawnPosition())

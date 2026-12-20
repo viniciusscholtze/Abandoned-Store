@@ -266,6 +266,30 @@ local function buildEmployee(root)
 	Kit.part(head, "Peak", v(1.15, 0.1, 0.8), CFrame.new(0, 8.36, -1.4) * CFrame.Angles(math.rad(-14), 0, 0), apron)
 end
 
+-- A Fila: um corpo largo com várias cabeças. Simples, porque só aparece se o CreatureBuilder falhar.
+local function buildQueue(root)
+	local model = newCreature(root, "Queue")
+	local coat = style(Material.Rubber, 60, 54, 46)
+	local body = limb(model, "Body", 0, 4, 0)
+	Kit.part(body, "Trunk", v(3, 4, 2), CFrame.new(0, 6, 0) * CFrame.Angles(math.rad(-12), 0, 0), coat)
+	for index, at in { { -1.2, 7.8, -0.9 }, { 1.3, 7.6, -0.8 }, { -0.6, 6.2, -1.3 }, { 0.8, 5.6, -1.3 } } do
+		local extra = limb(model, "ExtraHead" .. index, at[1], at[2], at[3] + 0.5)
+		ball(extra, at[1], at[2], at[3], 1, 1.3, 1, DEAD_SKIN)
+		ball(extra, at[1], at[2] - 0.25, at[3] - 0.4, 0.5, 0.6, 0.4, VOID)
+	end
+	for _, side in { -1, 1 } do
+		local name = if side < 0 then "Left" else "Right"
+		local leg = limb(model, name .. "Leg", side * 0.8, 4, 0)
+		bone(leg, v(side * 0.8, 4, 0), v(side * 0.9, 0.2, 0), 0.8, SUIT)
+		local arm = limb(model, name .. "Arm", side * 1.6, 7.4, -0.3)
+		bone(arm, v(side * 1.6, 7.4, -0.3), v(side * 1.9, 3.4, -1.4), 0.45, DEAD_SKIN)
+		hand(arm, v(side * 1.9, 3.2, -1.5), v(0, -1, -0.3), DEAD_SKIN)
+	end
+	local head = limb(model, "Head", 0, 8.2, -0.4)
+	ball(head, 0, 9, -0.9, 1.2, 1.5, 1.2, DEAD_SKIN)
+	ball(head, 0, 8.6, -1.35, 0.6, 0.8, 0.5, VOID)
+end
+
 return function()
 	local root = Instance.new("Folder")
 	root.Name = "Creatures"
@@ -275,5 +299,6 @@ return function()
 	buildCargo(root)
 	buildCrawler(root)
 	buildEmployee(root)
+	buildQueue(root)
 	return root
 end

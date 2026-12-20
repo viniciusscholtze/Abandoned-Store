@@ -66,6 +66,10 @@ test("a estrutura de pastas do projeto existe", function()
 			"StarterGui/ResultsUI",
 			"StarterGui/MenuUI",
 			"StarterGui/JournalUI",
+			"StarterGui/StoryUI",
+			"ServerStorage/Corridor",
+			"ReplicatedStorage/Remotes/ShowEnding",
+			"ReplicatedStorage/Remotes/StareRequest",
 			"StarterGui/KeypadUI",
 			"StarterGui/CameraUI",
 			"ReplicatedStorage/Remotes/OpenKeypad",
@@ -110,7 +114,7 @@ test("cada interativo tem tipo, âncora, rótulo e dados válidos", function()
 		local kind = target:GetAttribute("InteractionType")
 		byType[kind] = (byType[kind] or 0) + 1
 	end
-	for kind, expected in { Door = 10, LightSwitch = 9, Document = 11, Keypad = 1, CameraConsole = 1, Shelf = 15, StockCrate = 15, Checkout = 2, ReturnPoint = 1, Terminal = 1, Breaker = 1, Pump = 3, Hide = 4, Radio = 3 } do
+	for kind, expected in { Door = 10, LightSwitch = 9, Document = 11, Keypad = 1, CameraConsole = 1, Gauge = 3, Passage = 1, Shelf = 18, StockCrate = 18, Checkout = 2, ReturnPoint = 1, Terminal = 1, Breaker = 1, Pump = 3, Hide = 4, Radio = 3 } do
 		assert(byType[kind] == expected, `{kind}: esperados {expected}, há {byType[kind]}`)
 	end
 	for _, target in interactables do
@@ -122,7 +126,7 @@ test("cada interativo tem tipo, âncora, rótulo e dados válidos", function()
 			local zone = target:GetAttribute("Zone")
 			assert(zones[zone], `{name}: zona {zone} sem luminárias`)
 			assert(Texts["zone." .. zone], `{name}: zona {zone} sem texto`)
-		elseif kind == "Door" or kind == "Document" then
+		elseif kind == "Door" or kind == "Document" or kind == "Gauge" then
 			assert(Texts[target:GetAttribute("LabelKey")], `{name}: LabelKey sem texto`)
 		end
 		if kind == "Document" then
@@ -199,7 +203,7 @@ test("criaturas, carros e lugares do terror estão completos", function()
 	for _, kind in { "Noise", "Watcher", "Window", "Manager", "Cargo", "CrawlStart", "CrawlEnd", "AisleCrawl", "Forbidden" } do
 		assert(spots[kind], `{kind}: sem lugar no mapa`)
 	end
-	for _, name in { "Manager", "Cargo", "Stocker", "Crawler", "Watcher", "Employee" } do
+	for _, name in { "Manager", "Cargo", "Stocker", "Crawler", "Watcher", "Employee", "Queue" } do
 		local creature = storage.Creatures:FindFirstChild(name)
 		assert(creature and creature:HasTag(Tags.Creature), `{name}: sem modelo`)
 		assert(creature.PrimaryPart.CFrame.Position.Magnitude == 0, `{name}: raiz fora da origem`)
@@ -235,7 +239,7 @@ test("todo documento está no mapa uma vez, e há câmeras e lugares para a senh
 	end
 	local orders = {}
 	for id, document in Documents do
-		assert(placed[id], `{id} não está no mapa`)
+		assert((placed[id] == true) == (document.Place == nil), `{id}: no mapa, {placed[id] == true}`)
 		assert(not orders[document.Order], `{id}: ordem repetida`)
 		orders[document.Order] = true
 	end
@@ -245,6 +249,28 @@ test("todo documento está no mapa uma vez, e há câmeras e lugares para a senh
 	for _, spot in cameras do
 		assert(Texts["camera." .. spot.Name] and spot:GetAttribute("Order"), `{spot.Name}: sem nome ou ordem`)
 	end
+end)
+
+test("o corredor 7 tem saída, os dois objetivos, lâmpadas e etiquetas, sem peça solta", function()
+	local corridor = game:GetService("ServerStorage"):FindFirstChild("Corridor")
+	local kinds, names, parts = {}, {}, 0
+	for _, instance in corridor:GetDescendants() do
+		names[instance.Name] = (names[instance.Name] or 0) + 1
+		if instance:IsA("BasePart") then
+			parts += 1
+			assert(instance.Anchored, `{instance.Name}: solta`)
+		end
+		local kind = instance:GetAttribute("InteractionType")
+		if kind then
+			kinds[`{kind}{instance:GetAttribute("Goal") or ""}`] = true
+			assert(InteractionConfig.Types[kind] and instance:FindFirstChild("PromptAnchor"), kind)
+		end
+	end
+	for _, kind in { "CorridorExit", "CorridorGoalBook", "CorridorGoalSwitch" } do
+		assert(kinds[kind], `falta {kind}`)
+	end
+	assert(names.Lamp >= 10 and names.NameTag >= 6, "lâmpadas ou etiquetas")
+	assert(parts < 380, `{parts} peças`)
 end)
 
 test("há um ponto de entrada por jogador", function()
@@ -264,7 +290,7 @@ test("o total de peças cabe no orçamento de performance", function()
 			parts += 1
 		end
 	end
-	assert(parts <= 2200, `{parts} peças`)
+	assert(parts <= 2260, `{parts} peças`)
 end)
 
 --[[
@@ -381,7 +407,7 @@ test("todas as áreas são alcançáveis a pé e a sala lacrada não é", functi
 		return math.round(value / CELL) * CELL
 	end
 	for _, target in descendants do
-		if target.Name == "PromptAnchor" and not target.Parent:HasTag(Tags.Door) then
+		if target.Name == "PromptAnchor" and not target.Parent:HasTag(Tags.Door) and target.Parent.Name ~= "Passage" then
 			local spot = target.CFrame.Position + target.CFrame.LookVector * 2
 			assert(isReached(snap(spot.X), snap(spot.Z)), `ponto inalcançável: {target.Parent.Name}`)
 		elseif target:HasTag(Tags.PatrolPoint) then

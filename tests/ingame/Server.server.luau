@@ -38,6 +38,18 @@ hunt.OnServerInvoke = function(player, action, seconds)
 end
 hunt.Parent = ReplicatedStorage
 
+-- Pula para uma noite e uma fase, como se o relógio tivesse chegado lá.
+local night = Instance.new("RemoteFunction")
+night.Name = "TestNight"
+night.OnServerInvoke = function(_, number, phase)
+	local session = ReplicatedStorage.SessionState
+	session:SetAttribute("Night", number)
+	session:SetAttribute("Phase", phase)
+	require(game:GetService("ServerScriptService").GameManager.NightService).PhaseChanged:Fire(phase)
+	return true
+end
+night.Parent = ReplicatedStorage
+
 listen("TestFinish", function(_, summary)
 	-- Só funciona quando a sessão foi aberta por tools/studio-test.ps1; com F5, não faz nada.
 	pcall(StudioTestService.EndTest, StudioTestService, summary)

@@ -111,7 +111,10 @@ local function takeScrap(player: Player, paper: Instance)
 	notifyAll("notify.scrap", { name = player.DisplayName, position = index, digit = code[index] })
 end
 
-local function openSealed()
+local function openSealed(isByCode: boolean)
+	if isOpen then
+		return
+	end
 	isOpen = true
 	sessionState:SetAttribute("SealedOpen", true)
 	for _, door in CollectionService:GetTagged(Tags.Door) do
@@ -132,6 +135,9 @@ local function openSealed()
 	end
 	if keypad then
 		InteractionService.Refresh(keypad)
+	end
+	if not isByCode then
+		return
 	end
 	for _, player in Players:GetPlayers() do
 		if not player:GetAttribute("HasOpenedSealed") then
@@ -163,7 +169,7 @@ local function tryCode(player: Player, value: unknown)
 	local anchor = (keypad :: Instance):FindFirstChild("PromptAnchor") :: BasePart
 	if value == table.concat(code) then
 		AudioService.Play("Scan", anchor.Position)
-		openSealed()
+		openSealed(true)
 	else
 		AudioService.Play("Static", anchor.Position)
 		Remotes.Notify:FireClient(player, "notify.sealed.wrong")
@@ -206,6 +212,11 @@ local function watchEntrance()
 			end
 		end
 	end
+end
+
+-- Abre a sala sem senha e sem recompensa (ver CorridorService).
+function InvestigationService.ForceOpen()
+	openSealed(false)
 end
 
 -- Só para os testes: a senha deste servidor.

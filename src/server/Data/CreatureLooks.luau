@@ -26,6 +26,7 @@ export type Look = {
 	Face: Face,
 	OnCeiling: boolean?, -- pendurada: mãos e pés no teto
 	ExtraArms: number?,
+	ExtraHeads: number?,
 	Badge: string?,
 	Tie: boolean?,
 }
@@ -177,6 +178,30 @@ local Looks: { [string]: Look } = {
 		},
 		ExtraArms = 4,
 		Face = { Eyes = "Pinpoints", Mouth = "Scream" },
+	},
+	-- Todos os que esperavam a vez, juntos em um corpo só. Vive no corredor 7.
+	Queue = {
+		Body = SLENDER,
+		Colors = { Torso = "4B443C", Sleeves = "5F574C", Arms = "857D70", Legs = "2A2724", Feet = "121110", Head = "97907F" },
+		Scale = {
+			Head = Vector3.new(1.25, 1.4, 1.25),
+			Torso = Vector3.new(1.7, 1.45, 1.7),
+			Arms = Vector3.new(0.9, 1.6, 0.9),
+			Hands = Vector3.new(1.3, 1.9, 1.2),
+			Legs = Vector3.new(1.15, 1.2, 1.15),
+		},
+		NeckLength = 0.5,
+		Pose = {
+			Waist = Vector3.new(-24, 0, 0),
+			Neck = Vector3.new(18, 0, -10),
+			LeftShoulder = Vector3.new(52, 0, -24),
+			RightShoulder = Vector3.new(64, 0, 20),
+			LeftElbow = Vector3.new(20, 0, 0),
+			RightElbow = Vector3.new(34, 0, 0),
+		},
+		ExtraArms = 6,
+		ExtraHeads = 5,
+		Face = { Eyes = "Sockets", Mouth = "Scream" },
 	},
 }
 

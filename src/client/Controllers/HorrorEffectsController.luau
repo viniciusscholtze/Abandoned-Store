@@ -39,6 +39,8 @@ local busyFixtures: { [BasePart]: boolean } = {}
 local scarePulse = 0
 -- Perigo da caçada, de 0 a 1 (ver HuntController); também fecha a vinheta.
 local danger = 0
+-- O quanto a regra da noite está sendo quebrada (ver NightRuleController).
+local pressure = 0
 
 local function getLight(fixture: BasePart): Light?
 	return fixture:FindFirstChildWhichIsA("Light", true)
@@ -281,6 +283,11 @@ end
 
 local refreshVignette: () -> ()
 
+function HorrorEffectsController.SetPressure(value: number)
+	pressure = value
+	refreshVignette()
+end
+
 function HorrorEffectsController.SetDanger(value: number)
 	danger = value
 	refreshVignette()
@@ -308,7 +315,7 @@ function HorrorEffectsController.Start()
 	local setVignette = createVignette()
 	local function updateVignette()
 		local tension = ((sessionState:GetAttribute("Tension") or 0) :: number) / 100
-		setVignette(math.min(1, 0.45 + tension * 0.35 + math.max(scarePulse * 0.5, danger * 0.35)))
+		setVignette(math.min(1, 0.45 + tension * 0.35 + math.max(scarePulse * 0.5, danger * 0.35, pressure * 0.5)))
 	end
 	refreshVignette = updateVignette
 	sessionState:GetAttributeChangedSignal("Tension"):Connect(updateVignette)

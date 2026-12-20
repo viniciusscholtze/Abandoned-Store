@@ -133,7 +133,7 @@ local function runVisit()
 	CarService.Slam(car)
 	CarService.TurnOff(car)
 	local traits = CustomerService.TakeTraits()
-	local ok, rig = pcall(CustomerRigs.acquire, workspace:WaitForChild("Customers"), door)
+	local ok, rig = pcall(CustomerRigs.acquire, workspace:WaitForChild("Customers"), door, if traits then traits.Scale else nil)
 	if ok then
 		CustomerRigs.setFaceless(rig, traits ~= nil and traits.IsFaceless)
 		pump:SetAttribute("Progress", 0)

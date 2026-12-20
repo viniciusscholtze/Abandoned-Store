@@ -8,7 +8,9 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local HorrorConfig = require(ReplicatedStorage.Configs.HorrorConfig)
 local HuntConfig = require(ReplicatedStorage.Configs.HuntConfig)
+local Story = require(ReplicatedStorage.Configs.Story)
 local Tags = require(ReplicatedStorage.Configs.Tags)
+local NightPlan = require(ReplicatedStorage.Modules.NightPlan)
 local Hunter = require(ServerScriptService.AI.Hunter)
 local NightService = require(ServerScriptService.GameManager.NightService)
 local AudioService = require(ServerScriptService.Services.AudioService)
@@ -76,8 +78,11 @@ function HuntService.Init()
 			return
 		end
 		local night = NightService.GetNight()
+		-- Uma ameaça por vez: o corredor 7 ocupa o encerramento, e a regra da noite, o expediente.
+		local plan = NightPlan.get(Story, night)
+		local isTaken = if phase == "Closing" then plan.Corridor ~= nil else plan.Rule ~= nil
 		for _, hunt in HuntConfig.Hunts do
-			if hunt.Phase == phase and night >= hunt.MinNight then
+			if hunt.Phase == phase and night >= hunt.MinNight and not isTaken then
 				local hush = math.min(HUSH_SECONDS, hunt.Delay)
 				task.delay(hunt.Delay - hush, function()
 					isComing = true

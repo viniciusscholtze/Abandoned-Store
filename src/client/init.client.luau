@@ -37,6 +37,8 @@ Lifecycle.run({
 	{ Name = "CheckoutVisualController", Module = require(Controllers.CheckoutVisualController) },
 	{ Name = "AmbienceController", Module = require(Controllers.AmbienceController) },
 	{ Name = "HorrorEffectsController", Module = require(Controllers.HorrorEffectsController) },
+	{ Name = "StoryController", Module = require(Controllers.StoryController) },
+	{ Name = "NightRuleController", Module = require(Controllers.NightRuleController) },
 	{ Name = "CreatureController", Module = require(Controllers.CreatureController) },
 	{ Name = "OutdoorsController", Module = require(Controllers.OutdoorsController) },
 	{ Name = "HuntController", Module = require(Controllers.HuntController) },

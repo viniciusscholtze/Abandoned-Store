@@ -159,6 +159,19 @@ function Props.terminal(parent, x, zWall)
 	return model
 end
 
+-- Mostrador de um aparelho, em uma parede. normal: para onde ele aponta.
+function Props.gauge(parent, labelKey, position, normal)
+	local model = Kit.model(parent, "Gauge")
+	Kit.markInteractable(model, "Gauge", { LabelKey = labelKey })
+	local facing = CFrame.lookAt(position, position + normal)
+	Kit.part(model, "Case", Vector3.new(1.1, 1.3, 0.2), facing * CFrame.new(0, 0, -0.1), Styles.DarkMetal)
+	local screen = Kit.part(model, "Display", Vector3.new(0.8, 0.42, 0.06), facing * CFrame.new(0, 0.28, -0.22), { Material = Enum.Material.Neon, Color = Color3.fromRGB(46, 92, 60), CanCollide = false, CastShadow = false })
+	Kit.label(screen, { Enum.NormalId.Front }, "OK", { TextSize = 13, LightInfluence = 0 })
+	Kit.part(model, "Dial", Vector3.new(0.34, 0.34, 0.08), facing * CFrame.new(0, -0.3, -0.22), Styles.Rust)
+	Kit.promptAnchor(model, position + normal * 0.6, normal)
+	return model
+end
+
 -- Teclado de senha na parede, de frente para -X.
 function Props.keypad(parent, x, y, z)
 	local model = Kit.model(parent, "Keypad")

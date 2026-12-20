@@ -177,7 +177,8 @@ local function buildSales(root)
 	Props.coolers(sales, "Cheese", -31.4, -20, 2, 4.5)
 	Props.gondola(sales, "Gondola_A", -18.5, z0, z1, { "Soda", "Water" }, { "Cereal", "Rice", "Cookies" })
 	Props.gondola(sales, "Gondola_B", -7.5, z0, z1, { "CannedCorn", "Sardines", "Bread" }, { "Detergent", "LaundrySoap" })
-	Props.gondola(sales, "Gondola_C", 4, z0, z1, { "ToiletPaper", "Shampoo", "PetFood" }, nil)
+	Props.gondola(sales, "Gondola_C", 2.5, z0, z1, { "ToiletPaper", "Shampoo", "PetFood" }, { "Coffee", "Batteries", "Candles" })
+	Props.gauge(sales, "object.gaugeFridge", Vector3.new(1, 5, -33.5), Vector3.new(0, 0, 1))
 	for index, aisle in { { "Frios e bebidas", -24.25 }, { "Mercearia", -13 }, { "Limpeza e higiene", -1.75 } } do
 		local x = aisle[2]
 		local sign = Kit.box(sales, "AisleSign", x - 3.4, x + 3.4, 9.4, 11.2, -12.1, -11.9, Styles.Green)
@@ -244,9 +245,19 @@ local function buildSideRooms(root)
 	Decor.bareBulb(sealed, 26, -30, 10)
 	local roster = Kit.box(sealed, "Roster", 21.5, 27, 3.2, 8.2, -33.5, -33.42, Styles.White)
 	Kit.label(roster, { Enum.NormalId.Back }, "", { TextSize = 24, Color = Color3.fromRGB(60, 18, 16) })
-	local count = Kit.part(sealed, "Count", Vector3.new(9, 3, 0.03), CFrame.new(25, 6, -26.54), Kit.style(Styles.Invisible, { CanCollide = false }))
+	local count = Kit.part(sealed, "Count", Vector3.new(9, 3, 0.03), CFrame.new(25, 11, -26.54), Kit.style(Styles.Invisible, { CanCollide = false }))
 	Kit.label(count, { Enum.NormalId.Front }, "CONTE DE NOVO", { TextSize = 50, Color = Color3.fromRGB(92, 16, 14) })
 	Props.keypad(sealed, 17.5, 4.6, -26.4)
+	-- A passagem para o corredor 7: só aparece nas noites dele (ver CorridorService).
+	local passage = Kit.model(sealed, "Passage")
+	local hidden = { Transparency = 1, CanCollide = false, CanQuery = false, CastShadow = false }
+	Kit.box(passage, "Void", 20.8, 25.2, 0, 8.4, -26.6, -26.5, Kit.style(Styles.Black, hidden)).Color = Color3.fromRGB(3, 3, 4)
+	for _, x in { 20.5, 25.2 } do
+		Kit.box(passage, "Frame", x, x + 0.3, 0, 8.7, -26.8, -26.5, Kit.style(Styles.Rust, hidden))
+	end
+	Kit.box(passage, "Frame", 20.8, 25.2, 8.4, 8.7, -26.8, -26.5, Kit.style(Styles.Rust, hidden))
+	Kit.promptAnchor(passage, Vector3.new(23, 4, -27.3), Vector3.new(0, 0, -1))
+	Kit.markInteractable(passage, "Passage", {})
 end
 
 -- Documentos da história que não pertencem a nenhum móvel (ver Configs/Documents), pontos onde os
@@ -280,7 +291,7 @@ local function buildInvestigation(root)
 			{ "Sales", Vector3.new(-30.6, 11.6, -2), Vector3.new(-10, 0, -14) },
 			{ "Checkouts", Vector3.new(16.6, 11.6, -2), Vector3.new(2, 0, -18) },
 			{ "Corridor", Vector3.new(-31, 11.2, -38), Vector3.new(-12, 0, -38) },
-			{ "Storage", Vector3.new(0.8, 11.6, -44), Vector3.new(-22, 0, -66) },
+			{ "Storage", Vector3.new(0.8, 11.6, -46), Vector3.new(-22, 0, -48) },
 			{ "Station", Vector3.new(6, 11, 1.6), Vector3.new(12, 0, 36) },
 			{ "Yard", Vector3.new(-33.2, 10, -2), Vector3.new(-40, 0, -24) },
 		}
@@ -316,7 +327,7 @@ local function buildBackRooms(root)
 		{
 			{ "Milk", "Cheese", "Soda", "Water", "Cereal", "Rice" },
 			{ "Cookies", "CannedCorn", "Sardines", "Bread", "Detergent", "LaundrySoap" },
-			{ "ToiletPaper", "Shampoo", "PetFood" },
+			{ "ToiletPaper", "Shampoo", "PetFood", "Coffee", "Batteries", "Candles" },
 		}
 	do
 		for index, productId in products do
@@ -330,8 +341,10 @@ local function buildBackRooms(root)
 	dock:AddTag(Tags.DockDoor)
 	Kit.label(dock, { Enum.NormalId.Back }, "DOCA", { TextSize = 60, Color = Styles.DarkMetal.Color })
 	buildTruck(storage, random)
+	Props.gauge(storage, "object.gaugeDock", Vector3.new(1.5, 4.8, -61), Vector3.new(-1, 0, 0))
 
 	local coldRoom = Kit.folder(root, "ColdRoom")
+	Props.gauge(coldRoom, "object.gaugeCold", Vector3.new(2.5, 4.8, -48), Vector3.new(1, 0, 0))
 	local crate = Kit.style(Styles.White, { Color = Color3.fromRGB(190, 206, 212) })
 	Props.rack(coldRoom, random, 2.8, 11.2, -69.3, -66.4, crate)
 	Props.rack(coldRoom, random, 2.7, 6.2, -60, -57.4, crate)

@@ -5,7 +5,7 @@
 	Work é o trabalho que faz a tarefa avançar; os serviços o informam ao TaskService:
 	  Restock (unidades), Serve (clientes), Clean (áreas), TidyBox (caixas vazias),
 	  CheckStock (conferências do estoque), Repair (energia religada),
-	  Fuel (carros abastecidos)
+	  Fuel (carros abastecidos), Inspect (aparelhos conferidos), Patrol (ronda pelas câmeras)
 	Dois valores são calculados pelo próprio TaskService:
 	  Tidy (1 enquanto a loja está em ordem) e AllTeamTasks (outras tarefas da equipe prontas)
 
@@ -73,6 +73,24 @@ local Tasks = {
 			Work = "Fuel",
 			Goal = 1,
 			Reward = 35,
+		},
+		{
+			Id = "InspectOwn",
+			Type = "Individual",
+			Name = "Conferir os aparelhos",
+			Description = "Geladeiras, câmara fria e doca",
+			Work = "Inspect",
+			Goal = 3,
+			Reward = 25,
+		},
+		{
+			Id = "PatrolOwn",
+			Type = "Individual",
+			Name = "Ronda pelas câmeras",
+			Description = "Veja as seis, na segurança",
+			Work = "Patrol",
+			Goal = 1,
+			Reward = 20,
 		},
 		{
 			Id = "CheckStockTeam",

@@ -2,11 +2,12 @@
 --[[
 	Documentos que podem ser lidos e guardados no diário. O mapa aponta para eles pelo atributo
 	DocumentId. Order é a ordem em que a história faz sentido, e MinNight, a primeira noite em que o
-	papel está no lugar.
+	papel está no lugar. Place = "Corridor" não fica no mapa: é dado pelo CorridorService.
 ]]
 export type Document = {
 	Order: number,
 	MinNight: number?,
+	Place: string?,
 	Title: string,
 	Source: string,
 	Body: string,
@@ -82,6 +83,13 @@ local Documents: { [string]: Document } = {
 		Title = "Corredor 7",
 		Source = "Sala lacrada",
 		Body = "Entramos quatro. As prateleiras têm os mesmos produtos da loja, na mesma ordem, com a nossa letra nas etiquetas.\n\nNo fundo há um balcão, e atrás dele alguém de avental sorri e espera. O crachá diz 7. Debaixo do número há um nome riscado.\n\nEra o meu.\n\nSe você está lendo isto, conte quantos são na sua equipe. Conte de novo quando sair.",
+	},
+	LastShift = {
+		Order = 12,
+		Place = "Corridor",
+		Title = "Livro de ponto",
+		Source = "Corredor 7",
+		Body = "Todas as folhas têm a data de hoje.\n\nEntrada, 22h. Saída, em branco. Entrada, 22h. Saída, em branco. São quarenta páginas assim, com caligrafias diferentes.\n\nNa última folha, a tinta ainda está fresca. Os nomes são os da sua equipe, e a coluna da saída já foi riscada.\n\nNo rodapé, a lápis: \"Há uma chave no balcão. Ela desliga tudo. Ninguém que chegou até ela teve tempo de voltar andando.\"",
 	},
 }
 

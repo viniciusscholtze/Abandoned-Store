@@ -134,6 +134,23 @@ local ProductShapes: { [string]: { Piece } } = {
 		ball(-0.02, 0.34, -0.28, 0.16, "D9A52E"),
 	},
 	PetFood = sack(1.3, 1.32, 0.56, "A3552F", "F0D9A8", "3C2418"),
+	Coffee = sack(0.9, 1.2, 0.46, "3A2114", "C9A36A", "8E1F1B"),
+	-- Cartela com quatro pilhas.
+	Batteries = {
+		block(0, 0.5, 0, 0.8, 1, 0.05, "1E2A3C"),
+		block(0, 0.86, -0.03, 0.72, 0.2, 0.04, "E2B32E"),
+		cylinder(-0.24, 0.4, -0.1, 0.56, 0.14, "B9852C"),
+		cylinder(-0.08, 0.4, -0.1, 0.56, 0.14, "B9852C"),
+		cylinder(0.08, 0.4, -0.1, 0.56, 0.14, "B9852C"),
+		cylinder(0.24, 0.4, -0.1, 0.56, 0.14, "B9852C"),
+	},
+	Candles = {
+		cylinder(-0.2, 0.46, 0, 0.92, 0.32, "EFE6CF"),
+		cylinder(0.2, 0.4, 0, 0.8, 0.32, "E6DABB"),
+		cylinder(-0.2, 0.97, 0, 0.1, 0.05, "2A2420"),
+		cylinder(0.2, 0.85, 0, 0.1, 0.05, "2A2420"),
+		block(0, 0.34, 0, 0.8, 0.3, 0.38, "7A2E2A"),
+	},
 }
 
 return table.freeze(ProductShapes)

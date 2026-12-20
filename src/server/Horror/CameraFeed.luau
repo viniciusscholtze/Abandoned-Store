@@ -18,6 +18,8 @@ local Apparition = require(ServerScriptService.AI.Apparition)
 local AudioService = require(ServerScriptService.Services.AudioService)
 local InteractionService = require(ServerScriptService.Services.InteractionService)
 local LightService = require(ServerScriptService.Services.LightService)
+local NightService = require(ServerScriptService.GameManager.NightService)
+local TaskService = require(ServerScriptService.Services.TaskService)
 local HuntService = require(script.Parent.HuntService)
 
 local CameraFeed = {}
@@ -32,6 +34,8 @@ local random = Random.new()
 local limiter = RateLimiter.new(0.25)
 local console: Instance? = nil
 local restUntil: { [Player]: number } = {}
+-- Câmeras que cada um já viu nesta noite, para a tarefa PatrolOwn.
+local watched: { [Player]: { [number]: boolean } } = {}
 
 local function isNearConsole(player: Player): boolean
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -72,6 +76,22 @@ local function haunt(player: Player, spot: BasePart)
 	body:Destroy()
 end
 
+local function countPatrol(player: Player, index: number)
+	local seen = watched[player] or {}
+	watched[player] = seen
+	if seen[index] then
+		return
+	end
+	seen[index] = true
+	local count = 0
+	for _ in seen do
+		count += 1
+	end
+	if count == #CollectionService:GetTagged(Tags.CameraSpot) then
+		TaskService.Report(player, "Patrol", 1)
+	end
+end
+
 local function onWatch(player: Player, index: unknown)
 	if type(index) ~= "number" or not limiter:Allow(player.UserId) or not isNearConsole(player) then
 		return
@@ -81,6 +101,9 @@ local function onWatch(player: Player, index: unknown)
 		if candidate:IsA("BasePart") and candidate:GetAttribute("Order") == index then
 			spot = candidate
 		end
+	end
+	if spot then
+		countPatrol(player, index)
 	end
 	local isRested = os.clock() > (restUntil[player] or 0)
 	if spot and isRested and HorrorConfig.Enabled and not HuntService.IsNear() then
@@ -106,6 +129,11 @@ function CameraFeed.Init()
 			ReplicatedStorage.Remotes.OpenCameras:FireClient(player)
 		end,
 	})
+	NightService.PhaseChanged:Connect(function(phase: string)
+		if phase == "Preparation" then
+			table.clear(watched)
+		end
+	end)
 	LightService.PowerChanged:Connect(function()
 		if console then
 			InteractionService.Refresh(console)
@@ -117,7 +145,7 @@ function CameraFeed.Start()
 	ReplicatedStorage.Remotes.CameraRequest.OnServerEvent:Connect(onWatch)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		limiter:Clear(player.UserId)
-		restUntil[player] = nil
+		restUntil[player], watched[player] = nil, nil
 	end)
 end
 

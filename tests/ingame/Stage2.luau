@@ -88,8 +88,8 @@ return function()
 	character:PivotTo(CFrame.new(-13, 3.2, -10))
 	task.wait(2)
 
-	test("15 prateleiras, 15 pilhas e 2 caixas chegaram com estoque", function()
-		for tag, expected in { [Tags.ProductShelf] = 15, [Tags.StockCrate] = 15, [Tags.Checkout] = 2 } do
+	test("18 prateleiras, 18 pilhas e 2 caixas chegaram com estoque", function()
+		for tag, expected in { [Tags.ProductShelf] = 18, [Tags.StockCrate] = 18, [Tags.Checkout] = 2 } do
 			local count = #CollectionService:GetTagged(tag)
 			assert(count == expected, `{tag}: {count}`)
 		end

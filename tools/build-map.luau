@@ -6,6 +6,7 @@ local buildGreenMarket = require("./map/GreenMarket")
 local buildMesses = require("./map/Messes")
 local buildCreatures = require("./map/Creatures")
 local buildVehicles = require("./map/Vehicles")
+local buildCorridor = require("./map/Corridor")
 
 local OUTPUT = "assets/maps/GreenMarket.rbxm"
 
@@ -21,4 +22,5 @@ print(`{OUTPUT}: {parts} peças`)
 
 fs.writeFile("assets/Messes.rbxm", roblox.serializeModel({ buildMesses() }))
 fs.writeFile("assets/Creatures.rbxm", roblox.serializeModel({ buildCreatures() }))
+fs.writeFile("assets/Corridor.rbxm", roblox.serializeModel({ buildCorridor() }))
 fs.writeFile("assets/Vehicles.rbxm", roblox.serializeModel({ buildVehicles() }))

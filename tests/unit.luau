@@ -282,7 +282,7 @@ test("CheckoutOrder registra um a um e soma o total", function()
 	equal(pcall(CheckoutOrder.new, {}, {}), false)
 end)
 
-test("o catálogo tem de 10 a 15 produtos coerentes", function()
+test("o catálogo tem de 10 a 20 produtos coerentes", function()
 	local count = 0
 	for id, product in Products do
 		count += 1
@@ -291,7 +291,7 @@ test("o catálogo tem de 10 a 15 produtos coerentes", function()
 		assert(product.BoxSize <= product.ShelfCapacity, `{id}: a caixa não cabe na prateleira`)
 		assert(product.Visual.Height <= 1.45, `{id}: alto demais para a prateleira`)
 	end
-	assert(count >= 10 and count <= 15, `{count} produtos`)
+	assert(count >= 10 and count <= 20, `{count} produtos`)
 end)
 
 test("NightClock divide a noite em fases e leva o relógio de 22:00 a 06:00", function()
@@ -459,6 +459,45 @@ local Equipment = load("Equipment", "src/shared/Configs/")
 local PlayerProfile = load("PlayerProfile", "src/server/Data/")
 local Journal = load("Journal")
 local Unlocks = load("Unlocks")
+local Story = load("Story", "src/shared/Configs/")
+local NightPlan = load("NightPlan")
+local RulesConfig = load("RulesConfig", "src/shared/Configs/")
+local CorridorConfig = load("CorridorConfig", "src/shared/Configs/")
+
+test("cada noite da história tem capítulo, título e uma ameaça só", function()
+	for night = 1, 60 do
+		local plan = NightPlan.get(Story, night)
+		assert(Story.Chapters[plan.Chapter] and #plan.Title > 0, `noite {night}: capítulo ou título`)
+		assert(not (plan.Rule and plan.Corridor), `noite {night}: regra e corredor juntos`)
+		local reminder = NightPlan.getReminder(plan)
+		assert(reminder == nil or Story.Rules[reminder], `noite {night}: aviso {reminder} sem texto`)
+		assert(plan.Rule == nil or RulesConfig[plan.Rule], `noite {night}: regra {plan.Rule} sem valores`)
+	end
+	equal(NightPlan.get(Story, 1).Rule, nil)
+	equal(NightPlan.get(Story, 3).Rule, "Faceless")
+	equal(NightPlan.get(Story, Story.LastNight).Corridor, "Switch")
+	equal(NightPlan.get(Story, 8).Title, Story.Later[1].Title)
+	equal(NightPlan.get(Story, 8 + #Story.Later).Title, Story.Later[1].Title)
+end)
+
+test("andar não quebra o silêncio, e correr sim", function()
+	local speeds = Upgrades.Speed.Values
+	assert(MovementConfig.WalkSpeed * speeds[#speeds] < RulesConfig.Silence.Speed, "andar com a melhoria conta como correr")
+	assert(MovementConfig.SprintSpeed > RulesConfig.Silence.Speed, "correr não conta")
+end)
+
+test("da Fila se escapa correndo, e não andando", function()
+	local length = CorridorConfig.SegmentLength * CorridorConfig.Segments
+	-- Do balcão até alcançar a porta; ela sai 3 studs atrás, depois da espera.
+	local function arrives(speed)
+		local distance = length - 8 - 8
+		local lead = CorridorConfig.ChaseDelay * speed + 4
+		local closing = CorridorConfig.ChaseSpeed - speed
+		return closing <= 0 or (lead - CorridorConfig.CatchDistance) / closing > (distance - CorridorConfig.ChaseDelay * speed) / speed
+	end
+	assert(not arrives(MovementConfig.WalkSpeed), "dá para escapar andando")
+	assert(arrives(MovementConfig.SprintSpeed), "nem correndo dá")
+end)
 
 test("Journal guarda os documentos sem repetir e só mostra os números achados", function()
 	equal(Journal.encode(Journal.decode("B,A,B")), "A,B")
@@ -485,7 +524,7 @@ test("Unlocks diz o que falta, e nada quando não há exigência", function()
 	end
 end)
 
-local catalog = { Personal = { Speed = 2 }, Team = { Scanner = 1 }, Equipment = Equipment.Items, Documents = Documents }
+local catalog = { Personal = { Speed = 2 }, Team = { Scanner = 1 }, Equipment = Equipment.Items, Documents = Documents, Endings = Story.Endings }
 
 test("PlayerProfile aproveita o que é válido e descarta o resto", function()
 	for _, garbage in { false, 7, "x", {}, { Money = "muito", Store = 3, Clues = 1, Upgrades = "a", Equipment = 2 } } do
@@ -497,6 +536,7 @@ test("PlayerProfile aproveita o que é válido e descarta o resto", function()
 		Money = 120.9,
 		BestNight = 0 / 0,
 		Clues = "ManagerMemo,Apagado,ManagerMemo,EntranceNotice",
+		Endings = "Open,Inventado",
 		Upgrades = { Speed = 9, Antiga = 1 },
 		Equipment = { Flashlight = true, Espingarda = true },
 		Store = { Night = 4, TeamMoney = -5, Upgrades = { Scanner = 1 } },
@@ -504,6 +544,7 @@ test("PlayerProfile aproveita o que é válido e descarta o resto", function()
 	equal(profile.Money, 120)
 	equal(profile.BestNight, 0)
 	equal(profile.Clues, "EntranceNotice,ManagerMemo")
+	equal(profile.Endings, "Open")
 	equal(profile.Upgrades.Speed, 2)
 	equal(profile.Upgrades.Antiga, nil)
 	equal(profile.Equipment.Flashlight, true)
@@ -569,7 +610,7 @@ local function startServer(jobId, database)
 		ReplicatedStorage = {
 			SessionState = server.Session,
 			Remotes = { Notify = { FireClient = function(_, _, key) table.insert(server.Notices, key) end } },
-			Configs = { Documents = Documents, Equipment = Equipment, GameConfig = { InitialNight = 1 }, Upgrades = Upgrades },
+			Configs = { Documents = Documents, Equipment = Equipment, GameConfig = { InitialNight = 1 }, Story = Story, Upgrades = Upgrades },
 			Modules = { Journal = Journal, UpgradeRules = UpgradeRules },
 		},
 		DataStoreService = {
@@ -638,6 +679,7 @@ test("o progresso passa de um servidor para outro, com a loja junto", function()
 	equal(player.Values.Money, 0)
 	player.Values.Money, player.Values.Clues, player.Values.UpgradeSpeed = 320, "ManagerMemo", 2
 	player.Values.OwnFlashlight, player.Values.BestNight = true, 3
+	player.Values.Endings = "Closed"
 	first.Session.Values.Night, first.Session.Values.TeamMoney, first.Session.Values.UpgradeScanner = 4, 900, 1
 	first.leave(player)
 	first.stop()
@@ -649,6 +691,7 @@ test("o progresso passa de um servidor para outro, com a loja junto", function()
 	equal(back.Values.UpgradeSpeed, 2)
 	equal(back.Values.OwnFlashlight, true)
 	equal(back.Values.BestNight, 3)
+	equal(back.Values.Endings, "Closed")
 	equal(second.Session.Values.Night, 4)
 	equal(second.Session.Values.TeamMoney, 900)
 	equal(second.Session.Values.UpgradeScanner, 1)

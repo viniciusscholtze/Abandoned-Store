@@ -66,6 +66,7 @@ local Sounds: { [string]: Sound } = {
 	ScreamManager = { Id = 9114038441, Group = "Horror", Volume = 0.7, Speed = { Min = 0.72, Max = 0.8 } },
 	ScreamCrawler = { Id = 9125478014, Group = "Horror", Volume = 0.7, Speed = { Min = 0.85, Max = 0.95 } },
 	ScreamCargo = { Id = 9116967612, Group = "Horror", Volume = 0.7, Speed = { Min = 0.75, Max = 0.85 } },
+	ScreamQueue = { Id = 9125905021, Group = "Horror", Volume = 0.7 },
 	ScareHit = { Id = 9117314924, Group = "Horror", Volume = 0.6 },
 	Scuttle = { Id = 9113982943, Group = "Horror", Volume = 0.7, Range = 70 },
 	BoneCrack = { Id = 9113538757, Group = "Horror", Volume = 0.7, Range = 60, Speed = { Min = 0.75, Max = 0.95 } },

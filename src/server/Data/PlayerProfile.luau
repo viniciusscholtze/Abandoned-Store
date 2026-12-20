@@ -18,6 +18,7 @@ export type Profile = {
 	Money: number,
 	BestNight: number,
 	Clues: string,
+	Endings: string, -- finais já vistos, no mesmo formato de Clues
 	HasOpenedSealed: boolean,
 	Upgrades: { [string]: number },
 	Equipment: { [string]: boolean },
@@ -31,6 +32,7 @@ function PlayerProfile.create(): Profile
 		Money = 0,
 		BestNight = 0,
 		Clues = "",
+		Endings = "",
 		HasOpenedSealed = false,
 		Upgrades = {},
 		Equipment = {},
@@ -59,11 +61,26 @@ local function toLevels(value: any, limits: { [string]: number }): { [string]: n
 	return levels
 end
 
+-- "Id,Id" só com o que existe em known, sem repetição e em ordem.
+local function toList(value: any, known: { [string]: any }): string
+	local ids = {}
+	if type(value) == "string" then
+		for id in string.gmatch(value, "[^,]+") do
+			if known[id] and not table.find(ids, id) then
+				table.insert(ids, id)
+			end
+		end
+	end
+	table.sort(ids)
+	return table.concat(ids, ",")
+end
+
 export type Catalog = {
 	Personal: { [string]: number }, -- melhorias pessoais e o nível máximo de cada uma
 	Team: { [string]: number },
 	Equipment: { [string]: any },
 	Documents: { [string]: any },
+	Endings: { [string]: any },
 }
 
 local MAX_MONEY, MAX_NIGHT = 10_000_000, 9999
@@ -78,16 +95,8 @@ function PlayerProfile.sanitize(value: any, catalog: Catalog): Profile
 	profile.BestNight = toCount(value.BestNight, 0, MAX_NIGHT)
 	profile.HasOpenedSealed = value.HasOpenedSealed == true
 	profile.Upgrades = toLevels(value.Upgrades, catalog.Personal)
-	if type(value.Clues) == "string" then
-		local clues = {}
-		for id in string.gmatch(value.Clues, "[^,]+") do
-			if catalog.Documents[id] and not table.find(clues, id) then
-				table.insert(clues, id)
-			end
-		end
-		table.sort(clues)
-		profile.Clues = table.concat(clues, ",")
-	end
+	profile.Clues = toList(value.Clues, catalog.Documents)
+	profile.Endings = toList(value.Endings, catalog.Endings)
 	if type(value.Equipment) == "table" then
 		for id in catalog.Equipment do
 			if value.Equipment[id] == true then

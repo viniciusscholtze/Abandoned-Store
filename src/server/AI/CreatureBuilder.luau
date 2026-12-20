@@ -405,6 +405,34 @@ local function addExtraArms(look: Look, frames: { [string]: CFrame }, parts: { [
 	end
 end
 
+-- Cabeças a mais, que nascem do peito e dos ombros. Posição em relação ao tamanho do tronco.
+local HEADS = {
+	{ At = Vector3.new(-0.52, 0.5, -0.2), Turn = Vector3.new(6, 24, 26) },
+	{ At = Vector3.new(0.55, 0.42, -0.15), Turn = Vector3.new(-4, -28, -34) },
+	{ At = Vector3.new(-0.3, 0.02, -0.55), Turn = Vector3.new(-14, 12, 48) },
+	{ At = Vector3.new(0.34, -0.12, -0.52), Turn = Vector3.new(10, -16, -70) },
+	{ At = Vector3.new(0.04, -0.42, -0.5), Turn = Vector3.new(-20, 0, 178) },
+}
+local function addExtraHeads(look: Look, frames: { [string]: CFrame }, parts: { [string]: BasePart }, finished: Model)
+	local torso = parts.UpperTorso.Size * getScale(look, "UpperTorso")
+	local size = parts.Head.Size * getScale(look, "Head") * 0.85
+	for index = 1, math.min(look.ExtraHeads or 0, #HEADS) do
+		local place = HEADS[index]
+		local frame = frames.UpperTorso * CFrame.new(place.At * torso) * toAngles(place.Turn)
+		local limb = getLimb(finished, "ExtraHead" .. index)
+		setPivot(limb, (frame * CFrame.new(0, 0, size.Z * 0.4)).Position)
+		local piece = parts.Head:Clone() :: MeshPart
+		piece:ClearAllChildren()
+		piece.Size, piece.CFrame = size, frame
+		piece.Color = getColor(look, "Head")
+		piece.TextureID = ""
+		piece.Material = Enum.Material.Sand
+		prepare(piece)
+		piece.Parent = limb
+		addFace(look, frame, size, limb)
+	end
+end
+
 local function rebuild(template: Model, look: Look)
 	local rig = getRig(look.Body)
 	local headRig = if look.Head then getRig(look.Head) else rig
@@ -457,6 +485,7 @@ local function rebuild(template: Model, look: Look)
 	addClothes(look, frames, parts, body)
 	addStains(frames, parts, look, body)
 	addExtraArms(look, frames, parts, finished)
+	addExtraHeads(look, frames, parts, finished)
 
 	for _, child in template:GetChildren() do
 		if child:IsA("Model") then

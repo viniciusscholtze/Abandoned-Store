@@ -61,7 +61,9 @@ local function getRoot(model: Model, creature: Creature): CFrame
 	end
 	local elapsed = workspace:GetServerTimeNow() - (model:GetAttribute("MoveStartedAt") :: number)
 	local progress = math.clamp(elapsed / (model:GetAttribute("MoveSeconds") :: number), 0, 1)
-	local stoop = math.max(0, ((model:GetAttribute("FaceHeight") or 0) :: number) - EYE_HEIGHT) * math.min(1, progress * 1.5)
+	-- A Fila anda de pé até o fim: não se abaixa para ninguém.
+	local isStooping = model.Name ~= "Queue"
+	local stoop = if not isStooping then 0 else math.max(0, ((model:GetAttribute("FaceHeight") or 0) :: number) - EYE_HEIGHT) * math.min(1, progress * 1.5)
 	return creature.Root.CFrame:Lerp(target, progress) - Vector3.new(0, stoop, 0)
 end
 
@@ -83,7 +85,17 @@ local function lightFace(creature: Creature)
 end
 
 local function getPose(name: string, limb: string, time: number, sinceNoticed: number, isMoving: boolean): CFrame
-	if isMoving and name ~= "Crawler" then
+	if isMoving and name == "Queue" then
+		-- A Fila: pernas em passadas longas, cada cabeça para um lado e os braços tateando à frente.
+		if limb:find("Head") then
+			return CFrame.Angles(math.sin(time * 7) * 0.25, math.sin(time * 5) * 0.4, math.sin(time * 31) * 0.1)
+		elseif limb:find("Leg") then
+			return CFrame.Angles(math.sin(time * 11) * 0.7 * (if limb:find("Left") then 1 else -1), 0, 0)
+		elseif limb:find("Arm") then
+			return CFrame.Angles(0.5 + math.sin(time * 13) * 0.45, 0, 0)
+		end
+		return CFrame.Angles(math.sin(time * 11) * 0.06, 0, math.sin(time * 5.5) * 0.09)
+	elseif isMoving and name ~= "Crawler" then
 		-- Avanço: braços abertos e erguidos, rosto voltado para a pessoa.
 		if limb == "Head" then
 			return CFrame.Angles(0.1, 0, math.sin(time * 50) * 0.12)
@@ -101,7 +113,7 @@ local function getPose(name: string, limb: string, time: number, sinceNoticed: n
 	local breath = math.sin(time * 1.1) * 0.025
 	-- Um tremor curto de vez em quando.
 	local twitch = if math.sin(time * 0.9) > 0.96 then math.sin(time * 55) * 0.09 else 0
-	if limb == "Head" then
+	if limb:find("Head") then
 		local turned = math.clamp(sinceNoticed / 1.4, 0, 1)
 		local turn = math.rad(HEAD_TURN[name] or 0) * turned * turned
 		return CFrame.Angles(breath * 2, turn, math.sin(time * 0.6) * 0.06 + twitch + turned * 0.3)

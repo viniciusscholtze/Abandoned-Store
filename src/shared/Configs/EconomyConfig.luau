@@ -17,6 +17,8 @@ local EconomyConfig = {
 		TidyBox = 2,
 		Repair = 10,
 		Fuel = 6,
+		Inspect = 2,
+		Patrol = 4,
 	} :: { [string]: number },
 	MaxPerformance = 50,
 

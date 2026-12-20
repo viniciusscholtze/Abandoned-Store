@@ -28,6 +28,12 @@ O andamento por etapa está em [docs/PROGRESSO.md](docs/PROGRESSO.md).
 | Trocar de câmera / sair | A e D / W ou S | LB e RB / B | Botões na tela |
 | Interagir / fechar tela | E (segurar para limpar) | X | Tocar no aviso / botão Fechar |
 
+Para ver todos os jumpscares, um atrás do outro, monte e abra `build/AbandonedStoreSustos.rbxl`. Estraga a surpresa: jogue uma noite antes.
+
+```powershell
+.tools\lune\lune.exe run tools/build-variant sustos
+```
+
 Para ver o terror avançado sem jogar três noites antes, monte e abra `build/AbandonedStoreNoite4.rbxl`:
 
 ```powershell
@@ -67,6 +73,7 @@ O código-fonte é a pasta `src`. **Alterações feitas nos scripts dentro do St
 - **Interações:** um objeto com a tag `Interactable` e o atributo `InteractionType` recebe um prompt do `InteractionService`, que valida vida, distância e frequência antes de chamar o serviço responsável.
 - **Quatro RemoteEvents vão do cliente para o servidor:** `ShopRequest` (comprar), `InvestigationRequest` (a senha digitada), `CameraRequest` (a câmera que se está vendo) e `EquipmentRequest` (usar um equipamento). Quem os recebe confere tipo, distância, frequência, posse e saldo. Os outros só descem.
 - **Salvamento:** o `PlayerDataService` lê os atributos do jogador para gravar e os preenche ao entrar. O formato e a conferência estão em `PlayerProfile`. Para salvar algo novo, acrescente o campo lá e em `capture` e `apply`.
+- **Noites especiais:** `NightPlan` diz o que cada noite tem, a partir de `Story`, igual no servidor e nos clientes. O `RuleService` cuida das regras, o `CorridorService` do corredor 7 e o `StoryService` dos finais.
 - **Pistas:** o `InvestigationService` sorteia a senha da sala lacrada a cada servidor e esconde os quatro papéis em pontos com a tag `ScrapSpot`. Os clientes só recebem os números já achados.
 - **Linha de visão dos prompts:** é conferida no cliente pelo `PromptSightController`, porque a do Roblox também é bloqueada por pessoas.
 - **Terror:** o `HorrorDirector` calcula a tensão e sorteia um acontecimento; cada um é uma função nos módulos de `src/server/Horror`. Os que têm `Trigger` respondem ao jogador (abrir porta, abastecer, receber pedido). Só há um susto (`Major`) por vez. Para criar outro, acrescente a função e a linha em `HorrorEvents`.
@@ -102,6 +109,9 @@ Preço, estoque, capacidade, aparência e cor da caixa ficam em `src/shared/Conf
 | Corpos dos clientes e chance de visita rara | `CustomerBodies.luau` |
 | Aparência dos monstros | `src/server/Data/CreatureLooks.luau` |
 | O Vigia do lado de fora | `OutsideConfig.luau` |
+| Capítulos, título e regra de cada noite, e os finais | `Story.luau` |
+| Valores das noites com regra | `RulesConfig.luau` |
+| Corredor 7 e a Fila | `CorridorConfig.luau` |
 | Caixas carregadas por vez | `GameConfig.luau` (a posição de cada uma nas mãos está em `InventoryService`) |
 
 ### Criar um novo tipo de interação
@@ -154,6 +164,10 @@ Para testar dentro do jogo, rode depois um dos comandos abaixo. Ele abre o Studi
 
 ```powershell
 .\tools\studio-test.ps1 stage7
+```
+
+```powershell
+.\tools\studio-test.ps1 stage8
 ```
 
 O Vigia do lado de fora e o gerador:

@@ -23,6 +23,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Documents = require(ReplicatedStorage.Configs.Documents)
 local Equipment = require(ReplicatedStorage.Configs.Equipment)
 local GameConfig = require(ReplicatedStorage.Configs.GameConfig)
+local Story = require(ReplicatedStorage.Configs.Story)
 local Upgrades = require(ReplicatedStorage.Configs.Upgrades)
 local Journal = require(ReplicatedStorage.Modules.Journal)
 local UpgradeRules = require(ReplicatedStorage.Modules.UpgradeRules)
@@ -52,7 +53,13 @@ local hasStore = false
 -- Uma gravação por vez para cada pessoa, na ordem em que foram pedidas.
 local writing: { [number]: boolean } = {}
 
-local catalog: PlayerProfile.Catalog = { Personal = {}, Team = {}, Equipment = Equipment.Items, Documents = Documents }
+local catalog: PlayerProfile.Catalog = {
+	Personal = {},
+	Team = {},
+	Equipment = Equipment.Items,
+	Documents = Documents,
+	Endings = Story.Endings,
+}
 for id, upgrade in Upgrades do
 	(catalog :: any)[upgrade.Scope][id] = #upgrade.Values
 end
@@ -160,6 +167,7 @@ local function capture(player: Player): Profile
 	profile.Money = (player:GetAttribute("Money") or 0) :: number
 	profile.BestNight = (player:GetAttribute("BestNight") or 0) :: number
 	profile.Clues = (player:GetAttribute("Clues") or "") :: string
+	profile.Endings = (player:GetAttribute("Endings") or "") :: string
 	profile.HasOpenedSealed = player:GetAttribute("HasOpenedSealed") == true
 	profile.Upgrades = getLevels(player, catalog.Personal)
 	for id in Equipment.Items do
@@ -183,11 +191,13 @@ local function apply(player: Player, profile: Profile)
 	-- O que fez enquanto os dados carregavam se soma ao que já tinha.
 	player:SetAttribute("Money", profile.Money + ((player:GetAttribute("Money") or 0) :: number))
 	player:SetAttribute("BestNight", math.max(profile.BestNight, (player:GetAttribute("BestNight") or 0) :: number))
-	local clues = Journal.decode(player:GetAttribute("Clues"))
-	for id in Journal.decode(profile.Clues) do
-		clues[id] = true
+	for attribute, saved in { Clues = profile.Clues, Endings = profile.Endings } :: { [string]: string } do
+		local found = Journal.decode(player:GetAttribute(attribute))
+		for id in Journal.decode(saved) do
+			found[id] = true
+		end
+		player:SetAttribute(attribute, Journal.encode(found))
 	end
-	player:SetAttribute("Clues", Journal.encode(clues))
 	player:SetAttribute("HasOpenedSealed", profile.HasOpenedSealed or player:GetAttribute("HasOpenedSealed") == true)
 	for id, level in profile.Upgrades do
 		local attribute = UpgradeRules.getAttribute(id)
