@@ -404,3 +404,25 @@ O jogador automático passa a caçada inteira nos armários, então essas noites
 - [ ] A caçada com dois ou mais jogadores de verdade.
 - [ ] Toque e controle: correr, entrar no armário e segurar o resgate.
 - [ ] Desempenho com seis jogadores.
+
+## Terceira revisão: personagens, monstros e o lado de fora (20/12/2026)
+
+Pedido do usuário depois de jogar a Etapa 6.
+
+- **Menos carros:** um a cada 100 a 140 s no posto, e quase nenhum cliente de carro. Mais clientes a pé.
+- **Lá fora só para abastecer:** a sujeira do pátio e o quadro de energia foram para dentro. O quadro fica no corredor dos funcionários.
+- **O Vigia:** do lado de fora, anda na direção de quem saiu sempre que ninguém olha para ele. Se encosta, é susto, e a pessoa acorda na porta da loja. A neblina fecha e o vento toma o lugar dos sons da loja.
+- **Clientes:** corpos realistas oficiais do Roblox. Cerca de 7 em cada 100 são uma visita rara, com fantasia.
+- **Monstros:** refeitos com corpos humanos deformados. A Carga continua com o modelo antigo.
+- **Susto de tela inteira:** o rosto cobre tudo, inclusive o HUD, e a tela fica preta por cerca de 1 s. Usado pelo Repositor, pelo Rastejante e pelo Vigia.
+- **Repositor e Rastejante raros:** no máximo uma vez por noite, e nunca em duas noites seguidas. O Rastejante agora apaga a loja e cai de cabeça para baixo diante da pessoa.
+
+### Testes
+
+Unidade 46 de 46, arquivo 11 de 11, Etapa 5 18 de 18. Noite 2 inteira com jogador automático: 5 de 5, com 4 sustos, 3 de tela inteira.
+
+Não foram repetidas depois destas mudanças: Etapas 1, 2, 3 e 6, e o teste com dois jogadores. **O desempenho com os corpos novos não foi medido.** Também não foram vistos: a boca do Vigia se abrindo no susto e o cliente sem rosto no corpo novo.
+
+## Ideias para o futuro
+
+- **Noites com regra própria.** Primeira, do usuário: só vêm pessoas sem rosto, e não se pode olhar para elas. Elas são mais altas que o normal, para ser mais fácil evitar o olhar.

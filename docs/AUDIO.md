@@ -54,3 +54,5 @@ Nenhum arquivo foi baixado: o jogo usa o número de cada som. Os passos dos clie
 | BodyFall | 9113470969 | Body Fall Heavy Rustle 3 (SFX) | ProSoundEffects |
 | Gasp | 9125572450 | Gasps Male Deep Breaths Fast Pants Frightene (SFX) | ProSoundEffects |
 | Locker | 9116646197 | Metal Hinge Open Locker Series Of Squeaks 1 (SFX) | ProSoundEffects |
+| Jumpscare | 9116302511 | Lion Roar, Short Blast, Attack | ProSoundEffects |
+| NightWind | 9114057104 | Desert Wind, Whistley, Light Gusts | ProSoundEffects |

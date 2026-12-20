@@ -91,6 +91,9 @@ Preço, estoque, capacidade, aparência e cor da caixa ficam em `src/shared/Conf
 | Posto: frequência, quem precisa de ajuda, tempo e valores | `FuelConfig.luau` |
 | Caçada: quando, velocidade, visão, audição e tempos | `HuntConfig.luau` |
 | Queda, resgate, segunda chance e armários | `SurvivalConfig.luau` |
+| Corpos dos clientes e chance de visita rara | `CustomerBodies.luau` |
+| Aparência dos monstros | `src/server/Data/CreatureLooks.luau` |
+| O Vigia do lado de fora | `OutsideConfig.luau` |
 | Caixas carregadas por vez | `GameConfig.luau` (a posição de cada uma nas mãos está em `InventoryService`) |
 
 ### Criar um novo tipo de interação
