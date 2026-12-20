@@ -1,6 +1,6 @@
 # Origem dos sons
 
-Todos vêm do Creator Store do Roblox. Em 19/12/2026, cada um foi conferido na própria loja: gratuito, liberado para uso público e publicado por um criador verificado. O Roblox informa que o áudio gratuito do Creator Store pode ser usado nas experiências ([documentação](https://create.roblox.com/docs/audio/assets)).
+Todos vêm do Creator Store do Roblox. Em 19 e 20/12/2026, cada um foi conferido na própria loja: gratuito, liberado para uso público e publicado por um criador verificado. O Roblox informa que o áudio gratuito do Creator Store pode ser usado nas experiências ([documentação](https://create.roblox.com/docs/audio/assets)).
 
 Nenhum arquivo foi baixado: o jogo usa o número de cada som. Os passos dos clientes usam um som que já vem com o Roblox (`rbxasset://sounds/action_footsteps_plastic.mp3`).
 
@@ -56,3 +56,15 @@ Nenhum arquivo foi baixado: o jogo usa o número de cada som. Os passos dos clie
 | Locker | 9116646197 | Metal Hinge Open Locker Series Of Squeaks 1 (SFX) | ProSoundEffects |
 | Jumpscare | 9116302511 | Lion Roar, Short Blast, Attack | ProSoundEffects |
 | NightWind | 9114057104 | Desert Wind, Whistley, Light Gusts | ProSoundEffects |
+| Keypad | 9113400139 | Beeps Simple Multiple Variations 8 (SFX) | ProSoundEffects |
+| ScreamStocker | 9125474518 | Creature Screech Pterodactyl Vocals Screams  (SFX) | ProSoundEffects |
+| ScreamWatcher | 9114038256 | Demon Scream By Pained Screeches Wheezing 2 (SFX) | ProSoundEffects |
+| ScreamManager | 9114038441 | Demon Scream By Pained Screeches Wheezing 4 (SFX) | ProSoundEffects |
+| ScreamCrawler | 9125478014 | Creature Vocal Spider Screech Low To Midrang (SFX) | ProSoundEffects |
+| ScreamCargo | 9116967612 | Monster Vocals 5 (SFX) | ProSoundEffects |
+| ScareHit | 9117314924 | Piano Keys Impact 6 (SFX) | ProSoundEffects |
+| Scuttle | 9113982943 | Creature Mix Spider Footsteps Hiss Screech 1 (SFX) | ProSoundEffects |
+| BoneCrack | 9113538757 | Bone Cracks 4 (SFX) | ProSoundEffects |
+| DistantScream | 9114397034 | Female Screams Int Parking Garage 2 (SFX) | ProSoundEffects |
+| Howl | 9120789596 | Wolf Howl Bay 2 (SFX) | ProSoundEffects |
+| SheetMetal | 9119068481 | Sheet Metal 1 (SFX) | ProSoundEffects |
