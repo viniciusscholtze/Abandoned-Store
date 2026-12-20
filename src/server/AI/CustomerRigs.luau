@@ -101,6 +101,8 @@ local function create(outfitId: number, isRare: boolean): Model
 		elseif descendant:IsA("BasePart") then
 			descendant.CollisionGroup = CollisionGroups.Customers
 			descendant.CanTouch = false
+			-- Eram 4 em cada 5 triângulos de sombra da cena, e quase não se viam (ver tests/ingame/Perf).
+			descendant.CastShadow = false
 		end
 	end
 	model:SetAttribute("Rare", isRare)
