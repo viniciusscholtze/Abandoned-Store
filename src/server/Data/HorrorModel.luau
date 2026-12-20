@@ -20,6 +20,7 @@ type Event = {
 	Cooldown: number,
 	Weight: number,
 	MaxPerNight: number?,
+	RestNights: number?,
 	Trigger: string?,
 	Major: boolean?,
 }
@@ -33,6 +34,7 @@ export type State = {
 	LastId: string?,
 	LastAt: { [string]: number },
 	Counts: { [string]: number }, -- vezes em que cada um aconteceu nesta noite
+	LastNight: { [string]: number }, -- última noite em que cada um aconteceu
 }
 
 -- progress: 0 no começo da noite, 1 no fim. relief: alívio que ainda resta.
@@ -58,8 +60,12 @@ local function contains(list: { string }?, value: string): boolean
 end
 
 function HorrorModel.canHappen(event: Event, state: State): boolean
-	local lastAt = state.LastAt[event.Id]
-	return state.Tension >= event.Min
+	local lastAt, lastNight = state.LastAt[event.Id], state.LastNight[event.Id]
+	local isRested = lastNight == nil
+		or lastNight == state.Night
+		or state.Night - lastNight > (event.RestNights or 0)
+	return isRested
+		and state.Tension >= event.Min
 		and state.Tension <= (event.Max or 100)
 		and state.Night >= event.MinNight
 		and state.Night <= (event.MaxNight or math.huge)

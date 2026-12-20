@@ -77,7 +77,7 @@ end
 
 local scares = 0
 ReplicatedStorage.Remotes.HorrorCue.OnClientEvent:Connect(function(name)
-	scares += if name == "Scare" then 1 else 0
+	scares += if name == "Scare" or name == "Jumpscare" then 1 else 0
 end)
 
 -- Dispara, espera a criatura, olha para ela até sumir e confere se o susto foi sentido.
@@ -261,7 +261,7 @@ return function()
 		expect(function()
 			for _, model in workspace.Customers:GetChildren() do
 				local head = model:FindFirstChild("Head")
-				if head and head.TextureID == "" then
+				if head and head:FindFirstChild("BlankFace") then
 					customer = model
 				end
 			end
@@ -269,7 +269,7 @@ return function()
 		end, "ninguém sem rosto", 90)
 		local withFace = 0
 		for _, model in workspace.Customers:GetChildren() do
-			withFace += if model.Head.TextureID ~= "" then 1 else 0
+			withFace += if not model.Head:FindFirstChild("BlankFace") then 1 else 0
 		end
 		assert(withFace == #workspace.Customers:GetChildren() - 1, `{withFace} com rosto`)
 		local root = customer.PrimaryPart
@@ -284,7 +284,6 @@ return function()
 	testCreature("CargoThing", "Cargo", Vector3.new(-3, 3.2, -56), Vector3.new(-3, 3, -80))
 	testCreature("CeilingCrawler", "Crawler", Vector3.new(0, 3.2, -38), Vector3.new(30, 8, -38))
 	testCreature("CeilingCrawler", "Crawler", Vector3.new(-13, 3.2, -24), Vector3.new(-13, 8, -2))
-	testCreature("Watcher", "Watcher", Vector3.new(-13, 3.2, 12), Vector3.new(-13, 5, 60), { Approach = 26 })
 	testCreature("WindowKnock", "Watcher", Vector3.new(0, 3.2, -9.5), Vector3.new(0, 5, 2))
 	testCreature("LightsChase", "Manager", Vector3.new(-13, 3.2, -24), Vector3.new(-13, 5, -2))
 	testCreature("InYourFace", nil, Vector3.new(-13, 3.2, -30), Vector3.new(-13, 5, -5))
@@ -337,11 +336,6 @@ return function()
 		end, "o pagamento não entrou")
 		assert(session.TeamTasks.FuelTeam:GetAttribute("Progress") == 1, "não contou na tarefa")
 	end)
-
-	local pump = find(Tags.FuelPump, function(candidate)
-		return candidate:GetAttribute("PumpNumber") == 2
-	end)
-	testCreature("PumpStalker", "Watcher", Vector3.new(16.5, 3, 32), Vector3.new(16.5, 5, 70), { Target = pump })
 
 	print(`[TESTE] tensão final {session:GetAttribute("Tension")}; opções na tela: {playerGui.MainHUD:FindFirstChild("MenuButton") ~= nil}`)
 end

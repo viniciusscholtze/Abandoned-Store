@@ -6,8 +6,8 @@
 	  Manager  - o gerente, atrás da mesa do escritório, alto demais para a sala
 	  Cargo    - algo dobrado entre as caixas do caminhão, quando a doca abre
 	  Stocker  - um repositor de braços compridos, só atrás de portas (ver Scares.DoorAmbush)
-	  Crawler  - atravessa o teto por cima de quem está nos corredores
-	  Watcher  - parado sob o poste do estacionamento
+	  Crawler  - passa pelo teto e cai pendurado diante de quem está nos corredores
+	O Watcher fica do lado de fora (ver OutsideService).
 	Nesta etapa elas só aparecem e somem; a perseguição é da Etapa 6.
 ]]
 local CollectionService = game:GetService("CollectionService")
@@ -51,20 +51,6 @@ local function findSpot(kind: string): BasePart
 		end
 	end
 	error(`Lugar inexistente no mapa: {kind}`)
-end
-
-function Effects.Watcher(): boolean
-	local spot = pickSpot("Watcher", 22, 90)
-	if not spot then
-		return false
-	end
-	return Apparition.show("Watcher", spot.CFrame, {
-		VanishDistance = 18,
-		SeenSeconds = 3,
-		MaxSeconds = 20,
-		SeenRange = 100,
-		FacesPlayers = true,
-	})
 end
 
 -- A sala escurece e o telefone toca. Quem for ver encontra o gerente atrás da mesa.
@@ -146,14 +132,45 @@ local function getCrawlPath(observer: Observers.Observer): (Vector3?, Vector3?)
 	return nil, nil
 end
 
+-- Passa pelo teto na escuridão, some, e cai pendurado diante do rosto de quem está embaixo.
+local DROP_DISTANCE, DROP_HEIGHT, DROP_SECONDS, HANG_SECONDS = 4.5, 7, 0.16, 0.6
+local EYE = Vector3.new(0, 1.6, 0)
+local CRAWL_BLACK_SECONDS = 0.8
+
+-- De cabeça para baixo, com o rosto na altura dos olhos e virado para a pessoa.
+local function getHangingPose(crawler: Model, observer: Observers.Observer): CFrame
+	local root = crawler.PrimaryPart :: BasePart
+	local head = crawler:FindFirstChild("Head")
+	local face = head and head:FindFirstChild("Head")
+	local eye = observer.Position + EYE
+	local look = Vector3.new(observer.Look.X, 0, observer.Look.Z).Unit
+	local at = CFrame.lookAt(eye + look * DROP_DISTANCE, eye) * CFrame.Angles(0, 0, math.pi)
+	if face and face:IsA("BasePart") then
+		return at * face.CFrame:ToObjectSpace(root.CFrame)
+	end
+	return CFrame.lookAt(at.Position, eye)
+end
+
+-- Apaga a zona em que a pessoa está. Retorna a função que a acende de novo.
+local function darken(position: Vector3): () -> ()
+	local zone = if position.Z < -34 then "Corridor" else "Sales"
+	if not LightService.HasPower() or not LightService.IsZoneOn(zone) then
+		return function() end
+	end
+	LightService.SetZone(zone, false)
+	return function()
+		LightService.SetZone(zone, true)
+	end
+end
+
 function Effects.CeilingCrawler(): boolean
 	for _, target in Observers.get() do
 		local from, to = getCrawlPath(target)
 		if not (from and to) then
 			continue
 		end
-		-- Vem de frente para quem está olhando.
-		if (to - target.Position):Dot(target.Look) > 0 then
+		-- Vem pelas costas: primeiro só se ouve.
+		if (to - target.Position):Dot(target.Look) < 0 then
 			from, to = to, from
 		end
 		local direction = CFrame.lookAt(from, to)
@@ -162,11 +179,31 @@ function Effects.CeilingCrawler(): boolean
 		crawler:SetAttribute("MoveSeconds", CRAWL_SECONDS)
 		crawler:SetAttribute("MoveStartedAt", workspace:GetServerTimeNow())
 		AudioService.Play("Skitter", target.Position + Vector3.new(0, 9, 0))
-		Lights.flickerAt(target.Position, CRAWL_SECONDS, 50)
-		task.wait(CRAWL_SECONDS * 0.45)
-		Apparition.scare(target.Position, 0.8)
-		task.wait(CRAWL_SECONDS * 0.55)
+		AudioService.Play("PowerDown")
+		local relight = darken(target.Position)
+		task.wait(CRAWL_SECONDS + 0.5)
+
+		local observer: Observers.Observer? = nil
+		for _, current in Observers.get() do
+			observer = if current.Player == target.Player then current else observer
+		end
+		if not observer then
+			crawler:Destroy()
+			relight()
+			return false
+		end
+		local hanging = getHangingPose(crawler, observer)
+		local root = crawler.PrimaryPart :: BasePart
+		root.CFrame = hanging + Vector3.new(0, DROP_HEIGHT, 0)
+		crawler:SetAttribute("MoveTo", hanging)
+		crawler:SetAttribute("MoveSeconds", DROP_SECONDS)
+		crawler:SetAttribute("MoveStartedAt", workspace:GetServerTimeNow())
+		AudioService.Play("Crack", hanging.Position)
+		task.wait(DROP_SECONDS + HANG_SECONDS)
+		Apparition.jumpscare(crawler, observer.Player, CRAWL_BLACK_SECONDS)
+		task.wait(0.6)
 		crawler:Destroy()
+		relight()
 		return true
 	end
 	return false

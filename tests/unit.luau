@@ -511,7 +511,7 @@ end)
 local function horrorState(overrides)
 	local state = {
 		Tension = 50, Night = 2, Phase = "Shift", StoreId = "GreenMarket", Now = 1000,
-		LastId = nil, LastAt = {}, Counts = {},
+		LastId = nil, LastAt = {}, Counts = {}, LastNight = {},
 	}
 	for key, value in overrides do
 		state[key] = value
@@ -566,7 +566,7 @@ test("a escolha varia, não repete o último e nunca sai do permitido em 3000 so
 end)
 
 test("cada ação do jogador rende o susto dela, já na primeira noite", function()
-	for trigger, id in { Door = "DoorAmbush", Fueling = "PumpStalker", Delivery = "CargoThing", Overdue = "InYourFace" } do
+	for trigger, id in { Door = "DoorAmbush", Delivery = "CargoThing", Overdue = "InYourFace" } do
 		local event = HorrorModel.pick(HorrorEvents, horrorState({ Night = 1, Tension = 20 }), 0.5, trigger)
 		equal(event and event.Id, id)
 	end
@@ -630,13 +630,16 @@ test("uma noite inteira rende alguns sustos, com respiro entre eles", function()
 	end
 end)
 
-test("o repositor só aparece ao abrir uma porta, poucas vezes por noite", function()
-	for _, event in HorrorEvents do
-		if event.Trigger == "Door" then
-			equal(event.Id, "DoorAmbush")
-			equal(event.MaxPerNight, 2)
-			assert(event.Cooldown >= 100, "repete cedo demais")
+test("o repositor e o rastejante aparecem no máximo uma vez, em noites alternadas", function()
+	for _, id in { "DoorAmbush", "CeilingCrawler" } do
+		local event = nil
+		for _, candidate in HorrorEvents do
+			event = if candidate.Id == id then candidate else event
 		end
+		equal(event.MaxPerNight, 1)
+		equal(HorrorModel.canHappen(event, horrorState({ Night = 3 })), true)
+		equal(HorrorModel.canHappen(event, horrorState({ Night = 3, LastNight = { [id] = 2 } })), false)
+		equal(HorrorModel.canHappen(event, horrorState({ Night = 4, LastNight = { [id] = 2 } })), true)
 	end
 end)
 

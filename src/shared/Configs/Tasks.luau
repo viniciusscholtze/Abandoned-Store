@@ -71,7 +71,7 @@ local Tasks = {
 			Name = "Abastecer carros",
 			Description = "Vá até as bombas, lá fora",
 			Work = "Fuel",
-			Goal = 2,
+			Goal = 1,
 			Reward = 35,
 		},
 		{
@@ -110,7 +110,6 @@ local Tasks = {
 			Description = "Somando toda a equipe",
 			Work = "Fuel",
 			Goal = 1,
-			GoalPerPlayer = 1,
 			Reward = 30,
 		},
 		{

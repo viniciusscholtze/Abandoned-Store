@@ -4,7 +4,7 @@ local FuelConfig = {
 	Enabled = true,
 
 	-- Durante o expediente chega um carro a cada intervalo, se houver bomba livre.
-	SpawnInterval = { Min = 42, Max = 60 },
+	SpawnInterval = { Min = 100, Max = 140 },
 	SpeedPerExtraPlayer = 0.3,
 
 	-- Chance de o motorista não saber abastecer e esperar por um funcionário.

@@ -58,6 +58,7 @@ end
 local function removeHorror(game)
 	configure(game, "HorrorConfig", { ["Enabled = true"] = "Enabled = false" })
 	configure(game, "HuntConfig", { ["Enabled = true"] = "Enabled = false" })
+	configure(game, "OutsideConfig", { ["Enabled = true"] = "Enabled = false" })
 end
 
 -- O posto põe dinheiro no caixa sozinho e atrapalharia as contas dos outros testes.
@@ -122,6 +123,10 @@ VARIANTS = {
 			removeMesses(game)
 			configure(game, "GameConfig", { ["InitialNight = 1"] = "InitialNight = 4" })
 			configure(game, "HorrorConfig", { ["FirstEventDelay = 20"] = "FirstEventDelay = 9999" })
+			configure(game, "OutsideConfig", { ["Enabled = true"] = "Enabled = false" })
+			configure(game, "HuntConfig", { ["Enabled = true"] = "Enabled = false" })
+			configure(game, "FuelConfig", { ["Min = 100, Max = 140"] = "Min = 30, Max = 40" })
+			configure(game, "CustomerConfig", { ["CarChance = 0.08"] = "CarChance = 0.4" })
 			configure(game, "CustomerConfig", { ["PerPlayer = 1"] = "PerPlayer = 4" })
 			configure(game, "FuelConfig", { ["NeedsHelpChance = 0.65"] = "NeedsHelpChance = 1" })
 			configure(game, "NightConfig", { ['"Shift", Seconds = 270'] = '"Shift", Seconds = 900' })

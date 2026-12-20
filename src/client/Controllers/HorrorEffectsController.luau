@@ -19,6 +19,7 @@ local Text = require(ReplicatedStorage.Modules.Text)
 local SurfaceText = require(script.Parent.Parent.UI.SurfaceText)
 local AudioController = require(script.Parent.AudioController)
 local InteractionController = require(script.Parent.InteractionController)
+local JumpscareController = require(script.Parent.JumpscareController)
 local SettingsController = require(script.Parent.SettingsController)
 
 local HorrorEffectsController = {}
@@ -145,6 +146,12 @@ function cues.Scare(position: Vector3, strength: number)
 		local reach = math.rad(2.6) * force * (1 - progress) ^ 2 * (if GuiService.ReducedMotionEnabled then 0.2 else 1)
 		camera.CFrame *= CFrame.Angles(random:NextNumber(-reach, reach), random:NextNumber(-reach, reach), random:NextNumber(-reach, reach))
 	end)
+end
+
+function cues.Jumpscare(body: Model, blackSeconds: number)
+	if typeof(body) == "Instance" then
+		JumpscareController.play(body, blackSeconds)
+	end
 end
 
 -- Algo sumiu ali: as luzes em volta falham uma vez.

@@ -80,6 +80,7 @@ function CustomerService.Start()
 	folder = Instance.new("Folder")
 	folder.Name = "Customers"
 	folder.Parent = workspace
+	task.spawn(CustomerRigs.warm)
 
 	while true do
 		if NightService.GetPhase() == "Shift" and activeCount < getLimit() then

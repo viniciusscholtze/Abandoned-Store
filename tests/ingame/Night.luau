@@ -37,7 +37,7 @@ return function()
 	end
 	ReplicatedStorage.Remotes.HorrorCue.OnClientEvent:Connect(function(name, position)
 		cues[name] = (cues[name] or 0) + 1
-		if name == "Scare" and isNear(position) then
+		if name == "Jumpscare" or (name == "Scare" and isNear(position)) then
 			longest = math.max(longest, os.clock() - lastAt)
 			shortest = if #scares > 0 then math.min(shortest, os.clock() - lastAt) else shortest
 			lastAt = os.clock()
@@ -72,8 +72,8 @@ return function()
 		assert(wasHunted or shortest >= 30, `dois em {math.round(shortest)} s`)
 		assert(longest <= 140, `{math.round(longest)} s sem susto`)
 	end)
-	Harness.test("o repositor aparece no máximo duas vezes", function()
-		assert((creatures.Stocker or 0) <= 2, `{creatures.Stocker}`)
+	Harness.test("o repositor aparece no máximo uma vez", function()
+		assert((creatures.Stocker or 0) <= 1, `{creatures.Stocker}`)
 	end)
 	Harness.test("a equipe vendeu e abasteceu", function()
 		assert(session:GetAttribute("TeamMoney") > 0, "caixa zerado")

@@ -4,17 +4,17 @@ local CustomerConfig = {
 	Enabled = true,
 
 	-- Clientes simultâneos: BaseActive + PerPlayer por jogador, até MaxActive.
-	BaseActive = 2,
+	BaseActive = 3,
 	PerPlayer = 1,
 	MaxActive = 8,
 
 	-- Só chegam clientes durante o expediente, mais rápido com mais jogadores.
-	SpawnInterval = { Min = 13, Max = 22 },
+	SpawnInterval = { Min = 10, Max = 18 },
 	SpeedPerExtraPlayer = 0.25,
 
 	-- Chance de vir de carro só para comprar, se houver vaga. MaxCars inclui os das bombas.
-	CarChance = 0.35,
-	MaxCars = 5,
+	CarChance = 0.08,
+	MaxCars = 2,
 	CarColors = { "7C1F24", "27406B", "C9CCD0", "2C2F33", "5F6B4E", "8A7B5E" },
 
 	WalkSpeed = 8,

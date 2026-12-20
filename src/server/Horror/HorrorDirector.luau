@@ -22,11 +22,11 @@ local HorrorEvents = require(ReplicatedStorage.Configs.HorrorEvents)
 local Tags = require(ReplicatedStorage.Configs.Tags)
 local HorrorModel = require(ServerScriptService.Data.HorrorModel)
 local HuntService = require(script.Parent.HuntService)
+local OutsideService = require(script.Parent.OutsideService)
 local Apparition = require(ServerScriptService.AI.Apparition)
 local NightService = require(ServerScriptService.GameManager.NightService)
 local DockService = require(ServerScriptService.Services.DockService)
 local DoorService = require(ServerScriptService.Services.DoorService)
-local FuelService = require(ServerScriptService.Services.FuelService)
 
 type Effect = (context: any?) -> boolean?
 
@@ -46,6 +46,7 @@ local effects: { [string]: Effect } = {}
 local lastId: string? = nil
 local lastAt: { [string]: number } = {}
 local counts: { [string]: number } = {}
+local lastNight: { [string]: number } = {}
 local relief = 0
 local nextAt = math.huge
 local lastScareAt = 0
@@ -88,6 +89,7 @@ local function getState(now: number, phase: string, tension: number): HorrorMode
 		LastId = lastId,
 		LastAt = lastAt,
 		Counts = counts,
+		LastNight = lastNight,
 	}
 end
 
@@ -107,6 +109,7 @@ local function perform(event: HorrorEvents.Event, tension: number, context: any?
 		print(`[HorrorDirector] {event.Id} (tensão {math.round(tension)}){if hasHappened then "" else ": não aconteceu"}`)
 	end
 	if hasHappened then
+		lastNight[event.Id] = NightService.GetNight()
 		relief += event.Relief
 		if event.Major then
 			-- Vale o momento em que alguém o sentiu; algo visto ao longe não conta.
@@ -145,7 +148,7 @@ end
 -- Algo que um jogador fez pode render um susto. Retorna true se rendeu (e já começou).
 local function react(trigger: string, context: any?): boolean
 	local phase, now = NightService.GetPhase(), os.clock()
-	local isResting = phase == nil or phase == "Results" or HuntService.IsNear()
+	local isResting = phase == nil or phase == "Results" or HuntService.IsNear() or OutsideService.IsActive()
 	if not HorrorConfig.Enabled or isResting or isScaring then
 		return false
 	end
@@ -180,9 +183,6 @@ function HorrorDirector.Init()
 			react("Door", { Player = player, Door = door })
 		end
 	end)
-	FuelService.FillingStarted:Connect(function(player: Player, pump: Instance)
-		react("Fueling", { Player = player, Pump = pump })
-	end)
 	DockService.DeliveryHook = function()
 		return react("Delivery")
 	end
@@ -215,7 +215,7 @@ function HorrorDirector.Start()
 		end
 		sessionState:SetAttribute("Tension", math.round(tension))
 		local now = os.clock()
-		if not isResting and not isScaring and not HuntService.IsNear() and now >= nextAt then
+		if not isResting and not isScaring and not HuntService.IsNear() and not OutsideService.IsActive() and now >= nextAt then
 			tryNext(now, phase :: string, tension)
 		end
 	end

@@ -4,7 +4,7 @@
 
 	Sem Trigger, são sorteados pelo HorrorDirector de tempos em tempos. Com Trigger, respondem a
 	algo que um jogador acabou de fazer:
-	  Door (abriu uma porta de serviço), Fueling (ligou uma bomba), Delivery (chegou um pedido)
+	  Door (abriu uma porta de serviço), Delivery (chegou um pedido)
 	Overdue é do próprio diretor: faz tempo demais que ninguém leva um susto.
 ]]
 export type Event = {
@@ -22,6 +22,7 @@ export type Event = {
 	Weight: number,
 	Relief: number, -- tensão aliviada depois
 	MaxPerNight: number?,
+	RestNights: number?, -- noites sem ele depois de uma em que apareceu
 	Trigger: string?,
 	Chance: number?, -- de responder ao Trigger
 	Major: boolean?, -- susto: alguém precisa ver para contar
@@ -32,8 +33,8 @@ local AFTER_OPENING = { "Shift", "Closing" }
 
 local HorrorEvents: { Event } = {
 	-- Reações ao jogador
-	{ Id = "DoorAmbush", Trigger = "Door", Chance = 0.25, Min = 18, MinNight = 1, Cooldown = 110, Weight = 1, Relief = 4, Major = true, MaxPerNight = 2 },
-	{ Id = "PumpStalker", Trigger = "Fueling", Chance = 0.45, Min = 14, MinNight = 1, Cooldown = 110, Weight = 1, Relief = 5, Major = true, MaxPerNight = 2 },
+	-- O Repositor e o Rastejante são raros de propósito: no máximo uma vez, em noites alternadas.
+	{ Id = "DoorAmbush", Trigger = "Door", Chance = 0.09, Min = 18, MinNight = 1, Cooldown = 200, Weight = 1, Relief = 8, Major = true, MaxPerNight = 1, RestNights = 1 },
 	{ Id = "CargoThing", Trigger = "Delivery", Chance = 0.5, Min = 14, MinNight = 1, Cooldown = 150, Weight = 1, Relief = 5, Major = true, MaxPerNight = 1 },
 
 	{ Id = "InYourFace", Trigger = "Overdue", Min = 10, MinNight = 1, Cooldown = 20, Weight = 1, Relief = 3, Major = true, MaxPerNight = 2 },
@@ -41,8 +42,7 @@ local HorrorEvents: { Event } = {
 	-- Sustos sorteados
 	{ Id = "BehindYou", Min = 18, MinNight = 1, Cooldown = 110, Weight = 4, Relief = 4, Major = true, MaxPerNight = 2 },
 	{ Id = "WindowKnock", Min = 15, MinNight = 1, Cooldown = 110, Weight = 3, Relief = 2, Major = true, MaxPerNight = 2 },
-	{ Id = "Watcher", Min = 15, MinNight = 1, Cooldown = 90, Weight = 2, Relief = 2, Major = true, MaxPerNight = 2 },
-	{ Id = "CeilingCrawler", Min = 24, MinNight = 1, Cooldown = 120, Weight = 4, Relief = 4, Major = true, MaxPerNight = 2 },
+	{ Id = "CeilingCrawler", Min = 24, MinNight = 1, Cooldown = 200, Weight = 3, Relief = 8, Major = true, MaxPerNight = 1, RestNights = 1 },
 	{ Id = "ManagerInOffice", Min = 22, MinNight = 1, Cooldown = 150, Weight = 2, Relief = 5, Major = true, MaxPerNight = 1 },
 	{ Id = "ForbiddenVisitor", Min = 24, MinNight = 1, Phases = AFTER_OPENING, Cooldown = 120, Weight = 2, Relief = 3, Major = true, MaxPerNight = 1 },
 	{ Id = "LightsChase", Min = 26, MinNight = 1, Cooldown = 150, Weight = 3, Relief = 4, Major = true, MaxPerNight = 1 },

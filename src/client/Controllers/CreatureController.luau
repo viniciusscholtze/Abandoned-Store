@@ -27,9 +27,8 @@ local creatures: { [Model]: Creature } = {}
 -- Quanto a cabeça gira ao notar alguém, em graus. O repositor está de costas.
 local HEAD_TURN = { Stocker = 165, Manager = 0, Watcher = 0 } :: { [string]: number }
 
--- Altura do rosto de quem avança. No avanço ele desce até os olhos do jogador; sem isso, de
--- perto só se veria o peito.
-local FACE_HEIGHT = { Manager = 11.6, Watcher = 9.2, Stocker = 8, Employee = 8.1 } :: { [string]: number }
+-- No avanço o rosto (atributo FaceHeight) desce até os olhos do jogador; sem isso, de perto só
+-- se veria o peito.
 local EYE_HEIGHT = 5.3
 
 local function bind(instance: Instance)
@@ -62,7 +61,7 @@ local function getRoot(model: Model, creature: Creature): CFrame
 	end
 	local elapsed = workspace:GetServerTimeNow() - (model:GetAttribute("MoveStartedAt") :: number)
 	local progress = math.clamp(elapsed / (model:GetAttribute("MoveSeconds") :: number), 0, 1)
-	local stoop = math.max(0, (FACE_HEIGHT[model.Name] or 0) - EYE_HEIGHT) * math.min(1, progress * 1.5)
+	local stoop = math.max(0, ((model:GetAttribute("FaceHeight") or 0) :: number) - EYE_HEIGHT) * math.min(1, progress * 1.5)
 	return creature.Root.CFrame:Lerp(target, progress) - Vector3.new(0, stoop, 0)
 end
 
@@ -172,7 +171,7 @@ local function update()
 			creature.NoticedAt = now
 		end
 		local isMoving = model:GetAttribute("MoveTo") ~= nil
-		if isMoving and not creature.IsFaceLit and FACE_HEIGHT[model.Name] then
+		if isMoving and not creature.IsFaceLit and model:GetAttribute("FaceHeight") then
 			lightFace(creature)
 		end
 		local gait = creature.Gait

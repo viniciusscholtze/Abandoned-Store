@@ -54,6 +54,7 @@ end
 
 -- O repositor: parado atrás da porta que alguém abriu, de costas. Só a cabeça se vira.
 -- Ele não aparece em nenhum outro susto, para não perder a força.
+local DOOR_BLACK_SECONDS = 1.2
 function Effects.DoorAmbush(context: { Player: Player, Door: Instance }): boolean
 	local observer = getObserver(context.Player)
 	local anchor = context.Door:FindFirstChild("PromptAnchor")
@@ -75,11 +76,12 @@ function Effects.DoorAmbush(context: { Player: Player, Door: Instance }): boolea
 	task.wait(0.8) -- a folha sai da frente, e há tempo de entender o que se vê
 	creature:SetAttribute("Noticed", true)
 	AudioService.Play("Crack", position + Vector3.new(0, 6, 0))
-	task.wait(0.9)
-	Apparition.scare(position, 1)
-	Apparition.lunge(creature, observer.Position, 0.3)
+	Lights.flickerAt(position, 1.2, 40)
+	task.wait(0.75)
+	-- O susto de verdade é em outro lugar: na tela inteira de quem abriu.
+	Apparition.jumpscare(creature, context.Player, DOOR_BLACK_SECONDS)
+	task.wait(0.6)
 	creature:Destroy()
-	Lights.flickerAt(position, 1.4)
 	return true
 end
 
@@ -256,53 +258,6 @@ function Effects.LightsChase(): boolean
 		task.wait(1)
 	end
 	return true
-end
-
--- Enquanto alguém abastece, uma figura se aproxima cada vez que a luz falha.
-local STALK_DISTANCES = { 34, 21, 10 }
-function Effects.PumpStalker(context: { Player: Player, Pump: Instance }): boolean
-	local anchor = context.Pump:FindFirstChild("PromptAnchor") :: BasePart
-	-- Vem do lado escuro, longe da loja.
-	local angle = math.rad(random:NextNumber(-50, 50))
-	local direction = Vector3.new(math.sin(angle), 0, math.cos(angle))
-	task.wait(random:NextNumber(0.8, 1.6))
-	local creature: Model? = nil
-	local wasSeen = false
-	for index, distance in STALK_DISTANCES do
-		AudioService.Play("Breaker", anchor.Position + Vector3.new(0, 10, 0))
-		LightService.SetZone("Station", false)
-		task.wait(0.45)
-		if creature then
-			creature:Destroy()
-		end
-		creature = Apparition.create("Watcher", standing(anchor.Position + direction * distance, anchor.Position))
-		LightService.SetZone("Station", true)
-		local deadline = os.clock() + 2.6
-		while os.clock() < deadline do
-			task.wait(0.1)
-			if Observers.isSeen(Apparition.getHead(creature :: Model), 60, { creature :: Model }) then
-				wasSeen = true
-			end
-		end
-		if index == 1 then
-			AudioService.Play("Whisper", anchor.Position + direction * 14)
-		end
-	end
-	local last = creature :: Model
-	last:SetAttribute("Noticed", true)
-	local observer = getObserver(context.Player)
-	local distance = if observer then Observers.flatDistance(observer.Position, last:GetPivot().Position) else math.huge
-	if observer and distance < 24 then
-		Apparition.scare(last:GetPivot().Position, 1)
-		task.wait(0.3)
-		Apparition.lunge(last, observer.Position, 0.3)
-		wasSeen = true
-	end
-	LightService.SetZone("Station", false)
-	last:Destroy()
-	task.wait(1.1)
-	LightService.SetZone("Station", true)
-	return wasSeen
 end
 
 return { Effects = Effects }

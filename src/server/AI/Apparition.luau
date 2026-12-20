@@ -57,6 +57,13 @@ function Apparition.scare(position: Vector3, strength: number)
 	ReplicatedStorage.Remotes.HorrorCue:FireAllClients("Scare", position, strength)
 end
 
+-- Susto de tela inteira, só para uma pessoa (ver JumpscareController). O corpo precisa continuar
+-- no mapa por mais um instante, para o cliente copiá-lo.
+function Apparition.jumpscare(body: Model, player: Player, blackSeconds: number)
+	lastFeltAt = os.clock()
+	ReplicatedStorage.Remotes.HorrorCue:FireClient(player, "Jumpscare", body, blackSeconds)
+end
+
 -- Começa a avançar até quase encostar no ponto dado. O CreatureController faz o movimento.
 function Apparition.startLunge(body: Model, target: Vector3, seconds: number)
 	local root = body.PrimaryPart :: BasePart

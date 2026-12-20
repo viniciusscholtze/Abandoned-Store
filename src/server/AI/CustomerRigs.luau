@@ -1,9 +1,13 @@
 --!strict
--- Corpos dos clientes, criados uma vez e reutilizados durante a sessão.
+--[[
+	Corpos dos clientes, criados a partir de Configs/CustomerBodies e reutilizados na sessão.
+	De vez em quando vem uma visita rara, com um corpo só dela, desfeito quando vai embora.
+]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
+local CustomerBodies = require(ReplicatedStorage.Configs.CustomerBodies)
 local CustomerConfig = require(ReplicatedStorage.Configs.CustomerConfig)
 local CollisionGroups = require(ServerScriptService.GameManager.CollisionGroups)
 
@@ -22,28 +26,38 @@ local DISABLED_STATES = {
 	Enum.HumanoidStateType.Seated,
 	Enum.HumanoidStateType.Jumping,
 }
+local BODY_COLORS = { "HeadColor", "TorsoColor", "LeftArmColor", "RightArmColor", "LeftLegColor", "RightLegColor" }
 
 local available: { Model } = {}
 local random = Random.new()
 local created = 0
+local poolCount = 0
+-- Percorre a lista embaralhada, para os primeiros clientes não se repetirem.
+local queue: { number } = {}
 
-local function pick(colors: { string }): Color3
-	return Color3.fromHex(colors[random:NextInteger(1, #colors)])
+local function nextPerson(): number
+	if #queue == 0 then
+		queue = table.clone(CustomerBodies.People)
+		random:Shuffle(queue)
+	end
+	return table.remove(queue) :: number
 end
 
-local function createDescription(): HumanoidDescription
-	local skin, shirt, pants =
-		pick(CustomerConfig.SkinColors), pick(CustomerConfig.ShirtColors), pick(CustomerConfig.PantsColors)
-	local description = Instance.new("HumanoidDescription")
-	description.HeadColor = skin
-	description.TorsoColor = shirt
-	description.LeftArmColor = shirt
-	description.RightArmColor = shirt
-	description.LeftLegColor = pants
-	description.RightLegColor = pants
-	description.HeightScale = random:NextNumber(0.94, 1.06)
-	description.WidthScale = random:NextNumber(0.85, 1)
-	description.DepthScale = description.WidthScale
+local function createDescription(outfitId: number, isRare: boolean): HumanoidDescription
+	local ok, result = pcall(Players.GetHumanoidDescriptionFromOutfitIdAsync, Players, outfitId)
+	if not ok then
+		warn(`[CustomerRigs] Corpo {outfitId} indisponível, usando o padrão: {result}`)
+	end
+	local description: HumanoidDescription = if ok then result else Instance.new("HumanoidDescription")
+	if not isRare then
+		-- Vale para a pele; a roupa já vem pintada no corpo.
+		local skin = Color3.fromHex(CustomerConfig.SkinColors[random:NextInteger(1, #CustomerConfig.SkinColors)])
+		for _, name in BODY_COLORS do
+			(description :: any)[name] = skin
+		end
+		local variation = CustomerBodies.HeightVariation
+		description.HeightScale *= random:NextNumber(1 - variation, 1 + variation)
+	end
 	return description
 end
 
@@ -76,8 +90,9 @@ local function animate(humanoid: Humanoid)
 	end)
 end
 
-local function create(): Model
-	local model = Players:CreateHumanoidModelFromDescriptionAsync(createDescription(), Enum.HumanoidRigType.R15)
+local function create(outfitId: number, isRare: boolean): Model
+	local description = createDescription(outfitId, isRare)
+	local model = Players:CreateHumanoidModelFromDescriptionAsync(description, Enum.HumanoidRigType.R15)
 	created += 1
 	model.Name = `Customer_{created}`
 	for _, descendant in model:GetDescendants() do
@@ -88,6 +103,7 @@ local function create(): Model
 			descendant.CanTouch = false
 		end
 	end
+	model:SetAttribute("Rare", isRare)
 	local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
 	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
@@ -98,37 +114,79 @@ local function create(): Model
 	return model
 end
 
--- Esconde ou devolve o rosto, que é a textura da cabeça.
+-- Põe ou tira uma pele lisa por cima do rosto.
 function CustomerRigs.setFaceless(rig: Model, isFaceless: boolean)
 	local head = rig:FindFirstChild("Head")
-	if not (head and head:IsA("MeshPart")) then
+	if not (head and head:IsA("BasePart")) then
 		return
 	end
-	local face = head:GetAttribute("FaceTexture") or head.TextureID
-	head:SetAttribute("FaceTexture", face)
-	head.TextureID = if isFaceless then "" else face :: string
+	local blank = head:FindFirstChild("BlankFace")
+	if blank and not isFaceless then
+		blank:Destroy()
+	elseif isFaceless and not blank then
+		local skin = Instance.new("Part")
+		skin.Name = "BlankFace"
+		skin.Size = head.Size * Vector3.new(1.04, 1, 1.06)
+		skin.Color = head.Color
+		skin.Material = Enum.Material.SmoothPlastic
+		skin.CanCollide, skin.CanTouch, skin.CanQuery, skin.Massless = false, false, false, true
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Parent = skin
+		local weld = Instance.new("Weld")
+		weld.Part0, weld.Part1, weld.C0 = head, skin, CFrame.new(0, 0, -head.Size.Z * 0.03)
+		weld.Parent = skin
+		skin.Parent = head
+	end
 	rig:SetAttribute("Faceless", isFaceless)
+end
+
+local function take(isRare: boolean): (Model, boolean)
+	if isRare then
+		local skins = CustomerBodies.Skins
+		return create(skins[random:NextInteger(1, #skins)], true), true
+	elseif #available > 0 and (poolCount >= CustomerBodies.PoolSize or random:NextNumber() < 0.5) then
+		return table.remove(available, random:NextInteger(1, #available)) :: Model, false
+	end
+	poolCount += 1
+	return create(nextPerson(), false), true
 end
 
 -- Coloca um corpo no mapa. Pode ceder a execução e falhar na primeira criação.
 function CustomerRigs.acquire(parent: Instance, position: Vector3): Model
-	local model = table.remove(available)
-	local isNew = model == nil
-	local rig = model or create()
+	local rig, isNew = take(random:NextNumber() < CustomerBodies.SkinChance)
 	local humanoid = rig:FindFirstChildOfClass("Humanoid") :: Humanoid
 	local root = rig:FindFirstChild("HumanoidRootPart") :: BasePart
 	rig:PivotTo(CFrame.new(position + Vector3.new(0, humanoid.HipHeight + root.Size.Y / 2, 0)))
 	rig.Parent = parent
 	root:SetNetworkOwner(nil)
-	if isNew then
+	if isNew or not rig:GetAttribute("Animated") then
+		rig:SetAttribute("Animated", true)
 		animate(humanoid) -- o Animator precisa estar no Workspace
 	end
 	return rig
 end
 
 function CustomerRigs.release(rig: Model)
-	rig.Parent = nil
-	table.insert(available, rig)
+	if rig:GetAttribute("Rare") then
+		rig:Destroy()
+	else
+		rig.Parent = nil
+		table.insert(available, rig)
+	end
+end
+
+-- Deixa alguns corpos prontos, para os primeiros clientes não demorarem.
+function CustomerRigs.warm()
+	for _ = 1, CustomerBodies.Warm do
+		poolCount += 1
+		local ok, rig = pcall(create, nextPerson(), false)
+		if ok then
+			table.insert(available, rig)
+		else
+			poolCount -= 1
+		end
+	end
 end
 
 return CustomerRigs

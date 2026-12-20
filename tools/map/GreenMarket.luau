@@ -410,8 +410,8 @@ local function buildExterior(root)
 		addStall("Pump", number, x, PUMP_Z)
 	end
 
-	-- O quadro de energia fica do lado de fora, no pátio escuro.
-	Props.breaker(exterior, CFrame.new(-32.5, 0, -20) * TOWARD_LEFT)
+	-- O quadro de energia fica no corredor dos funcionários: lá fora só se vai para abastecer.
+	Props.breaker(exterior, CFrame.new(11, 0, -34.5))
 	Decor.generator(exterior, -42, -20)
 	Kit.fixture(
 		exterior,
@@ -445,21 +445,20 @@ local function buildMessSpots(root)
 	for index, at in { { -24, -18 }, { -13, -24 }, { -2, -16 }, { 14.6, -15 }, { 2, -38 }, { 23, -13 }, { -24, -31 } } do
 		add("Stain", at[1], at[2], { Turn = index * 50 })
 	end
-	-- Óleo e lixo do lado de fora, entre as bombas e nas vagas.
-	add("Stain", 11, 24, { Y = -0.3, Turn = 40 })
-	add("Stain", -34, 40, { Y = -0.3, Turn = 110 })
+	-- Nada do lado de fora: lá só se vai para abastecer.
+	add("Stain", -20, -47, { Turn = 40 })
+	add("Stain", 27, -50, { Turn = 110 })
 	for index, at in { { -27, -9 }, { -6, -31 }, { 15, -24 }, { 2, -8 }, { 14, -52 }, { 23, -3 } } do
 		add("Trash", at[1], at[2], { Turn = index * 70 })
 	end
-	add("Trash", 27, 23, { Y = -0.3, Turn = 20 })
-	add("Trash", -5, 45, { Y = -0.3, Turn = 160 })
-	add("Trash", -38, -8, { Turn = 220 })
+	add("Trash", 8, -47, { Turn = 20 })
+	add("Trash", -10, -38, { Turn = 160 })
 	for index, at in { { -16, -55.6 }, { -9, -47 }, { -5, -63 }, { -24, -38 }, { 12, -37 }, { -2, -30.5 }, { 14.8, -9 }, { -26, -32 } } do
 		add("EmptyBox", at[1], at[2], { Turn = index * 35 })
 	end
-	add("Cart", -20, 12, { Y = -0.3, Turn = 70 })
-	add("Cart", -46, 34, { Y = -0.3, Turn = -50 })
-	add("Cart", 46, 30, { Y = -0.3, Turn = 120 })
+	add("Cart", -19, -38, { Turn = 80 })
+	add("Cart", 24, -38, { Turn = -70 })
+	add("Cart", 7, -31, { Turn = 100 })
 	-- Sobre o tampo de mesas e pias.
 	add("Equipment", 14.7, -58.8, { Y = 3 })
 	add("Equipment", 26.2, -7, { Y = 3 })

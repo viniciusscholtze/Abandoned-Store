@@ -15,7 +15,6 @@ local CustomerConfig = require(ReplicatedStorage.Configs.CustomerConfig)
 local FuelConfig = require(ReplicatedStorage.Configs.FuelConfig)
 local Tags = require(ReplicatedStorage.Configs.Tags)
 local Format = require(ReplicatedStorage.Modules.Format)
-local Signal = require(ReplicatedStorage.Modules.Signal)
 local Text = require(ReplicatedStorage.Modules.Text)
 local Customer = require(ServerScriptService.AI.Customer)
 local CustomerRigs = require(ServerScriptService.AI.CustomerRigs)
@@ -28,10 +27,7 @@ local InteractionService = require(script.Parent.InteractionService)
 local LightService = require(script.Parent.LightService)
 local TaskService = require(script.Parent.TaskService)
 
-local FuelService = {
-	-- (player: Player, pump: Instance)
-	FillingStarted = Signal.new(),
-}
+local FuelService = {}
 
 local STEP = 0.25
 local random = Random.new()
@@ -183,9 +179,6 @@ local function interact(player: Player, pump: Instance)
 	if state == "Waiting" or state == "Paused" then
 		attendants[pump] = player
 		setState(pump, "Filling")
-		if state == "Waiting" then
-			FuelService.FillingStarted:Fire(player, pump)
-		end
 	elseif state == "Ready" then
 		EconomyService.AddTeamMoney(pump:GetAttribute("Amount") :: number)
 		AudioService.Play("Register", getAnchor(pump).Position)

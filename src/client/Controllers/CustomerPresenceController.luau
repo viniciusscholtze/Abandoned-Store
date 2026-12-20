@@ -45,7 +45,7 @@ local function createSpeech(model: Instance, root: BasePart)
 	local gui = Create("BillboardGui", {
 		Name = "Speech",
 		Size = UDim2.fromOffset(270, 110),
-		StudsOffsetWorldSpace = Vector3.new(0, 3.4, 0),
+		StudsOffsetWorldSpace = Vector3.new(0, 4.1, 0),
 		SizeOffset = Vector2.new(0, 0.5),
 		MaxDistance = SPEECH_RANGE,
 		Enabled = false,

@@ -30,8 +30,10 @@ Lifecycle.run({
 	{ Name = "CleaningService", Module = require(Services.CleaningService) },
 	{ Name = "ShopService", Module = require(Services.ShopService) },
 	{ Name = "RewardService", Module = require(Services.RewardService) },
+	{ Name = "CreatureBuilder", Module = require(ServerScriptService.AI.CreatureBuilder) },
 	{ Name = "CustomerService", Module = require(Services.CustomerService) },
 	{ Name = "FuelService", Module = require(Services.FuelService) },
 	{ Name = "HuntService", Module = require(ServerScriptService.Horror.HuntService) },
+	{ Name = "OutsideService", Module = require(ServerScriptService.Horror.OutsideService) },
 	{ Name = "HorrorDirector", Module = require(ServerScriptService.Horror.HorrorDirector) },
 })

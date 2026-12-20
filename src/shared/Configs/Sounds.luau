@@ -58,6 +58,9 @@ local Sounds: { [string]: Sound } = {
 	Phone = { Id = 9114566764, Group = "Horror", Volume = 0.4, Range = 95, Speed = { Min = 0.96, Max = 0.96 } },
 	BulbBuzz = { Id = 9112823813, Group = "Horror", Volume = 0.35, Range = 45 },
 	Static = { Id = 9119583122, Group = "Horror", Volume = 0.3, Range = 50, Speed = { Min = 0.85, Max = 1.1 } },
+	Jumpscare = { Id = 9116302511, Group = "Horror", Volume = 0.7, Speed = { Min = 0.72, Max = 0.82 } },
+	NightWind = { Id = 9114057104, Group = "Ambience", Volume = 0.4 },
+
 	-- Caçada
 	RadioVoices = { Id = 9113733793, Group = "Effects", Volume = 0.7, Range = 80 },
 	HuntAlarm = { Id = 9118026602, Group = "Horror", Volume = 0.6 },
