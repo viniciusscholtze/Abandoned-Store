@@ -5,6 +5,7 @@
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
@@ -233,6 +234,27 @@ local function createCrosshair(parent: Instance)
 	})
 end
 
+-- Só no Studio: de quando é a montagem aberta. Uma janela esquecida continua com a versão antiga.
+local function createVersion(parent: Instance)
+	local version = ReplicatedStorage:FindFirstChild("BuildVersion")
+	if not (RunService:IsStudio() and version and version:IsA("StringValue")) then
+		return
+	end
+	Create("TextLabel", {
+		Name = "Version",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 12, 1, -10),
+		Size = UDim2.fromOffset(220, 22),
+		BackgroundTransparency = 1,
+		FontFace = Theme.Bold,
+		TextSize = 15,
+		TextColor3 = Theme.LightMuted,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Text = Text.get("hud.version", { date = version.Value }),
+		Parent = parent,
+	}, { outline() })
+end
+
 function HudController.Start()
 	local mainHud = playerGui:WaitForChild("MainHUD")
 	local column = Panel.column(mainHud, 0)
@@ -240,6 +262,7 @@ function HudController.Start()
 	createMoney(column)
 	createStamina(mainHud)
 	createSprintButton(mainHud)
+	createVersion(mainHud)
 
 	createCrosshair(playerGui:WaitForChild("InteractionUI"))
 end

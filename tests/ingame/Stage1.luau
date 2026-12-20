@@ -125,6 +125,12 @@ return function()
 		assert(hasText(playerGui.TaskUI, Text.get("hud.tasks")), "tarefas")
 	end)
 
+	test("a versão do arquivo aparece na tela", function()
+		local version = ReplicatedStorage:FindFirstChild("BuildVersion")
+		assert(version and #version.Value > 0, "o arquivo não tem versão")
+		assert(hasText(playerGui.MainHUD, Text.get("hud.version", { date = version.Value })), "não aparece")
+	end)
+
 	test("HUD acompanha mudanças de dinheiro", function()
 		-- Muda só a cópia local do atributo.
 		player:SetAttribute("Money", 999999)

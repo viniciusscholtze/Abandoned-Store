@@ -9,6 +9,7 @@ lune=.tools/lune/lune.exe
 luau_lsp=.tools/luau-lsp/luau-lsp.exe
 
 mkdir -p build
+printf '%s' "$(date '+%d/%m %H:%M')" > build/version.txt
 "$rojo" sourcemap default.project.json --include-non-scripts -o sourcemap.json
 "$rojo" build default.project.json -o build/AbandonedStore.rbxl
 

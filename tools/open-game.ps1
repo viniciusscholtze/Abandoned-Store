@@ -22,6 +22,8 @@ $studio = Get-ChildItem "$env:LOCALAPPDATA\Roblox\Versions\*\RobloxStudioBeta.ex
 if (-not $studio) { Show-Problem 'Não encontrei o Roblox Studio neste computador.' }
 
 if (Test-Path $rojo) {
+	# Aparece no canto da tela do jogo, para saber qual versão está aberta (ver HudController).
+	[IO.File]::WriteAllText((Join-Path $root 'build\version.txt'), (Get-Date).ToString('dd/MM HH:mm', [Globalization.CultureInfo]::InvariantCulture))
 	& $rojo build (Join-Path $root 'default.project.json') -o $place | Out-Null
 	if ($LASTEXITCODE -ne 0) { Show-Problem 'Não consegui montar a versão nova do jogo.' }
 }

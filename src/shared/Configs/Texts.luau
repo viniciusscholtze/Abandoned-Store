@@ -13,6 +13,7 @@ local Texts: { [string]: string } = {
 	["hud.phase.Closing"] = "ENCERRAMENTO",
 	["hud.phase.Results"] = "RESULTADOS",
 	["hud.stamina"] = "FÔLEGO",
+	["hud.version"] = "Versão de {date}",
 	["hud.sprint"] = "CORRER",
 
 	["interaction.touch"] = "TOQUE",

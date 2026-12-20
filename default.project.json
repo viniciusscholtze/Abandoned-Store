@@ -21,7 +21,8 @@
         "CameraRequest": { "$className": "RemoteEvent" },
         "EquipmentRequest": { "$className": "RemoteEvent" }
       },
-      "SessionState": { "$className": "Configuration" }
+      "SessionState": { "$className": "Configuration" },
+      "BuildVersion": { "$path": { "optional": "build/version.txt" } }
     },
     "ServerScriptService": {
       "ServerMain": { "$path": "src/server/ServerMain.server.luau" },
