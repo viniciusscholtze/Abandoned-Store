@@ -242,6 +242,10 @@ return function()
 			task.wait(0.2)
 		end
 		Harness.trigger(spot.PromptAnchor.InteractionPrompt)
+		expect(function()
+			return not player:GetAttribute("Hidden") and not root.Anchored
+		end, "não saiu")
+		task.wait(0.5)
 	end)
 
 	test("esconder-se à vista dela não adianta: arranca do armário e derruba; sozinho, há uma segunda chance", function()
