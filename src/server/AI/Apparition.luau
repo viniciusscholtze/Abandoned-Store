@@ -57,8 +57,8 @@ function Apparition.scare(position: Vector3, strength: number)
 	ReplicatedStorage.Remotes.HorrorCue:FireAllClients("Scare", position, strength)
 end
 
--- Avança até quase encostar no ponto dado. O CreatureController faz o movimento.
-function Apparition.lunge(body: Model, target: Vector3, seconds: number)
+-- Começa a avançar até quase encostar no ponto dado. O CreatureController faz o movimento.
+function Apparition.startLunge(body: Model, target: Vector3, seconds: number)
 	local root = body.PrimaryPart :: BasePart
 	local goal = Vector3.new(target.X, root.Position.Y, target.Z)
 	local toGoal = goal - root.Position
@@ -68,6 +68,11 @@ function Apparition.lunge(body: Model, target: Vector3, seconds: number)
 		body:SetAttribute("MoveSeconds", seconds)
 		body:SetAttribute("MoveStartedAt", workspace:GetServerTimeNow())
 	end
+end
+
+-- Avança e espera o fim.
+function Apparition.lunge(body: Model, target: Vector3, seconds: number)
+	Apparition.startLunge(body, target, seconds)
 	task.wait(seconds + LUNGE_HOLD)
 end
 

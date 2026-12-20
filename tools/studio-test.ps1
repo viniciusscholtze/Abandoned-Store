@@ -1,5 +1,5 @@
 # Roda uma variante de teste no Studio, sem precisar de cliques, e mostra o relatorio.
-# Uso, depois de tools/check.sh: tools\studio-test.ps1 stage1|stage2|stage3|stage5|night|multi
+# Uso, depois de tools/check.sh: tools\studio-test.ps1 stage1|stage2|stage3|stage5|stage6|night|multi
 # Com "multi", -Players define quantos jogadores abrir; com "night", qual noite jogar.
 param([Parameter(Mandatory)][string]$Variant, [int]$Players = 2, [int]$TimeoutSeconds = 420)
 $ErrorActionPreference = 'Stop'
@@ -18,4 +18,4 @@ if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
 	Write-Output "passou de $TimeoutSeconds s; encerrando"
 	Stop-Process -Id $process.Id -Confirm:$false
 }
-if (Test-Path $log) { Get-Content $log -Encoding UTF8 | Select-String '^\[TESTE\]|^\[RESULTADO\]|^(Players|ServerScriptService|ReplicatedStorage)\.' }
+if (Test-Path $log) { Get-Content $log -Encoding UTF8 | Select-String '^\[TESTE\]|^\[RESULTADO\]|^(Players|ServerScriptService|ReplicatedStorage)\.' | ForEach-Object { $_.Line } }

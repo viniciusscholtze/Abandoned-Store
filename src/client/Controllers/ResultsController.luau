@@ -13,7 +13,7 @@ local Theme = require(UI.Theme)
 
 local ResultsController = {}
 
-local LINES = { "Participation", "Individual", "Team", "Survival", "Performance", "Bonus" }
+local LINES = { "Participation", "Individual", "Team", "Survival", "Performance", "Loss", "Bonus" }
 
 local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 local sessionState = ReplicatedStorage:WaitForChild("SessionState")
@@ -51,11 +51,12 @@ function ResultsController.Start()
 	totalRow.Parent = list
 
 	local screen = playerGui:WaitForChild("ResultsUI") :: ScreenGui
-	local modal = ModalScreen.new(screen, Vector2.new(520, 415), { source, title, work, list })
+	local modal = ModalScreen.new(screen, Vector2.new(520, 443), { source, title, work, list })
 
 	ReplicatedStorage.Remotes.NightResults.OnClientEvent:Connect(function(results: any)
 		local reward = results.Reward
-		title.Text = Text.get("results.title", { night = results.Night })
+		title.Text = Text.get(if results.HasFailed then "results.failed" else "results.title", { night = results.Night })
+		title.TextColor3 = if results.HasFailed then Theme.Warning else Theme.Ink
 		work.Text = if reward.IsActive
 			then Text.get("results.work", { serve = results.TeamWork.Serve, restock = results.TeamWork.Restock })
 			else Text.get("results.inactive")
@@ -68,6 +69,7 @@ function ResultsController.Start()
 			)
 			row.Right.Text = Format.money(reward[name])
 		end
+		rows.Loss.Row.Visible = reward.Loss < 0
 		rows.Bonus.Row.Visible = reward.Bonus > 0
 		totalValue.Text = Format.money(reward.Total)
 		modal:Open()

@@ -21,6 +21,7 @@ local HorrorConfig = require(ReplicatedStorage.Configs.HorrorConfig)
 local HorrorEvents = require(ReplicatedStorage.Configs.HorrorEvents)
 local Tags = require(ReplicatedStorage.Configs.Tags)
 local HorrorModel = require(ServerScriptService.Data.HorrorModel)
+local HuntService = require(script.Parent.HuntService)
 local Apparition = require(ServerScriptService.AI.Apparition)
 local NightService = require(ServerScriptService.GameManager.NightService)
 local DockService = require(ServerScriptService.Services.DockService)
@@ -35,6 +36,8 @@ local EFFECT_MODULES = { script.Parent.Scares, script.Parent.Noises, script.Pare
 local RETRY_SECONDS = 3
 -- Um susto que ninguém viu, mas que durou, também ocupou a atenção: vem uma pausa.
 local UNSEEN_PAUSE = 10
+-- Som e imagem durante a caçada.
+local HUNT_TENSION = 85
 
 local sessionState = ReplicatedStorage.SessionState
 local random = Random.new()
@@ -114,7 +117,8 @@ local function perform(event: HorrorEvents.Event, tension: number, context: any?
 		lastId = previousId
 		-- Espera um pouco antes de tentar o mesmo de novo.
 		lastAt[event.Id] = os.clock() - math.max(0, event.Cooldown - HorrorConfig.FailureCooldown)
-		counts[event.Id] -= 1
+		-- A contagem pode ter zerado no meio, se a noite virou.
+		counts[event.Id] = math.max(0, (counts[event.Id] or 0) - 1)
 		if os.clock() - startedAt < RETRY_SECONDS then
 			nextAt = math.min(nextAt, os.clock() + RETRY_SECONDS)
 		else
@@ -141,14 +145,15 @@ end
 -- Algo que um jogador fez pode render um susto. Retorna true se rendeu (e já começou).
 local function react(trigger: string, context: any?): boolean
 	local phase, now = NightService.GetPhase(), os.clock()
-	if not HorrorConfig.Enabled or phase == nil or phase == "Results" or isScaring then
+	local isResting = phase == nil or phase == "Results" or HuntService.IsActive()
+	if not HorrorConfig.Enabled or isResting or isScaring then
 		return false
 	end
 	if now - lastScareAt < HorrorConfig.MinSecondsBetweenScares then
 		return false
 	end
 	local tension = getTension()
-	local picked = HorrorModel.pick(HorrorEvents :: any, getState(now, phase, tension), random:NextNumber(), trigger)
+	local picked = HorrorModel.pick(HorrorEvents :: any, getState(now, phase :: string, tension), random:NextNumber(), trigger)
 	if not picked then
 		return false
 	end
@@ -201,9 +206,16 @@ function HorrorDirector.Start()
 		local phase = NightService.GetPhase()
 		local isResting = phase == nil or phase == "Results"
 		local tension = if isResting then 0 else getTension()
+		local isHunt = HuntService.IsActive()
+		if isHunt then
+			tension = math.max(tension, HUNT_TENSION)
+			-- O respiro conta a partir do fim da caçada.
+			lastScareAt = os.clock()
+			nextAt = math.max(nextAt, os.clock() + HorrorConfig.MinSecondsBetweenScares)
+		end
 		sessionState:SetAttribute("Tension", math.round(tension))
 		local now = os.clock()
-		if not isResting and not isScaring and now >= nextAt then
+		if not isResting and not isScaring and not isHunt and now >= nextAt then
 			tryNext(now, phase :: string, tension)
 		end
 	end

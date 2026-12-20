@@ -102,7 +102,7 @@ test("cada interativo tem tipo, âncora, rótulo e dados válidos", function()
 		local kind = target:GetAttribute("InteractionType")
 		byType[kind] = (byType[kind] or 0) + 1
 	end
-	for kind, expected in { Door = 10, LightSwitch = 9, Document = 3, Shelf = 15, StockCrate = 15, Checkout = 2, ReturnPoint = 1, Terminal = 1, Breaker = 1, Pump = 3 } do
+	for kind, expected in { Door = 10, LightSwitch = 9, Document = 3, Shelf = 15, StockCrate = 15, Checkout = 2, ReturnPoint = 1, Terminal = 1, Breaker = 1, Pump = 3, Hide = 4, Radio = 3 } do
 		assert(byType[kind] == expected, `{kind}: esperados {expected}, há {byType[kind]}`)
 	end
 	for _, target in interactables do
@@ -191,7 +191,7 @@ test("criaturas, carros e lugares do terror estão completos", function()
 	for _, kind in { "Noise", "Watcher", "Window", "Manager", "Cargo", "CrawlStart", "CrawlEnd", "AisleCrawl", "Forbidden" } do
 		assert(spots[kind], `{kind}: sem lugar no mapa`)
 	end
-	for _, name in { "Manager", "Cargo", "Stocker", "Crawler", "Watcher" } do
+	for _, name in { "Manager", "Cargo", "Stocker", "Crawler", "Watcher", "Employee" } do
 		local creature = storage.Creatures:FindFirstChild(name)
 		assert(creature and creature:HasTag(Tags.Creature), `{name}: sem modelo`)
 		assert(creature.PrimaryPart.CFrame.Position.Magnitude == 0, `{name}: raiz fora da origem`)
@@ -312,7 +312,7 @@ test("todas as áreas são alcançáveis a pé e a sala lacrada não é", functi
 			["operador do caixa 1"] = { 14, -7 },
 			["operador do caixa 2"] = { 14, -22 },
 			["fundo da área de vendas"] = { -4, -31 },
-			["corredor técnico"] = { -28, -38 },
+			["corredor técnico"] = { -24, -38 },
 			["depósito"] = { -14, -48 },
 			["fundo do depósito"] = { -20, -63.5 },
 			["câmara fria"] = { 9, -62 },
@@ -337,6 +337,9 @@ test("todas as áreas são alcançáveis a pé e a sala lacrada não é", functi
 		if target.Name == "PromptAnchor" and not target.Parent:HasTag(Tags.Door) then
 			local spot = target.CFrame.Position + target.CFrame.LookVector * 2
 			assert(isReached(snap(spot.X), snap(spot.Z)), `ponto inalcançável: {target.Parent.Name}`)
+		elseif target:HasTag(Tags.PatrolPoint) then
+			local spot = target.CFrame.Position
+			assert(isReached(snap(spot.X), snap(spot.Z)), `patrulha inalcançável: {target.Name} em {spot}`)
 		elseif target:HasTag(Tags.CustomerSpawn) or string.match(target.Name, "^Queue_") then
 			local spot = target.CFrame.Position
 			assert(isReached(snap(spot.X), snap(spot.Z)), `ponto inalcançável: {target:GetFullName()}`)

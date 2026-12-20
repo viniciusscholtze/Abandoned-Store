@@ -55,16 +55,20 @@ local function findAnchors(target: Instance): { BasePart }
 	return anchors
 end
 
-local function getRejection(player: Player, prompt: ProximityPrompt): string?
+local function getRejection(player: Player, target: Instance, prompt: ProximityPrompt): string?
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if not (root and root:IsA("BasePart") and humanoid) then
 		return "NotAlive"
 	end
+	-- De dentro de um armário só se alcança a porta dele.
+	if player:GetAttribute("Hidden") and target:GetAttribute("OccupantId") ~= player.UserId then
+		return "Hidden"
+	end
 	local hold = holds[player]
 	return InteractionRules.getRejection({
-		IsAlive = humanoid.Health > 0,
+		IsAlive = humanoid.Health > 0 and player:GetAttribute("State") == "Active",
 		IsEnabled = prompt.Enabled,
 		Distance = (root.Position - (prompt.Parent :: BasePart).Position).Magnitude,
 		MaxDistance = prompt.MaxActivationDistance,
@@ -76,7 +80,7 @@ local function getRejection(player: Player, prompt: ProximityPrompt): string?
 end
 
 local function onTriggered(player: Player, target: Instance, prompt: ProximityPrompt, handler: Handler)
-	local rejection = getRejection(player, prompt)
+	local rejection = getRejection(player, target, prompt)
 	if not rejection and not limiter:Allow(player.UserId) then
 		rejection = "TooFrequent"
 	end

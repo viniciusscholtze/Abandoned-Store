@@ -35,6 +35,8 @@ local sessionState = ReplicatedStorage:WaitForChild("SessionState")
 local busyFixtures: { [BasePart]: boolean } = {}
 -- Sobe no susto e volta a zero; a vinheta o acompanha.
 local scarePulse = 0
+-- Perigo da caçada, de 0 a 1 (ver HuntController); também fecha a vinheta.
+local danger = 0
 
 local function getLight(fixture: BasePart): Light?
 	return fixture:FindFirstChildWhichIsA("Light", true)
@@ -246,12 +248,20 @@ local function createVignette(): (number) -> ()
 	end
 end
 
+local refreshVignette: () -> ()
+
+function HorrorEffectsController.SetDanger(value: number)
+	danger = value
+	refreshVignette()
+end
+
 function HorrorEffectsController.Start()
 	local setVignette = createVignette()
 	local function updateVignette()
 		local tension = ((sessionState:GetAttribute("Tension") or 0) :: number) / 100
-		setVignette(math.min(1, 0.45 + tension * 0.35 + scarePulse * 0.5))
+		setVignette(math.min(1, 0.45 + tension * 0.35 + math.max(scarePulse * 0.5, danger * 0.35)))
 	end
+	refreshVignette = updateVignette
 	sessionState:GetAttributeChangedSignal("Tension"):Connect(updateVignette)
 	updateVignette()
 	RunService.Heartbeat:Connect(function(dt: number)

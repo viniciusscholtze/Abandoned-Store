@@ -25,6 +25,19 @@ trigger.OnServerInvoke = function(player, eventId, target)
 end
 trigger.Parent = ReplicatedStorage
 
+-- Caçada e quedas sob encomenda.
+local hunt = Instance.new("RemoteFunction")
+hunt.Name = "TestHunt"
+hunt.OnServerInvoke = function(player, action, seconds)
+	if action == "run" then
+		task.spawn(require(game:GetService("ServerScriptService").Horror.HuntService).Run, seconds)
+	elseif action == "down" then
+		return require(game:GetService("ServerScriptService").Services.SurvivalService).Down(player)
+	end
+	return true
+end
+hunt.Parent = ReplicatedStorage
+
 listen("TestFinish", function(_, summary)
 	-- Só funciona quando a sessão foi aberta por tools/studio-test.ps1; com F5, não faz nada.
 	pcall(StudioTestService.EndTest, StudioTestService, summary)

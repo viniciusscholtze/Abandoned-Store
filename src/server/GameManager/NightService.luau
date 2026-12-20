@@ -3,7 +3,9 @@
 	Conduz o ciclo da noite: Preparation -> Shift -> Closing -> Results -> noite seguinte.
 	Começa quando o primeiro jogador entra.
 
-	Publica em SessionState: Night, Phase, PhaseEndsAt (hora do servidor) e ClockMinutes.
+	Uma noite fracassada (Fail) vai direto aos resultados e se repete.
+
+	Publica em SessionState: Night, Phase, PhaseEndsAt (hora do servidor), ClockMinutes e Failed.
 	Outros serviços reagem por PhaseChanged, conectado no Init deles.
 ]]
 local Players = game:GetService("Players")
@@ -17,6 +19,7 @@ local NightClock = require(ServerScriptService.Data.NightClock)
 
 local sessionState = ReplicatedStorage.SessionState
 local nightStartedAt = 0
+local hasFailed = false
 
 local NightService = {
 	-- (phase: string)
@@ -37,7 +40,7 @@ local function runNight()
 		local elapsed = os.clock() - nightStartedAt
 		local phase, remaining = NightClock.getPhase(NightConfig, elapsed)
 		sessionState:SetAttribute("ClockMinutes", NightClock.getClockMinutes(NightConfig, elapsed))
-		if not phase then
+		if not phase or hasFailed then
 			return
 		end
 		if phase ~= current then
@@ -56,6 +59,19 @@ function NightService.GetNight(): number
 	return sessionState:GetAttribute("Night") :: number
 end
 
+-- Ninguém sobrou de pé: encerra a noite.
+function NightService.Fail()
+	local phase = NightService.GetPhase()
+	if phase ~= nil and phase ~= "Results" then
+		hasFailed = true
+		sessionState:SetAttribute("Failed", true)
+	end
+end
+
+function NightService.HasFailed(): boolean
+	return hasFailed
+end
+
 -- 0 no começo da noite, 1 no fim do encerramento.
 function NightService.GetProgress(): number
 	return math.clamp((os.clock() - nightStartedAt) / NightClock.getDuration(NightConfig), 0, 1)
@@ -71,10 +87,14 @@ function NightService.Start()
 		Players.PlayerAdded:Wait()
 	end
 	while true do
+		hasFailed = false
+		sessionState:SetAttribute("Failed", false)
 		runNight()
 		setPhase("Results", NightConfig.ResultsSeconds)
 		task.wait(NightConfig.ResultsSeconds)
-		sessionState:SetAttribute("Night", NightService.GetNight() + 1)
+		if not hasFailed then
+			sessionState:SetAttribute("Night", NightService.GetNight() + 1)
+		end
 	end
 end
 

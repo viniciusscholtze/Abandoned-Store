@@ -1,5 +1,6 @@
 --!strict
--- Onde os jogadores estão e o que podem estar vendo. Usa o corpo, que em primeira pessoa
+-- Onde os jogadores de pé estão e o que podem estar vendo. Quem caiu ou se escondeu não conta.
+-- Usa o corpo, que em primeira pessoa
 -- acompanha a câmera.
 local Players = game:GetService("Players")
 
@@ -16,7 +17,8 @@ function Observers.get(): { Observer }
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-		if root and root:IsA("BasePart") and humanoid and humanoid.Health > 0 then
+		local isUp = player:GetAttribute("State") == "Active" and not player:GetAttribute("Hidden")
+		if isUp and root and root:IsA("BasePart") and humanoid and humanoid.Health > 0 then
 			table.insert(result, { Player = player, Position = root.Position, Look = root.CFrame.LookVector })
 		end
 	end
@@ -41,10 +43,10 @@ end
 
 -- Vidros e barreiras invisíveis não escondem nada: o raio segue através deles.
 local MAX_TRANSPARENT = 4
-local function hasClearView(eye: Vector3, toTarget: Vector3, params: RaycastParams): boolean
+function Observers.hasClearView(eye: Vector3, toTarget: Vector3, ignore: { Instance }): boolean
 	local through = RaycastParams.new()
 	through.FilterType = Enum.RaycastFilterType.Exclude
-	through.FilterDescendantsInstances = params.FilterDescendantsInstances
+	through.FilterDescendantsInstances = ignore
 	for _ = 0, MAX_TRANSPARENT do
 		local hit = workspace:Raycast(eye, toTarget, through)
 		if not hit then
@@ -59,20 +61,17 @@ end
 
 -- Algum jogador está virado para lá, perto o bastante e sem parede no meio?
 function Observers.isSeen(position: Vector3, maxDistance: number, ignore: { Instance }?): boolean
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
 	local excluded = table.clone(ignore or {})
 	for _, player in Players:GetPlayers() do
 		if player.Character then
 			table.insert(excluded, player.Character)
 		end
 	end
-	params.FilterDescendantsInstances = excluded
 	for _, observer in Observers.get() do
 		local eye = observer.Position + EYE
 		local toTarget = position - eye
 		if toTarget.Magnitude < maxDistance and toTarget.Unit:Dot(observer.Look) > HALF_VIEW then
-			if hasClearView(eye, toTarget, params) then
+			if Observers.hasClearView(eye, toTarget, excluded) then
 				return true
 			end
 		end

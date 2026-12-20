@@ -8,6 +8,8 @@ type Config = {
 	read Survival: number,
 	read PerformancePerWork: { [string]: number },
 	read MaxPerformance: number,
+	read CasualtyFactor: number,
+	read FailedFactor: number,
 }
 
 export type Input = {
@@ -16,6 +18,8 @@ export type Input = {
 	IndividualReward: number,
 	TeamReward: number,
 	HasSurvived: boolean,
+	HasCasualties: boolean, -- alguém da equipe morreu
+	HasFailed: boolean, -- ninguém sobrou
 	Multiplier: number,
 }
 
@@ -26,6 +30,7 @@ export type Reward = {
 	Team: number,
 	Survival: number,
 	Performance: number,
+	Loss: number, -- desconto por mortes; zero ou negativo
 	Bonus: number, -- acréscimo do multiplicador
 	Total: number,
 }
@@ -44,10 +49,14 @@ function RewardCalculator.calculate(config: Config, input: Input): Reward
 		Team = if isActive then input.TeamReward else 0,
 		Survival = if isActive and input.HasSurvived then config.Survival else 0,
 		Performance = if isActive then math.floor(math.min(performance, config.MaxPerformance)) else 0,
+		Loss = 0,
 		Bonus = 0,
 		Total = 0,
 	}
 	local base = reward.Participation + reward.Individual + reward.Team + reward.Survival + reward.Performance
+	local factor = if input.HasFailed then config.FailedFactor elseif input.HasCasualties then config.CasualtyFactor else 1
+	reward.Loss = -math.round(base * (1 - factor))
+	base += reward.Loss
 	-- math.round, porque 1.2 - 1 dá um pouco menos que 0.2.
 	reward.Bonus = math.round(base * (input.Multiplier - 1))
 	reward.Total = base + reward.Bonus

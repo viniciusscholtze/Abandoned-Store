@@ -47,7 +47,9 @@ end
 
 local function step(dt: number)
 	local humanoid = getHumanoid()
-	if not humanoid or humanoid.Health <= 0 then
+	-- Caído, morto ou dentro de um armário, o servidor segura o corpo.
+	local isHeld = localPlayer:GetAttribute("State") ~= "Active" or localPlayer:GetAttribute("Hidden")
+	if not humanoid or humanoid.Health <= 0 or isHeld then
 		sprinting = false
 		return
 	end

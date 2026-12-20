@@ -3,17 +3,24 @@
 	Anima as criaturas. O servidor só põe a raiz no lugar; cada cliente calcula os membros em
 	relação a ela: respiração lenta, tremores curtos e, quando notada (atributo Noticed), a
 	cabeça se vira. Com MoveTo, a raiz inteira se desloca (ver Horror/Visitors).
+
+	O Funcionário é o único que anda: o servidor move a raiz aos passos, e aqui ela é suavizada e
+	as pernas acompanham a velocidade. O atributo State muda a postura (ver AI/Hunter).
 ]]
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local HuntConfig = require(ReplicatedStorage.Configs.HuntConfig)
 local Tags = require(ReplicatedStorage.Configs.Tags)
+local AudioController = require(script.Parent.AudioController)
 
 local CreatureController = {}
 
 type Limb = { Model: Model, Offset: CFrame, Phase: number }
-type Creature = { Root: BasePart, Limbs: { Limb }, NoticedAt: number?, IsFaceLit: boolean? }
+-- Só do que anda: onde é mostrado, a que velocidade e em que ponto da passada.
+type Gait = { Shown: CFrame, Speed: number, Stride: number }
+type Creature = { Root: BasePart, Limbs: { Limb }, NoticedAt: number?, IsFaceLit: boolean?, Gait: Gait? }
 
 local creatures: { [Model]: Creature } = {}
 
@@ -22,7 +29,7 @@ local HEAD_TURN = { Stocker = 165, Manager = 0, Watcher = 0 } :: { [string]: num
 
 -- Altura do rosto de quem avança. No avanço ele desce até os olhos do jogador; sem isso, de
 -- perto só se veria o peito.
-local FACE_HEIGHT = { Manager = 11.6, Watcher = 9.2, Stocker = 8 } :: { [string]: number }
+local FACE_HEIGHT = { Manager = 11.6, Watcher = 9.2, Stocker = 8, Employee = 8.1 } :: { [string]: number }
 local EYE_HEIGHT = 5.3
 
 local function bind(instance: Instance)
@@ -44,7 +51,8 @@ local function bind(instance: Instance)
 			})
 		end
 	end
-	creatures[model] = { Root = root, Limbs = limbs, NoticedAt = nil }
+	local gait = if model.Name == HuntConfig.CreatureId then { Shown = root.CFrame, Speed = 0, Stride = 0 } else nil
+	creatures[model] = { Root = root, Limbs = limbs, NoticedAt = nil, Gait = gait }
 end
 
 local function getRoot(model: Model, creature: Creature): CFrame
@@ -80,6 +88,8 @@ local function getPose(name: string, limb: string, time: number, sinceNoticed: n
 		-- Avanço: braços abertos e erguidos, rosto voltado para a pessoa.
 		if limb == "Head" then
 			return CFrame.Angles(0.1, 0, math.sin(time * 50) * 0.12)
+		elseif limb:find("Leg") then
+			return CFrame.new()
 		elseif limb ~= "Body" then
 			return CFrame.Angles(1.35 + math.sin(time * 40) * 0.1, 0, 0)
 		end
@@ -103,8 +113,56 @@ local function getPose(name: string, limb: string, time: number, sinceNoticed: n
 	return CFrame.Angles(breath * 3 + twitch + reach, 0, breath * 2)
 end
 
+local SMOOTHING = 14
+local STRIDE_PER_STUD = 0.75 -- radianos da passada por stud andado
+local LEAN = { Chase = 0.3, Return = 0.12, Search = 0.1 } :: { [string]: number }
+
+-- Aproxima o que se vê da raiz do servidor e mede a velocidade para as pernas.
+local function advance(gait: Gait, root: BasePart, dt: number): CFrame
+	local before = gait.Shown.Position
+	gait.Shown = gait.Shown:Lerp(root.CFrame, 1 - math.exp(-SMOOTHING * dt))
+	local moved = (gait.Shown.Position - before).Magnitude
+	if moved > 12 then
+		gait.Shown = root.CFrame -- apareceu em outro lugar: não desliza até lá
+		moved = 0
+	end
+	gait.Speed += (moved / math.max(dt, 0.001) - gait.Speed) * math.min(1, dt * 10)
+	local stride = gait.Stride + moved * STRIDE_PER_STUD
+	-- Cada meia volta é um pé no chão.
+	if math.floor(stride / math.pi) > math.floor(gait.Stride / math.pi) then
+		AudioController.play("HunterStep", gait.Shown.Position)
+	end
+	gait.Stride = stride
+	return gait.Shown
+end
+
+local function getWalkPose(limb: string, gait: Gait, state: string, time: number): CFrame
+	local effort = math.clamp(gait.Speed / HuntConfig.Speed.Chase, 0, 1)
+	local side = if limb:find("Left") then 1 else -1
+	local swing = math.sin(gait.Stride) * side
+	local lean = -(LEAN[state] or 0) * effort
+	if limb:find("Leg") then
+		return CFrame.Angles(swing * (0.25 + effort * 0.6) * math.min(1, gait.Speed), 0, 0)
+	elseif limb:find("Arm") then
+		-- Perseguindo, os braços se estendem para a frente.
+		local reach = if state == "Chase" then 1.25 + math.sin(time * 17) * 0.08 else 0.05
+		return CFrame.Angles(reach - swing * 0.35 * math.min(1, gait.Speed) + lean, 0, 0)
+	elseif limb == "Head" then
+		if state == "Detect" then
+			-- A cabeça tomba de lado, aos trancos.
+			return CFrame.Angles(0, 0, 0.75 + math.sin(time * 45) * 0.05)
+		end
+		local scan = if state == "Search" or state == "Idle" then math.sin(time * 2.6) * 0.8 else 0
+		return CFrame.Angles(-lean * 0.6, scan, math.sin(time * 1.3) * 0.12)
+	end
+	return CFrame.Angles(lean, 0, math.sin(gait.Stride) * 0.04)
+end
+
+local lastUpdate = os.clock()
 local function update()
 	local now = os.clock()
+	local dt = now - lastUpdate
+	lastUpdate = now
 	for model, creature in creatures do
 		if not model.Parent then
 			creatures[model] = nil
@@ -117,10 +175,16 @@ local function update()
 		if isMoving and not creature.IsFaceLit and FACE_HEIGHT[model.Name] then
 			lightFace(creature)
 		end
-		local root = getRoot(model, creature)
+		local gait = creature.Gait
+		local root = if gait and not isMoving then advance(gait, creature.Root, dt) else getRoot(model, creature)
+		if gait and isMoving then
+			gait.Shown = creature.Root.CFrame
+		end
 		local sinceNoticed = now - (creature.NoticedAt or now)
 		for _, limb in creature.Limbs do
-			local pose = getPose(model.Name, limb.Model.Name, now + limb.Phase, sinceNoticed, isMoving)
+			local pose = if gait and not isMoving
+				then getWalkPose(limb.Model.Name, gait, tostring(model:GetAttribute("State")), now)
+				else getPose(model.Name, limb.Model.Name, now + limb.Phase, sinceNoticed, isMoving)
 			limb.Model:PivotTo(root * limb.Offset * pose)
 		end
 	end

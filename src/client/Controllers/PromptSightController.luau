@@ -4,6 +4,8 @@
 	pessoas, e um colega ou cliente na frente da prateleira esconderia a interação. Aqui só
 	paredes e móveis bloqueiam.
 
+	Também esconde de quem caiu o próprio ponto de resgate (atributo OwnerId).
+
 	Um prompt encoberto fica com alcance zero neste cliente. O servidor não é afetado.
 ]]
 local CollectionService = game:GetService("CollectionService")
@@ -53,7 +55,8 @@ local function update()
 		if prompt:IsA("ProximityPrompt") and anchor and anchor:IsA("BasePart") and type(reach) == "number" then
 			-- A câmera fica um pouco acima do corpo, de onde o Roblox mede a distância.
 			local isNear = (anchor.Position - eye).Magnitude < reach + 4
-			prompt.MaxActivationDistance = if isNear and isBlocked(eye, anchor) then 0 else reach
+			local isOwn = anchor:GetAttribute("OwnerId") == Players.LocalPlayer.UserId
+			prompt.MaxActivationDistance = if isOwn or (isNear and isBlocked(eye, anchor)) then 0 else reach
 		end
 	end
 end

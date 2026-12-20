@@ -20,6 +20,9 @@ local Tags = {
 	-- Lugares de ruídos e aparições, pelo atributo Kind.
 	HorrorSpot = "HorrorSpot",
 	MessSpot = "MessSpot",
+	-- Por onde o Funcionário patrulha, e onde dá para se esconder dele.
+	PatrolPoint = "PatrolPoint",
+	HideSpot = "HideSpot",
 	CustomerSpawn = "CustomerSpawn",
 	CustomerEntrance = "CustomerEntrance",
 }

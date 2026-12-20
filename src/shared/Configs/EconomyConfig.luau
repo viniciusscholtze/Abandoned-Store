@@ -5,6 +5,9 @@ local EconomyConfig = {
 	MinActions = 3,
 	Participation = 30,
 	Survival = 20,
+	-- Parte do pagamento que sobra quando alguém da equipe morre e quando a noite fracassa.
+	CasualtyFactor = 0.8,
+	FailedFactor = 0.4,
 
 	-- Bônus de desempenho por unidade de trabalho, até o limite.
 	PerformancePerWork = {

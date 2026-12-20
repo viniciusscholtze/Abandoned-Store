@@ -222,6 +222,48 @@ local function buildCrawler(root)
 	ball(head, 0, -1.8, -2.7, 0.4, 0.5, 0.25, VOID)
 end
 
+-- O Funcionário: avental da loja, crachá do corredor 7, boné sobre os olhos e dentes demais.
+-- É o único que anda, então as pernas são membros separados do corpo.
+local function buildEmployee(root)
+	local model = newCreature(root, "Employee")
+	local apron = style(Material.Rubber, 26, 92, 54)
+	local shirt = style(Material.Sand, 150, 146, 132)
+	local tooth = style(Material.SmoothPlastic, 226, 218, 190)
+	local body = limb(model, "Body", 0, 3.7, 0)
+	Kit.part(body, "Hips", v(1.5, 0.9, 0.9), CFrame.new(0, 3.9, 0), SUIT)
+	Kit.part(body, "Waist", v(1.5, 1.6, 0.9), CFrame.new(0, 5, 0), shirt)
+	Kit.part(body, "Chest", v(2.1, 1.7, 1.1), CFrame.new(0, 6.4, -0.12) * CFrame.Angles(math.rad(-10), 0, 0), shirt)
+	Kit.part(body, "Apron", v(1.6, 3.9, 0.12), CFrame.new(0, 4.7, -0.56) * CFrame.Angles(math.rad(-3), 0, 0), apron)
+	Kit.part(body, "Strap", v(1.2, 1, 0.12), CFrame.new(0, 6.9, -0.72) * CFrame.Angles(math.rad(-10), 0, 0), apron)
+	local badge = Kit.part(body, "Badge", v(0.62, 0.4, 0.08), CFrame.new(0.42, 6.3, -0.8) * CFrame.Angles(math.rad(-10), 0, 0), BADGE)
+	Kit.label(badge, { Enum.NormalId.Front }, "7", { TextSize = 15, Color = VOID.Color })
+	for _, side in { -1, 1 } do
+		local name = if side < 0 then "Left" else "Right"
+		local leg = limb(model, name .. "Leg", side * 0.45, 3.7, 0)
+		bone(leg, v(side * 0.45, 3.7, 0), v(side * 0.5, 1.9, -0.18), 0.66, SUIT)
+		bone(leg, v(side * 0.5, 1.9, -0.18), v(side * 0.5, 0.2, 0.08), 0.52, SUIT)
+		Kit.part(leg, "Shoe", v(0.6, 0.32, 1.2), CFrame.new(side * 0.5, 0.16, -0.22), VOID)
+		local arm = limb(model, name .. "Arm", side * 1.2, 7, -0.2)
+		bone(arm, v(side * 1.2, 7, -0.2), v(side * 1.45, 4.7, -0.1), 0.5, shirt)
+		bone(arm, v(side * 1.45, 4.7, -0.1), v(side * 1.4, 2.5, -0.45), 0.34, DEAD_SKIN)
+		hand(arm, v(side * 1.4, 2.3, -0.5), v(0, -1, -0.15), DEAD_SKIN)
+	end
+	local head = limb(model, "Head", 0, 7.2, -0.25)
+	bone(head, v(0, 7.1, -0.2), v(0, 7.7, -0.45), 0.42, DEAD_SKIN)
+	ball(head, 0, 8.15, -0.6, 1.2, 1.45, 1.25, DEAD_SKIN)
+	-- A boca vai de orelha a orelha.
+	ball(head, 0, 7.85, -1.05, 1.02, 0.5, 0.5, VOID)
+	for index = -3, 3 do
+		local x = index * 0.125
+		local z = -1.28 + math.abs(index) * 0.035
+		Kit.part(head, "Tooth", v(0.1, 0.17, 0.06), CFrame.new(x, 7.95 + math.abs(index) * 0.02, z), tooth)
+		Kit.part(head, "Tooth", v(0.1, 0.15, 0.06), CFrame.new(x, 7.76 + math.abs(index) * 0.03, z), tooth)
+	end
+	-- Boné enterrado até onde deveriam estar os olhos.
+	ball(head, 0, 8.55, -0.55, 1.36, 0.95, 1.42, apron)
+	Kit.part(head, "Peak", v(1.15, 0.1, 0.8), CFrame.new(0, 8.36, -1.4) * CFrame.Angles(math.rad(-14), 0, 0), apron)
+end
+
 return function()
 	local root = Instance.new("Folder")
 	root.Name = "Creatures"
@@ -230,5 +272,6 @@ return function()
 	buildWatcher(root)
 	buildCargo(root)
 	buildCrawler(root)
+	buildEmployee(root)
 	return root
 end

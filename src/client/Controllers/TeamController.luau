@@ -22,7 +22,15 @@ local STATUS = { Font = Theme.Regular, Size = 15, Color = Theme.LightMuted }
 local localPlayer = Players.LocalPlayer
 local playerGui = localPlayer:WaitForChild("PlayerGui")
 
+local STATES = { Downed = "team.downed", Dead = "team.dead" } :: { [string]: string }
+
 local function getStatus(player: Player): string
+	local stateKey = STATES[tostring(player:GetAttribute("State"))]
+	if stateKey then
+		return Text.get(stateKey)
+	elseif player:GetAttribute("Hidden") then
+		return Text.get("team.hidden")
+	end
 	local boxes = CarriedBoxes.decode(player:GetAttribute("CarriedBoxes"))
 	if #boxes > 0 then
 		return Text.get(if #boxes == 1 then "team.carryingOne" else "team.carrying", { count = #boxes })
@@ -39,9 +47,11 @@ local function createRow(player: Player): Frame
 	name.TextTruncate = Enum.TextTruncate.AtEnd
 	local function update()
 		status.Text = getStatus(player)
+		status.TextColor3 = if player:GetAttribute("State") == "Downed" then Theme.Warning else STATUS.Color
 	end
-	player:GetAttributeChangedSignal("CarriedBoxes"):Connect(update)
-	player:GetAttributeChangedSignal("Activity"):Connect(update)
+	for _, attribute in { "CarriedBoxes", "Activity", "State", "Hidden" } do
+		player:GetAttributeChangedSignal(attribute):Connect(update)
+	end
 	update()
 	return row
 end

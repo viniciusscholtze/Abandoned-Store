@@ -13,6 +13,9 @@ end
 local CheckoutOrder = load("CheckoutOrder", "src/server/Data/")
 local CarriedBoxes = load("CarriedBoxes")
 local HorrorModel = load("HorrorModel", "src/server/Data/")
+local HunterBrain = load("HunterBrain", "src/server/Data/")
+local HuntConfig = load("HuntConfig", "src/shared/Configs/")
+local MovementConfig = load("MovementConfig", "src/shared/Configs/")
 local CarPath = load("CarPath")
 local HorrorConfig = load("HorrorConfig", "src/shared/Configs/")
 local HorrorEvents = load("HorrorEvents", "src/shared/Configs/")
@@ -385,6 +388,7 @@ test("RewardCalculator soma participação, tarefas, sobrevivência e desempenho
 	equal(result.Performance, 25) -- 40 * 0,25 + 5 * 3
 	equal(result.Total, 30 + 55 + 90 + 20 + 25)
 	equal(reward({ HasSurvived = false }).Total, 200)
+	equal(reward({}).Loss, 0)
 	equal(reward({ Work = { Serve = 999 } }).Performance, EconomyConfig.MaxPerformance)
 	equal(reward({ Multiplier = 1.1 }).Bonus, 22)
 	equal(reward({ Multiplier = 1.1 }).Total, 242)
@@ -656,6 +660,105 @@ test("o carro anda sem saltos, para na vaga e vai embora", function()
 		local leaving = CarPath.getPose("Leave", stallX, stallZ, 0)
 		assert(math.abs(leaving.Z - parked.Z) < 1e-6 and leaving.X == stallX, "a saída não começa na vaga")
 		equal(CarPath.getPose("Leave", stallX, stallZ, 99).X, CarPath.EDGE_X)
+	end
+end)
+
+test("RewardCalculator desconta as mortes: menos para a equipe desfalcada, mais para a noite perdida", function()
+	local whole = reward({}).Total
+	local partial = reward({ HasCasualties = true })
+	equal(partial.Total, math.round(whole * EconomyConfig.CasualtyFactor))
+	equal(partial.Loss, partial.Total - whole)
+	local failed = reward({ HasCasualties = true, HasFailed = true, HasSurvived = false })
+	assert(failed.Total < reward({ HasCasualties = true, HasSurvived = false }).Total, "fracassar deveria custar mais")
+	assert(failed.Total > 0, "o trabalho feito ainda vale algo")
+end)
+
+-- Cada passo com o que a criatura percebe; o que faltar é "não percebeu nada".
+local function runBrain(brain, seconds, senses)
+	local states = {}
+	for _ = 1, math.round(seconds / 0.1) do
+		local full = { CanSee = false, Distance = 20, Target = nil, Noise = nil, HasArrived = false }
+		for key, value in senses do
+			full[key] = value
+		end
+		if HunterBrain.step(brain, HuntConfig, full, 0.1) then
+			table.insert(states, brain.State)
+		end
+	end
+	return table.concat(states, " ")
+end
+
+test("a criatura patrulha, percebe, persegue, perde de vista, procura e volta", function()
+	local brain = HunterBrain.new()
+	equal(brain.State, "Idle")
+	equal(runBrain(brain, 2, {}), "Patrol")
+	equal(runBrain(brain, 0.1, { HasArrived = true }), "Idle")
+	runBrain(brain, 2, {})
+	equal(runBrain(brain, 3, { CanSee = true, Target = "alvo" }), "Detect Chase")
+	equal(brain.Goal, "alvo")
+	equal(runBrain(brain, HuntConfig.LoseSeconds - 0.5, {}), "")
+	equal(runBrain(brain, 1, {}), "Search")
+	equal(brain.Goal, "alvo") -- procura onde o viu por último
+	-- Perdido de vista, o alvo muda de lugar sem que ela saiba.
+	local fooled = HunterBrain.new()
+	runBrain(fooled, 3, { CanSee = true, Target = "esquina" })
+	runBrain(fooled, HuntConfig.TrackSeconds - 0.1, { Target = "esquina" })
+	runBrain(fooled, 0.2, { Target = "esquina" })
+	runBrain(fooled, 4, { Target = "armário" })
+	equal(fooled.State, "Search")
+	equal(fooled.Goal, "esquina")
+	equal(runBrain(brain, HuntConfig.SearchSeconds + 0.2, {}), "Return")
+	equal(runBrain(brain, 0.2, { HasArrived = true }), "Idle")
+end)
+
+test("passar depressa pela vista da criatura não basta para ser perseguido", function()
+	local brain = HunterBrain.new()
+	equal(runBrain(brain, 0.5, { CanSee = true, Distance = 40, Target = "alvo" }), "Detect")
+	equal(runBrain(brain, 2, {}), "Search")
+	-- De perto, é bem mais rápido.
+	local near, far = HunterBrain.new(), HunterBrain.new()
+	runBrain(near, 0.8, { CanSee = true, Distance = 6, Target = "alvo" })
+	runBrain(far, 0.8, { CanSee = true, Distance = 45, Target = "alvo" })
+	equal(near.State, "Chase")
+	equal(far.State, "Detect")
+end)
+
+test("um golpe que acerta a satisfaz por um tempo; um que erra não a faz desistir", function()
+	local seen = { CanSee = true, Distance = 3, Target = "alvo" }
+	local brain = HunterBrain.new()
+	equal(runBrain(brain, 1, seen), "Detect Chase Attack")
+	equal(runBrain(brain, HuntConfig.AttackSeconds + 0.1, { Target = "alvo" }), "Chase")
+	runBrain(brain, 0.1, seen)
+	equal(brain.State, "Attack")
+	HunterBrain.satisfy(brain, HuntConfig)
+	equal(runBrain(brain, HuntConfig.AttackSeconds + 0.1, seen), "Return")
+	-- Ignora quem passar na frente, e barulhos, até o tempo acabar.
+	equal(runBrain(brain, HuntConfig.GraceSeconds - 2, { CanSee = true, Distance = 3, Target = "alvo", Noise = "porta" }), "")
+	assert(runBrain(brain, 3, seen):find("Detect"), "deveria voltar a perceber")
+end)
+
+test("um barulho desvia a patrulha, mas não uma perseguição", function()
+	local brain = HunterBrain.new()
+	runBrain(brain, 2, {})
+	equal(runBrain(brain, 0.1, { Noise = "rádio" }), "Search")
+	equal(brain.Goal, "rádio")
+	local chasing = HunterBrain.new()
+	runBrain(chasing, 3, { CanSee = true, Target = "alvo" })
+	equal(runBrain(chasing, 1, { CanSee = true, Target = "alvo", Noise = "rádio" }), "")
+	equal(chasing.Goal, "alvo")
+end)
+
+test("dá para escapar correndo, e não andando", function()
+	assert(HuntConfig.Speed.Chase > MovementConfig.WalkSpeed, "andando, ninguém deveria escapar")
+	assert(HuntConfig.Speed.Chase < MovementConfig.SprintSpeed, "correndo, deveria dar para escapar")
+	assert(HuntConfig.SprintSpeed > MovementConfig.WalkSpeed * Upgrades.Speed.Values[#Upgrades.Speed.Values], "andar não faz barulho")
+	local durations = {}
+	for _, phase in NightConfig.Phases do
+		durations[phase.Id] = phase.Seconds
+	end
+	for _, hunt in HuntConfig.Hunts do
+		assert(hunt.MinNight >= 2, "a primeira noite é para aprender")
+		assert(hunt.Delay + hunt.Seconds + 12 <= durations[hunt.Phase], `{hunt.Phase}: não cabe na fase`)
 	end
 end)
 

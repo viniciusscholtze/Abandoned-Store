@@ -6,7 +6,7 @@
 	quem entra no meio da partida:
 	  ReplicatedStorage.SessionState: StoreId, TeamMoney; noite e relógio (NightService);
 	    tarefas da equipe (TaskService); melhorias da loja (UpgradeService)
-	  Player: Money, State, CarriedBoxes; tarefas e melhorias próprias
+	  Player: Money, State (ver SurvivalService), CarriedBoxes; tarefas e melhorias próprias
 	Só o servidor escreve nesses atributos; mudanças feitas por um cliente não replicam.
 ]]
 local Players = game:GetService("Players")
@@ -49,7 +49,10 @@ local function onPlayerAdded(player: Player)
 	end
 	player:SetAttribute("Money", 0)
 	SessionMemory.restore(player)
-	player:SetAttribute("State", "Active")
+	-- O SurvivalService pode já ter marcado quem morreu nesta noite, saiu e voltou.
+	if player:GetAttribute("State") == nil then
+		player:SetAttribute("State", "Active")
+	end
 	player.CharacterAdded:Connect(onCharacterAdded)
 	if player.Character then
 		onCharacterAdded(player.Character)

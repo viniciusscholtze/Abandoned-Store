@@ -13,7 +13,7 @@ local UpgradeService = require(script.Parent.UpgradeService)
 
 local RewardService = {}
 
-local function pay(player: Player, team: TaskService.Summary)
+local function pay(player: Player, team: TaskService.Summary, hasCasualties: boolean)
 	local own = TaskService.GetSummary(player)
 	if not own then
 		return
@@ -23,12 +23,16 @@ local function pay(player: Player, team: TaskService.Summary)
 		Work = own.Work,
 		IndividualReward = own.Reward,
 		TeamReward = team.Reward,
-		HasSurvived = player:GetAttribute("State") == "Active",
+		-- Quem amanhece caído foi salvo pelo fim da noite.
+		HasSurvived = player:GetAttribute("State") ~= "Dead",
+		HasCasualties = hasCasualties,
+		HasFailed = NightService.HasFailed(),
 		Multiplier = UpgradeService.GetPersonalValue(player, "Badge"),
 	})
 	EconomyService.AddMoney(player, reward.Total)
 	ReplicatedStorage.Remotes.NightResults:FireClient(player, {
 		Night = NightService.GetNight(),
+		HasFailed = NightService.HasFailed(),
 		Reward = reward,
 		Tasks = { Completed = own.Completed, Total = own.Total },
 		TeamTasks = { Completed = team.Completed, Total = team.Total },
@@ -40,8 +44,12 @@ function RewardService.Init()
 	NightService.PhaseChanged:Connect(function(phase: string)
 		if phase == "Results" then
 			local team = TaskService.GetTeamSummary()
+			local hasCasualties = false
 			for _, player in Players:GetPlayers() do
-				pay(player, team)
+				hasCasualties = hasCasualties or player:GetAttribute("State") == "Dead"
+			end
+			for _, player in Players:GetPlayers() do
+				pay(player, team, hasCasualties)
 			end
 		end
 	end)

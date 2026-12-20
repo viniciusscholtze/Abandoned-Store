@@ -5,8 +5,10 @@
 	  lune run tools/build-variant stage2   build/TesteEtapa2.rbxl
 	  lune run tools/build-variant stage3   build/TesteEtapa3.rbxl
 	  lune run tools/build-variant stage5   build/TesteEtapa5.rbxl
+	  lune run tools/build-variant stage6   build/TesteEtapa6.rbxl
 	  lune run tools/build-variant night 2  build/TesteNoite.rbxl: joga a noite 2 inteira
 	  lune run tools/build-variant night4   build/AbandonedStoreNoite4.rbxl: começa na noite 4
+	  lune run tools/build-variant hunt     build/AbandonedStoreCacada.rbxl: a caçada em menos de 1 min
 	  lune run tools/build-variant multi 3  build/TesteMultijogador.rbxl: com 3 jogadores
 	  lune run tools/build-variant remote   build/AbandonedStoreRemoto.rbxl: câmera para acesso remoto
 ]]
@@ -54,6 +56,7 @@ end
 
 local function removeHorror(game)
 	configure(game, "HorrorConfig", { ["Enabled = true"] = "Enabled = false" })
+	configure(game, "HuntConfig", { ["Enabled = true"] = "Enabled = false" })
 end
 
 -- O posto põe dinheiro no caixa sozinho e atrapalharia as contas dos outros testes.
@@ -122,6 +125,32 @@ local VARIANTS = {
 			configure(game, "NightConfig", { ['"Shift", Seconds = 270'] = '"Shift", Seconds = 900' })
 		end,
 	},
+	-- Noite 2, com a caçada começando só quando o teste pede e menos ar nos armários.
+	stage6 = {
+		Output = "build/TesteEtapa6.rbxl",
+		Apply = function(game, scripts)
+			addTests(scripts, { "Stage6" })
+			addServerSide(game)
+			removeHorror(game)
+			removeFuel(game)
+			removeMesses(game)
+			configure(game, "GameConfig", { ["InitialNight = 1"] = "InitialNight = 2" })
+			configure(game, "SurvivalConfig", { ["HideSeconds = 22"] = "HideSeconds = 12" })
+			configure(game, "CustomerConfig", { ["Enabled = true"] = "Enabled = false" })
+			configure(game, "NightConfig", { ['"Preparation", Seconds = 60'] = '"Preparation", Seconds = 900' })
+		end,
+	},
+	-- Para experimentar a caçada sem jogar uma noite: noite 2, com preparação e expediente curtos.
+	hunt = {
+		Output = "build/AbandonedStoreCacada.rbxl",
+		Apply = function(game)
+			configure(game, "GameConfig", { ["InitialNight = 1"] = "InitialNight = 2" })
+			configure(game, "NightConfig", {
+				['"Preparation", Seconds = 60'] = '"Preparation", Seconds = 20',
+				['"Shift", Seconds = 270'] = '"Shift", Seconds = 20',
+			})
+		end,
+	},
 	-- Uma noite de verdade, sem mudar nada, com um jogador automático trabalhando. O segundo
 	-- argumento é a noite (padrão 1).
 	night = {
@@ -171,7 +200,7 @@ local VARIANTS = {
 }
 
 local variant = VARIANTS[process.args[1]]
-assert(variant, "informe a variante: stage1, stage2, stage3, stage5, night, night4, multi ou remote")
+assert(variant, "informe a variante: stage1, stage2, stage3, stage5, stage6, hunt, night, night4, multi ou remote")
 
 local game = roblox.deserializePlace(fs.readFile("build/AbandonedStore.rbxl"))
 variant.Apply(game, game:GetService("StarterPlayer"):FindFirstChild("StarterPlayerScripts"))

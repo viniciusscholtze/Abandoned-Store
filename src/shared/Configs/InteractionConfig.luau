@@ -19,6 +19,11 @@ local Types: { [string]: TypeConfig } = {
 	Terminal = { MaxDistance = 7, HoldDuration = 0, RequiresLineOfSight = true },
 	-- Cada bagunça define o próprio HoldDuration (ver Messes).
 	Mess = { MaxDistance = 7, HoldDuration = 0, RequiresLineOfSight = true },
+	-- Segurar a tecla: RescueHold, em SurvivalConfig.
+	Rescue = { MaxDistance = 7, HoldDuration = 0, RequiresLineOfSight = true },
+	-- De dentro do armário a própria porta fica na frente.
+	Hide = { MaxDistance = 6, HoldDuration = 0, RequiresLineOfSight = false },
+	Radio = { MaxDistance = 7, HoldDuration = 0, RequiresLineOfSight = true },
 	Checkout = { MaxDistance = 7, HoldDuration = 0, RequiresLineOfSight = true },
 }
 

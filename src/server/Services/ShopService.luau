@@ -28,7 +28,7 @@ local limiter = RateLimiter.new(InteractionConfig.MinInterval)
 local function isNearTerminal(player: Player): boolean
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if not (root and root:IsA("BasePart")) then
+	if not (root and root:IsA("BasePart")) or player:GetAttribute("State") ~= "Active" then
 		return false
 	end
 	local reach = InteractionConfig.Types.Terminal.MaxDistance + InteractionConfig.DistanceTolerance

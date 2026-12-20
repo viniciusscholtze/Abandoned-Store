@@ -269,14 +269,16 @@ local function buildBackRooms(root)
 	Props.rack(coldRoom, random, 2.7, 6.2, -60, -57.4, crate)
 
 	local staffRoom = Kit.folder(root, "StaffRoom")
-	for index = 1, 6 do
+	for index = 1, 4 do
 		local x0 = 12.6 + (index - 1) * 1.48
 		local locker = Kit.box(staffRoom, "Locker", x0, x0 + 1.44, 0, 7.2, -69.4, -67.6, Styles.Green)
 		Kit.label(locker, { Enum.NormalId.Back }, string.format("%02d", index), { TextSize = 24 })
 	end
-	Props.table(staffRoom, "Table", 14.6, 19.4, -60.5, -57.5)
-	Props.chair(staffRoom, CFrame.new(17, 0, -56))
-	Props.chair(staffRoom, CFrame.new(17, 0, -62) * HALF_TURN)
+	Props.hideSpot(staffRoom, "HideSpot_Staff", CFrame.new(20, 0, -68) * HALF_TURN)
+	-- Encostada à esquerda, para a criatura também alcançar o fundo da sala.
+	Props.table(staffRoom, "Table", 12.8, 16.6, -60.5, -57.5)
+	Props.chair(staffRoom, CFrame.new(14.7, 0, -56))
+	Props.chair(staffRoom, CFrame.new(14.7, 0, -62) * HALF_TURN)
 	Kit.box(staffRoom, "BoardFrame", 12.5, 12.65, 3, 7, -54.5, -48, Styles.Wood)
 	local board = Kit.box(staffRoom, "Board", 12.65, 12.7, 3.4, 6.6, -52.6, -50, Styles.White)
 	Kit.label(board, { Enum.NormalId.Right }, "TURNO DA\nMADRUGADA", { TextSize = 18, Color = Styles.Black.Color })
@@ -452,14 +454,14 @@ local function buildMessSpots(root)
 	add("Trash", 27, 23, { Y = -0.3, Turn = 20 })
 	add("Trash", -5, 45, { Y = -0.3, Turn = 160 })
 	add("Trash", -38, -8, { Turn = 220 })
-	for index, at in { { -16, -55.6 }, { -9, -47 }, { -5, -63 }, { -28, -38 }, { 12, -37 }, { -2, -30.5 }, { 14.8, -9 }, { -29, -32 } } do
+	for index, at in { { -16, -55.6 }, { -9, -47 }, { -5, -63 }, { -24, -38 }, { 12, -37 }, { -2, -30.5 }, { 14.8, -9 }, { -26, -32 } } do
 		add("EmptyBox", at[1], at[2], { Turn = index * 35 })
 	end
 	add("Cart", -20, 12, { Y = -0.3, Turn = 70 })
 	add("Cart", -46, 34, { Y = -0.3, Turn = -50 })
 	add("Cart", 46, 30, { Y = -0.3, Turn = 120 })
 	-- Sobre o tampo de mesas e pias.
-	add("Equipment", 17, -58.8, { Y = 3 })
+	add("Equipment", 14.7, -58.8, { Y = 3 })
 	add("Equipment", 26.2, -7, { Y = 3 })
 	add("Equipment", 30.2, -11, { Y = 2.9 })
 	add("Equipment", 30.2, -19.6, { Y = 2.9 })
@@ -501,11 +503,40 @@ local function buildHorrorSpots(root)
 	for _, x in { -24.25, -13, -1.75 } do
 		add("AisleCrawl", x, 13.9, -32)
 	end
-	add("Forbidden", -29.5, 0, -38, -90)
+	add("Forbidden", -26.5, 0, -38, -90)
 	add("Forbidden", 5, 0, -50, 180)
 	add("Forbidden", 19.5, 0, -65.6, 0)
 	add("Forbidden", 0, 0, -46.5, 90)
 	add("Forbidden", 29, 0, -38, 90)
+end
+
+-- Esconderijos, rádios e o caminho da caçada (ver HuntConfig).
+local function buildHunt(root)
+	local hunt = Kit.folder(root, "Hunt")
+	local towardRight = CFrame.Angles(0, math.rad(-90), 0) -- de frente para +X
+	Props.hideSpot(hunt, "HideSpot_Sales", CFrame.new(-30.1, 0, -31.9) * towardRight)
+	Props.hideSpot(hunt, "HideSpot_Corridor", CFrame.new(-30.1, 0, -38) * towardRight)
+	Props.hideSpot(hunt, "HideSpot_Storage", CFrame.new(-29.2, 0, -43.9))
+	-- O quarto fica no vestiário (ver buildBackRooms).
+	Props.radio(hunt, "Radio_Sales", CFrame.new(17, 3.9, -17.8) * TOWARD_LEFT)
+	Props.radio(hunt, "Radio_Storage", CFrame.new(1.1, 3.9, -48) * TOWARD_LEFT)
+	Props.radio(hunt, "Radio_Staff", CFrame.new(21.1, 3.9, -52) * TOWARD_LEFT)
+
+	for index, at in
+		{
+			{ -24.25, -9 }, { -13, -9 }, { -1.75, -9 }, { -24.25, -31 }, { -13, -31 }, { -1.75, -31 }, { 14.5, -14 }, { 14.5, -27 },
+			{ -22, -38 }, { -13, -38 }, { 2, -38 }, { 20, -38 },
+			{ -21, -47 }, { -7, -47 }, { -5, -62 }, { 8, -50 }, { 17, -50 }, { 19, -62 }, { 27, -52 },
+			{ 22, -4.5 }, { 22, -13.25 }, { 22, -21.75 },
+			{ -13, 8 }, { 14, 12 }, { -30, 14 }, { -5, 24 }, { 28, 24 },
+		}
+	do
+		local point = Kit.marker(hunt, `Patrol_{index}`, at[1], at[2])
+		if at[2] > 8.5 then
+			point.CFrame -= Vector3.new(0, 0.3, 0) -- o asfalto é mais baixo que a calçada
+		end
+		point:AddTag(Tags.PatrolPoint)
+	end
 end
 
 -- O que faz a loja parecer usada.
@@ -604,6 +635,7 @@ return function()
 	buildStation(root)
 	buildMessSpots(root)
 	buildHorrorSpots(root)
+	buildHunt(root)
 	buildDecor(root)
 	buildSpawns(root)
 	buildCustomerPoints(root)

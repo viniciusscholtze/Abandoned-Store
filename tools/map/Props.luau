@@ -328,4 +328,48 @@ function Props.monitor(parent, cframe, width, height)
 	return model
 end
 
+-- Armário em que cabe uma pessoa, de frente para -Z no espaço do cframe. As frestas ficam na
+-- altura dos olhos de quem está dentro (ver HideService).
+function Props.hideSpot(parent, name, cframe)
+	local model = Kit.model(parent, name)
+	local function piece(size, x, y, z, style)
+		return Kit.part(model, "Locker", size, cframe * CFrame.new(x, y, z), style or Styles.Green)
+	end
+	local width, depth, height = 3, 2.8, 8
+	for _, side in { -1, 1 } do
+		piece(Vector3.new(0.15, height, depth), side * (width / 2 - 0.075), height / 2, 0)
+		piece(Vector3.new(0.2, height, 0.15), side * (width / 2 - 0.22), height / 2, -depth / 2 + 0.075)
+	end
+	piece(Vector3.new(width, height, 0.15), 0, height / 2, depth / 2 - 0.075)
+	piece(Vector3.new(width, 0.15, depth), 0, height - 0.075, 0)
+	local front = -depth / 2 + 0.075
+	piece(Vector3.new(width - 0.6, 3.7, 0.12), 0, 1.9, front)
+	piece(Vector3.new(width - 0.6, 2, 0.12), 0, 6.85, front)
+	for index = 0, 3 do
+		local slat = cframe * CFrame.new(0, 4.02 + index * 0.52, front) * CFrame.Angles(math.rad(35), 0, 0)
+		Kit.part(model, "Slat", Vector3.new(width - 0.6, 0.2, 0.06), slat, Styles.Green)
+	end
+	piece(Vector3.new(0.14, 0.9, 0.16), width / 2 - 0.65, 3.2, front - 0.12, Styles.DarkMetal)
+	local ghost = Kit.style(Styles.Invisible, { CanCollide = false })
+	Kit.part(model, "Inside", Vector3.new(1, 1, 1), cframe * CFrame.new(0, 3.1, 0.35), ghost)
+	Kit.part(model, "PromptAnchor", Vector3.new(0.5, 0.5, 0.5), cframe * CFrame.new(0, 4.4, -depth / 2 - 0.1), ghost)
+	model:AddTag(Tags.HideSpot)
+	Kit.markInteractable(model, "Hide", {})
+	return model
+end
+
+-- Rádio em uma prateleirinha de parede, de frente para -Z no espaço do cframe.
+function Props.radio(parent, name, cframe)
+	local model = Kit.model(parent, name)
+	Kit.part(model, "Shelf", Vector3.new(1.8, 0.12, 0.9), cframe * CFrame.new(0, -0.5, 0), Styles.Wood)
+	Kit.part(model, "Case", Vector3.new(1.4, 0.8, 0.5), cframe, Kit.style(Styles.Black, { Color = Color3.fromRGB(104, 38, 30) }))
+	Kit.part(model, "Speaker", Vector3.new(0.6, 0.6, 0.06), cframe * CFrame.new(-0.3, 0, -0.26), Styles.DarkMetal)
+	Kit.part(model, "Dial", Vector3.new(0.5, 0.18, 0.06), cframe * CFrame.new(0.35, 0.18, -0.26), Styles.PriceStrip)
+	Kit.part(model, "Antenna", Vector3.new(0.05, 1.2, 0.05), cframe * CFrame.new(0.55, 0.95, 0.1) * CFrame.Angles(0, 0, math.rad(-18)), Styles.Steel)
+	local ghost = Kit.style(Styles.Invisible, { CanCollide = false })
+	Kit.part(model, "PromptAnchor", Vector3.new(0.5, 0.5, 0.5), cframe * CFrame.new(0, 0, -0.5), ghost)
+	Kit.markInteractable(model, "Radio", { State = "Ready" })
+	return model
+end
+
 return Props
