@@ -72,7 +72,7 @@ function Effects.ManagerInOffice(): boolean
 	end)
 	local wasSeen = Apparition.watch(manager, {
 		VanishDistance = 11,
-		SeenSeconds = 1.6,
+		SeenSeconds = 0.5,
 		MaxSeconds = 30,
 		Sound = "MetalBoom",
 		BlackSeconds = 1.2,
@@ -97,7 +97,7 @@ function Effects.CargoThing(): boolean
 	local hasOpened = DockService.Use(2.2, 0.45, function()
 		wasSeen = Apparition.show("Cargo", spot.CFrame, {
 			VanishDistance = 12,
-			SeenSeconds = 2.4,
+			SeenSeconds = 0.8,
 			MaxSeconds = 25,
 			Sound = "Growl",
 			BlackSeconds = 1,

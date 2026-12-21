@@ -17,7 +17,7 @@ local session = ReplicatedStorage.SessionState
 local hunt = ReplicatedStorage:WaitForChild("TestHunt")
 
 -- Cantos opostos do mapa, sem vista um para o outro.
-local CORNERS = { CFrame.new(-38, 3.2, -28), CFrame.new(29, 3.2, -47), CFrame.new(9.5, 3.2, -63) }
+local CORNERS = { CFrame.new(-38, 3.2, -28), CFrame.new(29, 3.2, -50), CFrame.new(9.5, 3.2, -66) }
 
 local function expect(condition, message, timeout)
 	assert(waitUntil(condition, timeout or 3), message)

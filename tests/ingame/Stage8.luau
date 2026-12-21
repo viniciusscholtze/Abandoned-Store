@@ -95,7 +95,7 @@ end
 return function()
 	Remotes.HorrorCue.OnClientEvent:Connect(function(name, body)
 		if name == "Jumpscare" then
-			table.insert(jumpscares, if typeof(body) == "Instance" then body.Name else "?")
+			table.insert(jumpscares, if type(body) == "string" then body else "?")
 		end
 	end)
 	local ending = nil

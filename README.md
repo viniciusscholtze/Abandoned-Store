@@ -2,7 +2,7 @@
 
 *Some things should stay closed.*
 
-Simulador cooperativo de supermercado que vira terror conforme as noites avançam. Roblox, primeira pessoa, até 6 jogadores.
+Simulador cooperativo de supermercado que vira terror conforme as noites avançam. Roblox, primeira pessoa, até 4 jogadores.
 
 O andamento por etapa está em [docs/PROGRESSO.md](docs/PROGRESSO.md).
 
@@ -221,4 +221,4 @@ São salvos: dinheiro, melhorias e equipamentos do jogador, documentos lidos, me
 
 ## Antes de publicar
 
-Em *Configurações da experiência*, defina o tamanho do servidor como **6**. Enquanto for maior, o `GameService` avisa no Output e recusa o 7º jogador.
+Em *Configurações da experiência*, defina o tamanho do servidor como **4**. Enquanto for maior, o `GameService` avisa no Output e recusa o 5º jogador.

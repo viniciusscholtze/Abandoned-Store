@@ -30,7 +30,7 @@ local Documents: { [string]: Document } = {
 		Order = 3,
 		Title = "Reposição de pessoal",
 		Source = "Escritório do gerente",
-		Body = "A rede aprovou seis vagas para a madrugada.\n\nSão as mesmas seis vagas do mês passado. Os armários já foram esvaziados e os crachás antigos, recolhidos.\n\nNão comentar com a equipe nova.",
+		Body = "A rede aprovou quatro vagas para a madrugada.\n\nSão as mesmas quatro vagas do mês passado. Os armários já foram esvaziados e os crachás antigos, recolhidos.\n\nNão comentar com a equipe nova.",
 	},
 	CashierNote = {
 		Order = 4,
@@ -70,7 +70,7 @@ local Documents: { [string]: Document } = {
 		MinNight = 4,
 		Title = "Anotações do gerente",
 		Source = "Escritório do gerente",
-		Body = "A rede liga todas as noites. Perguntam quantos ficaram.\n\nHoje eu disse: seis. Desligaram satisfeitos.\n\nMinhas mangas estão curtas. O teto do escritório parece mais baixo a cada semana, e preciso inclinar a cabeça para entrar.\n\nO telefone toca quando alguém abre a minha porta. Não sei como eles sabem.",
+		Body = "A rede liga todas as noites. Perguntam quantos ficaram.\n\nHoje eu disse: quatro. Desligaram satisfeitos.\n\nMinhas mangas estão curtas. O teto do escritório parece mais baixo a cada semana, e preciso inclinar a cabeça para entrar.\n\nO telefone toca quando alguém abre a minha porta. Não sei como eles sabem.",
 	},
 	NetworkLetter = {
 		Order = 10,

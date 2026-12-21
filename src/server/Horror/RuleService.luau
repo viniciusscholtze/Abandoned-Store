@@ -30,9 +30,6 @@ local STEP = 0.25
 local STARE_TOLERANCE = 8
 -- O corpo em primeira pessoa acompanha a câmera: quem encara está virado para lá.
 local STARE_DOT = 0.5
-local SPAWN_DISTANCE = 6
--- O corpo precisa chegar ao cliente do jogo antes do susto, que o copia.
-local REPLICATE_SECONDS = 0.45
 
 local Remotes = ReplicatedStorage.Remotes
 local random = Random.new()
@@ -67,13 +64,8 @@ local function strike(player: Player, creatureName: string)
 	struckAt[player] = os.clock()
 	local count = (strikes[player] or 0) + 1
 	strikes[player] = count
-	local look = Vector3.new(observer.Look.X, 0, observer.Look.Z).Unit
-	local feet = observer.Position + look * SPAWN_DISTANCE - Vector3.new(0, 3, 0)
-	local body = Apparition.create(creatureName, CFrame.lookAt(feet, feet - look))
-	task.wait(REPLICATE_SECONDS)
-	Apparition.jumpscare(body, player, 1)
+	Apparition.jumpscareAs(creatureName, player, 1)
 	task.wait(1)
-	body:Destroy()
 	if count >= RulesConfig.StrikesToFall then
 		strikes[player] = 0
 		SurvivalService.Down(player)
@@ -138,7 +130,7 @@ local function punishDarkness(zone: string)
 	for _, observer in Observers.get() do
 		local position = observer.Position
 		local isInside = position.Z < 0
-		local area = if position.Z > -34 then "Sales" elseif position.Z > -42 then "Corridor" else "Storage"
+		local area = if position.Z > -34 then "Sales" elseif position.Z > -45 then "Corridor" else "Storage"
 		local distance = if not isInside then math.huge elseif area == zone then 0 else 1
 		if distance < bestDistance then
 			best, bestDistance = observer.Player, distance

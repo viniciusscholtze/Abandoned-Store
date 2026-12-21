@@ -515,6 +515,16 @@ O teste completo com dois jogadores (trabalho dividido) não foi repetido. As Et
 
 A pedido do usuário, os clientes comuns voltaram ao corpo padrão do Roblox, com pele, camisa e calça sorteadas e as animações padrão. As visitas raras fantasiadas continuam. Etapa 2: 12 de 12.
 
+## Ajustes de 21/12/2026 (2)
+
+- **Até 4 jogadores** por loja (GameConfig.MaxPlayers). Ao publicar, o tamanho do servidor deve ser 4.
+- **Jumpscares sem aviso:** a cena começa no primeiro quadro, já colada ao rosto, e dura menos de 1 s. Os preparos antes de cada susto (rosnado, esperas, tempo sendo visto) ficaram bem mais curtos. O cliente do jogo agora tem uma cópia de cada criatura, então o susto não espera o corpo chegar pelo mapa.
+- **Corredor dos funcionários** 3 studs mais largo: tudo o que vem depois dele foi empurrado para trás pelo gerador do mapa.
+- **Depósito** com a porta à esquerda, fora da linha entrada → porta dos funcionários.
+- **Pilhas do depósito** em 4 fileiras de até 5, com espaço para passar entre elas, um corredor diante de cada fileira, placa mais alta com a cor da caixa e uma faixa da mesma cor no chão. O armário de esconder do depósito foi para o fundo.
+
+Conferido só fora do Studio (unidade 56 de 56, arquivo 13 de 13, incluindo a circulação a pé até cada pilha). O usuário testa no jogo.
+
 ## Ideias para o futuro
 
 - ~~Noites com regra própria~~: feito na Etapa 8, com a noite dos sem rosto.

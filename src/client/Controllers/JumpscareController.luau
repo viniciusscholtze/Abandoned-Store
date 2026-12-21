@@ -12,6 +12,7 @@ local CollectionService = game:GetService("CollectionService")
 local GuiService = game:GetService("GuiService")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
@@ -51,95 +52,82 @@ local function rush(time: number, from: number, to: number, a: number, b: number
 	return a + (b - a) * progress * progress
 end
 
+-- Tudo começa no primeiro quadro, já em cima de quem vê: sem silêncio antes e sem aproximação lenta.
 local ACTS: { [string]: Act } = {
-	-- Três cortes secos, cada um mais perto.
+	-- Dois cortes secos, e o rosto inteiro.
 	Stocker = {
 		Quiet = 0,
-		Seconds = 1.05,
+		Seconds = 0.75,
 		Sound = "ScreamStocker",
 		Play = function(time)
-			if time < 0.13 then
-				return { At = Vector3.new(0.5, 0, 7), Roll = 0.2, Open = 0.6, Shake = 0.3 }
-			elseif time < 0.24 or (time > 0.4 and time < 0.5) then
+			if time < 0.1 then
+				return { At = Vector3.new(0.3, 0, 2.4), Roll = 0.25, Open = 0.9, Shake = 0.6, Arms = 1 }
+			elseif time < 0.16 then
 				return { At = Vector3.new(0, 0, 9), IsCut = true }
-			elseif time < 0.4 then
-				return { At = Vector3.new(-0.4, 0.1, 3.8), Roll = -0.45, Open = 0.9, Shake = 0.5, Arms = 1 }
 			end
-			local near = rush(time, 0.5, 0.62, 3, 1.55)
-			return { At = Vector3.new(0, 0.15, near), Open = 1.35, Shake = 1.3, Arms = 1.5 }
+			return { At = Vector3.new(0, 0.15, rush(time, 0.16, 0.24, 2.2, 1.5)), Open = 1.35, Shake = 1.3, Arms = 1.5 }
 		end,
 	},
-	-- Um rosto liso e parado, perto demais. Então a boca se rasga onde não havia nada.
+	-- Um rosto liso, colado, e a boca se rasga quase no mesmo instante.
 	Watcher = {
-		Quiet = 0.45,
-		Seconds = 1.45,
+		Quiet = 0,
+		Seconds = 0.8,
 		Sound = "ScreamWatcher",
 		Play = function(time)
-			if time < 0.65 then
-				return { At = Vector3.new(0, 0.1, 2.9), Roll = time * 0.35, Shake = 0, IsBlank = true }
+			if time < 0.12 then
+				return { At = Vector3.new(0, 0.1, 2), Roll = 0.1, Shake = 0.2, IsBlank = true }
 			end
-			local open = rush(time, 0.65, 0.85, 0.15, 1.5)
-			local near = rush(time, 0.72, 0.86, 2.9, 1.5)
-			return { At = Vector3.new(0, 0.25, near), Roll = 0.22, Open = open, Shake = 1.1, Arms = 1.2 }
+			local open = rush(time, 0.12, 0.2, 0.3, 1.5)
+			return { At = Vector3.new(0, 0.25, rush(time, 0.12, 0.2, 2, 1.5)), Roll = 0.22, Open = open, Shake = 1.1, Arms = 1.2 }
 		end,
 	},
-	-- Sobe de baixo da tela com o pescoço torto, para, e dá o bote.
+	-- Sobe de baixo da tela de uma vez, com o pescoço torto.
 	Manager = {
-		Quiet = 0.25,
-		Seconds = 1.2,
+		Quiet = 0,
+		Seconds = 0.8,
 		Sound = "ScreamManager",
 		Play = function(time)
-			if time < 0.5 then
-				local rise = math.clamp(time / 0.34, 0, 1)
-				return { At = Vector3.new(0.3, -3.4 + 3.4 * rise, 3.2), Roll = 0.7, Open = 0.5, Shake = 0.15 }
-			end
-			local near = rush(time, 0.5, 0.6, 3.2, 1.5)
-			local roll = rush(time, 0.5, 0.6, 0.7, -0.15)
-			return { At = Vector3.new(0, 0.2, near), Roll = roll, Open = 1.45, Shake = 1.2, Arms = 1.6 }
+			local rise = rush(time, 0, 0.1, -1.6, 0.2)
+			local roll = rush(time, 0.08, 0.16, 0.7, -0.15)
+			return { At = Vector3.new(0, rise, rush(time, 0.06, 0.16, 2.3, 1.5)), Roll = roll, Open = 1.45, Shake = 1.2, Arms = 1.6 }
 		end,
 	},
-	-- De ponta-cabeça, gira sem tirar os olhos de quem vê.
+	-- De ponta-cabeça, e gira diante dos olhos.
 	Crawler = {
 		Quiet = 0,
-		Seconds = 1.1,
+		Seconds = 0.8,
 		Sound = "ScreamCrawler",
 		Play = function(time)
-			local roll = rush(time, 0.3, 0.52, math.pi, 0)
-			local drop = rush(time, 0, 0.1, 2.6, 0.1)
-			local near = rush(time, 0.45, 0.6, 2.7, 1.5)
-			return { At = Vector3.new(0, drop, near), Roll = roll, Open = 0.8 + time * 0.6, Shake = 0.5 + time }
+			local roll = rush(time, 0, 0.16, math.pi, 0)
+			return { At = Vector3.new(0, rush(time, 0, 0.06, 1.2, 0.1), rush(time, 0.04, 0.14, 2.2, 1.5)), Roll = roll, Open = 1.2, Shake = 1 }
 		end,
 	},
 	-- Sorri, e morde.
 	Employee = {
 		Quiet = 0,
-		Seconds = 0.95,
+		Seconds = 0.7,
 		Sound = "Jumpscare",
 		Play = function(time)
-			local bite = 0.75 + math.abs(math.sin(time * 15)) * 0.95
-			return { At = Vector3.new(0, 0.1, 2.5 - time * 1.15), Open = bite, Shake = 0.9, Arms = 1.4 }
-		end,
-	},
-	-- O rosto da frente sai do meio dos outros, e todos gritam.
-	Queue = {
-		Quiet = 0.15,
-		Seconds = 1.4,
-		Sound = "ScreamQueue",
-		Play = function(time)
-			if time < 0.45 then
-				return { At = Vector3.new(0, -0.6, 5.2), Roll = math.sin(time * 9) * 0.3, Open = 0.4, Shake = 0.3, Arms = 0.6 }
-			end
-			local near = rush(time, 0.45, 0.62, 5.2, 1.9)
-			return { At = Vector3.new(0, 0, near), Roll = math.sin(time * 23) * 0.22, Open = 1.4, Shake = 1.2, Arms = 1.5 }
+			local bite = 0.75 + math.abs(math.sin(time * 18)) * 0.95
+			return { At = Vector3.new(0, 0.1, 1.9 - time * 0.5), Open = bite, Shake = 1, Arms = 1.4 }
 		end,
 	},
 	Cargo = {
-		Quiet = 0.3,
-		Seconds = 1.1,
+		Quiet = 0,
+		Seconds = 0.8,
 		Sound = "ScreamCargo",
 		Play = function(time)
-			local near = rush(time, 0.35, 0.55, 5.5, 1.5)
+			local near = rush(time, 0, 0.12, 3, 1.5)
 			return { At = Vector3.new(math.sin(time * 30) * 0.12, 0, near), Open = 1.2, Shake = 1, Arms = 1.6 }
+		end,
+	},
+	-- Todas as cabeças de uma vez.
+	Queue = {
+		Quiet = 0,
+		Seconds = 0.85,
+		Sound = "ScreamQueue",
+		Play = function(time)
+			return { At = Vector3.new(0, 0, rush(time, 0, 0.12, 3.2, 1.9)), Roll = math.sin(time * 23) * 0.22, Open = 1.4, Shake = 1.2, Arms = 1.5 }
 		end,
 	},
 }
@@ -153,7 +141,7 @@ type Puppet = {
 	Arms: { { Limb: Model, Offset: CFrame } },
 }
 
--- Copia a criatura do mundo, sem nada que outro controlador queira animar.
+-- Copia a criatura, sem nada que outro controlador queira animar.
 local function createPuppet(body: Model): Puppet?
 	local head = body:FindFirstChild("Head")
 	local face = head and head:FindFirstChild("Head")
@@ -261,10 +249,13 @@ local function recover()
 	end)
 end
 
--- body: a criatura no mundo. blackSeconds: quanto a tela fica preta depois. Cede a execução.
-function JumpscareController.play(body: Model, blackSeconds: number)
-	local act = ACTS[body.Name]
-	local puppet = if act and not isPlaying then createPuppet(body) else nil
+-- creatureName: o nome da criatura (ver ReplicatedStorage.CreatureCopies). blackSeconds: quanto a
+-- tela fica preta depois. Cede a execução.
+function JumpscareController.play(creatureName: string, blackSeconds: number)
+	local act = ACTS[creatureName]
+	local copies = ReplicatedStorage:FindFirstChild("CreatureCopies")
+	local body = copies and copies:FindFirstChild(creatureName)
+	local puppet = if act and body and body:IsA("Model") and not isPlaying then createPuppet(body) else nil
 	if not puppet then
 		return
 	end

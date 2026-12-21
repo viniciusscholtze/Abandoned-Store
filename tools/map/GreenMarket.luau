@@ -44,7 +44,7 @@ local function buildStructure(root)
 	})
 	Kit.wall(walls, "SalesBack", "X", -34, -32, 32, Styles.Wall, { doorway(-13, 8) })
 	Kit.wall(walls, "RoomsFront", "X", -42, -32, 32, Styles.ServiceWall, {
-		doorway(-13, 8),
+		doorway(-23.5, 6),
 		doorway(7, 5),
 		doorway(17, 5),
 		doorway(27, 5),
@@ -88,7 +88,7 @@ local function buildDoors(root)
 		{
 			{ Name = "Entrance", LabelKey = "object.entrance", Line = 0, At = -13, Width = 10, Double = true, Glass = true, Style = Styles.Green },
 			{ Name = "StaffAccess", LabelKey = "object.staffDoor", Line = -34, At = -13, Width = 8, Double = true },
-			{ Name = "Storage", LabelKey = "object.storage", Line = -42, At = -13, Width = 8, Double = true },
+			{ Name = "Storage", LabelKey = "object.storage", Line = -42, At = -23.5, Width = 6, Double = true },
 			{ Name = "ColdRoom", LabelKey = "object.coldRoom", Line = -42, At = 7, Width = 5, Style = Styles.White },
 			{ Name = "StaffRoom", LabelKey = "object.staffRoom", Line = -42, At = 17, Width = 5, Style = Styles.Green },
 			{ Name = "Office", LabelKey = "object.office", Line = -42, At = 27, Width = 5, Style = Styles.Wood },
@@ -130,7 +130,7 @@ local function buildLights(root)
 		end
 	end
 	for _, x in { -22, 0, 22 } do
-		Kit.ceilingLight(lights, "Corridor", x, -38, { SizeX = 6, SizeZ = 1, Range = 20, Brightness = 0.45 })
+		Kit.ceilingLight(lights, "Corridor", x, -39.5, { SizeX = 6, SizeZ = 1, Range = 20, Brightness = 0.45 })
 	end
 	for _, at in { { -23, -50 }, { -7, -50 }, { -19, -63.5 } } do
 		Kit.ceilingLight(lights, "Storage", at[1], at[2], { SizeX = 6, SizeZ = 1, Range = 22, Brightness = 0.45 })
@@ -143,7 +143,7 @@ local function buildLights(root)
 	Kit.ceilingLight(lights, "BathroomB", 25, -21.75, { SizeZ = 3, Range = 16 })
 
 	-- Só acendem sem energia (ver LightService).
-	for _, at in { { -13, 10.6, -1 }, { -13, 10.6, -32.9 }, { 17, 10.6, -17 }, { -13, 10.6, -41 }, { 20, 10.6, -41 }, { -13, 10.6, -43 } } do
+	for _, at in { { -13, 10.6, -1 }, { -13, 10.6, -32.9 }, { 17, 10.6, -17 }, { -23.5, 10.6, -41 }, { 20, 10.6, -41 }, { -23.5, 10.6, -43 } } do
 		Kit.fixture(
 			lights,
 			"Emergency",
@@ -160,7 +160,7 @@ local function buildLights(root)
 	local towardBack, towardRight = Vector3.new(0, 0, -1), Vector3.new(1, 0, 0)
 	Kit.lightSwitch(switches, "Sales", Vector3.new(-18.4, height, -34.57), towardBack)
 	Kit.lightSwitch(switches, "Corridor", Vector3.new(-7.6, height, -34.57), towardBack)
-	Kit.lightSwitch(switches, "Storage", Vector3.new(-18.4, height, -42.57), towardBack)
+	Kit.lightSwitch(switches, "Storage", Vector3.new(-19.6, height, -42.57), towardBack)
 	Kit.lightSwitch(switches, "ColdRoom", Vector3.new(10.6, height, -42.57), towardBack)
 	Kit.lightSwitch(switches, "StaffRoom", Vector3.new(20.6, height, -42.57), towardBack)
 	Kit.lightSwitch(switches, "Office", Vector3.new(30.6, height, -42.57), towardBack)
@@ -277,7 +277,7 @@ local function buildInvestigation(root)
 	for index, at in
 		{
 			{ 13.6, 3.03, -59.8 }, { 23.3, 0.03, -57.4 }, { 30.2, 2.93, -12 }, { 27.5, 0.03, -21 }, { 10.6, 0.03, -55 },
-			{ -5.6, 0.03, -65.4 }, { 30, 0.03, -40.4 }, { -4.4, 0.03, -2 }, { 9, 0.03, -32.4 }, { 30.6, 0.03, -1.6 },
+			{ -4.3, 0.03, -64.6 }, { 30, 0.03, -40.4 }, { -4.4, 0.03, -2 }, { 9, 0.03, -32.4 }, { 30.6, 0.03, -1.6 },
 		}
 	do
 		local spot = Kit.marker(folder, `Scrap_{index}`, at[1], at[3])
@@ -290,7 +290,7 @@ local function buildInvestigation(root)
 		{
 			{ "Sales", Vector3.new(-30.6, 11.6, -2), Vector3.new(-10, 0, -14) },
 			{ "Checkouts", Vector3.new(16.6, 11.6, -2), Vector3.new(2, 0, -18) },
-			{ "Corridor", Vector3.new(-31, 11.2, -38), Vector3.new(-12, 0, -38) },
+			{ "Corridor", Vector3.new(-31, 11.2, -39.5), Vector3.new(-12, 0, -39.5) },
 			{ "Storage", Vector3.new(0.8, 11.6, -46), Vector3.new(-22, 0, -48) },
 			{ "Station", Vector3.new(6, 11, 1.6), Vector3.new(12, 0, 36) },
 			{ "Yard", Vector3.new(-33.2, 10, -2), Vector3.new(-40, 0, -24) },
@@ -322,21 +322,22 @@ local function buildBackRooms(root)
 	local random = Kit.random(2209)
 
 	local storage = Kit.folder(root, "Storage")
-	-- Uma pilha por produto, na ordem dos corredores da loja.
+	-- Uma pilha por produto, na ordem dos corredores da loja. Entre as pilhas há espaço para passar,
+	-- cada fileira tem o seu corredor na frente, e uma passagem à direita liga todos eles e a doca.
 	for row, products in
 		{
-			{ "Milk", "Cheese", "Soda", "Water", "Cereal", "Rice" },
-			{ "Cookies", "CannedCorn", "Sardines", "Bread", "Detergent", "LaundrySoap" },
-			{ "ToiletPaper", "Shampoo", "PetFood", "Coffee", "Batteries", "Candles" },
+			{ "Milk", "Cheese", "Soda", "Water", "Cereal" },
+			{ "Rice", "Cookies", "CannedCorn", "Sardines", "Bread" },
+			{ "Detergent", "LaundrySoap", "ToiletPaper", "Shampoo", "PetFood" },
+			{ "Coffee", "Batteries", "Candles" }, -- a doca fica livre
 		}
 	do
 		for index, productId in products do
-			Props.stockCrate(storage, productId, -29.6 + (index - 1) * 4, -67 + (row - 1) * 7.5)
+			Props.stockCrate(storage, productId, -29.5 + (index - 1) * 6.2, -49.4 - (row - 1) * 6.2)
 		end
 	end
 	Props.terminal(storage, -3.6, -42.5)
-	Props.returnPoint(storage, -22.4, -42.5)
-	Props.pallet(storage, random, -1.2, -55)
+	Props.returnPoint(storage, -14, -42.5)
 	local dock = Kit.box(storage, "DockDoor", -7, 1, 0, 10, -69.5, -69.2, Styles.Steel)
 	dock:AddTag(Tags.DockDoor)
 	Kit.label(dock, { Enum.NormalId.Back }, "DOCA", { TextSize = 60, Color = Styles.DarkMetal.Color })
@@ -535,7 +536,7 @@ local function buildMessSpots(root)
 	end
 	add("Trash", 8, -47, { Turn = 20 })
 	add("Trash", -10, -38, { Turn = 160 })
-	for index, at in { { -16, -55.6 }, { -9, -47 }, { -5, -63 }, { -24, -38 }, { 12, -37 }, { -2, -30.5 }, { 14.8, -9 }, { -26, -32 } } do
+	for index, at in { { -14, -52.8 }, { -9, -47 }, { -14, -58.8 }, { -4, -39 }, { 12, -37 }, { -2, -30.5 }, { 14.8, -9 }, { -26, -32 } } do
 		add("EmptyBox", at[1], at[2], { Turn = index * 35 })
 	end
 	add("Cart", -19, -38, { Turn = 80 })
@@ -579,16 +580,16 @@ local function buildHorrorSpots(root)
 	add("Window", 12.5, 0, 1.6, 0)
 	add("Manager", 27, 0, -65.8, 180)
 	add("Cargo", -3, 0, -80, 180)
-	add("CrawlStart", -30, 13.9, -38)
-	add("CrawlEnd", 30, 13.9, -38)
+	add("CrawlStart", -30, 13.9, -39.5)
+	add("CrawlEnd", 30, 13.9, -39.5)
 	for _, x in { -24.25, -13, -1.75 } do
 		add("AisleCrawl", x, 13.9, -32)
 	end
-	add("Forbidden", -26.5, 0, -38, -90)
+	add("Forbidden", -26.5, 0, -39.5, -90)
 	add("Forbidden", 5, 0, -50, 180)
 	add("Forbidden", 19.5, 0, -65.6, 0)
 	add("Forbidden", 0, 0, -46.5, 90)
-	add("Forbidden", 29, 0, -38, 90)
+	add("Forbidden", 29, 0, -39.5, 90)
 end
 
 -- Esconderijos, rádios e o caminho da caçada (ver HuntConfig).
@@ -597,7 +598,7 @@ local function buildHunt(root)
 	local towardRight = CFrame.Angles(0, math.rad(-90), 0) -- de frente para +X
 	Props.hideSpot(hunt, "HideSpot_Sales", CFrame.new(-30.1, 0, -31.9) * towardRight)
 	Props.hideSpot(hunt, "HideSpot_Corridor", CFrame.new(-30.1, 0, -38) * towardRight)
-	Props.hideSpot(hunt, "HideSpot_Storage", CFrame.new(-29.2, 0, -43.9))
+	Props.hideSpot(hunt, "HideSpot_Storage", CFrame.new(-11, 0, -68) * CFrame.Angles(0, math.rad(180), 0)) -- no fundo, ao lado da última fileira
 	-- O quarto fica no vestiário (ver buildBackRooms).
 	Props.radio(hunt, "Radio_Sales", CFrame.new(17, 3.9, -17.8) * TOWARD_LEFT)
 	Props.radio(hunt, "Radio_Storage", CFrame.new(1.1, 3.9, -48) * TOWARD_LEFT)
@@ -606,8 +607,8 @@ local function buildHunt(root)
 	for index, at in
 		{
 			{ -24.25, -9 }, { -13, -9 }, { -1.75, -9 }, { -24.25, -31 }, { -13, -31 }, { -1.75, -31 }, { 14.5, -14 }, { 14.5, -27 },
-			{ -22, -38 }, { -13, -38 }, { 2, -38 }, { 20, -38 },
-			{ -21, -47 }, { -7, -47 }, { -5, -62 }, { 8, -50 }, { 17, -50 }, { 19, -62 }, { 27, -52 },
+			{ -22, -39.5 }, { -13, -39.5 }, { 2, -39.5 }, { 20, -39.5 },
+			{ -21, -47 }, { -7, -47 }, { -0.7, -60 }, { 8, -50 }, { 17, -50 }, { 19, -62 }, { 27, -52 },
 			{ 22, -4.5 }, { 22, -13.25 }, { 22, -21.75 },
 			{ -13, 8 }, { 14, 12 }, { -30, 14 }, { -5, 24 }, { 28, 24 },
 		}
@@ -631,7 +632,7 @@ local function buildWear(root)
 	Wear.wall(wear, random, Vector3.new(0, 0, -33.5), x, z, { { -28, -23.5 }, { -20, -17.5 }, { -2.5, 2.5 }, { 5.5, 11 } }, 1.5)
 	Wear.wall(wear, random, Vector3.new(17.5, 0, 0), z, -x, { { -34, -33 }, { -27.4, -24.4 }, { -10.6, -9.6 }, { -1.9, -0.6 } }, 1.6)
 	Wear.wall(wear, random, Vector3.new(0, 0, -34.5), x, -z, { { -28, -19.5 }, { -7, 30 } }, 0.9)
-	Wear.wall(wear, random, Vector3.new(0, 0, -41.5), x, z, { { -28, -17.5 }, { -8, 1 }, { 20, 24 } }, 1.1)
+	Wear.wall(wear, random, Vector3.new(0, 0, -41.5), x, z, { { -31, -27 }, { -20, -10 }, { -8, 1 }, { 20, 24 } }, 1.1)
 	Wear.wall(wear, random, Vector3.new(-31.5, 0, 0), z, x, { { -69, -46 } }, 0.9)
 	Wear.wall(wear, random, Vector3.new(0, 0, -69.5), x, z, { { -31, -8 } }, 0.8)
 	Wear.wall(wear, random, Vector3.new(31.5, 0, 0), z, -x, { { -69, -43 }, { -25.5, -22 }, { -9.5, -9.1 } }, 0.8)
@@ -646,7 +647,7 @@ local function buildWear(root)
 	Wear.rust(wear, random, {
 		{ Vector3.new(-27.35, 0, -29), z, x, 18 }, -- geladeiras
 		{ Vector3.new(-17, 0, -34.52), x, -z, 8 },
-		{ Vector3.new(-17, 0, -41.48), x, z, 8 },
+		{ Vector3.new(-26.5, 0, -41.48), x, z, 6 },
 	}, 0.9)
 	for _, pump in PUMPS do
 		local side = pump + ISLAND_OFFSET
@@ -753,6 +754,39 @@ local function buildSpawns(root)
 	end
 end
 
+-- O corredor dos funcionários fica mais largo empurrando para trás tudo o que vem depois dele:
+-- depósito, câmara fria, vestiário, escritório e caminhão. O que fica no caminho da linha Z = -40,4,
+-- como as paredes laterais, o teto e o piso do corredor, é esticado. Só dentro do prédio.
+local CORRIDOR_EXTRA = 3
+local function widenCorridor(root)
+	local line = -40.4
+	for _, part in root:GetDescendants() do
+		if not part:IsA("BasePart") then
+			continue
+		end
+		local size, cframe = part.Size, part.CFrame
+		local function extent(axis)
+			return (math.abs(cframe.RightVector[axis]) * size.X + math.abs(cframe.UpVector[axis]) * size.Y + math.abs(cframe.LookVector[axis]) * size.Z) / 2
+		end
+		local center = cframe.Position
+		local halfX, halfZ = extent("X"), extent("Z")
+		if center.X - halfX < -33.5 or center.X + halfX > 33.5 then
+			continue
+		end
+		if center.Z + halfZ <= line then
+			part.CFrame = cframe - Vector3.new(0, 0, CORRIDOR_EXTRA)
+		elseif center.Z - halfZ < line then
+			if math.abs(cframe.LookVector.Z) > 0.999 then
+				part.Size = size + Vector3.new(0, 0, CORRIDOR_EXTRA)
+				part.CFrame = cframe - Vector3.new(0, 0, CORRIDOR_EXTRA / 2)
+			elseif center.Z < line then
+				-- Torta, como um papel no chão: vai para o lado em que está o centro.
+				part.CFrame = cframe - Vector3.new(0, 0, CORRIDOR_EXTRA)
+			end
+		end
+	end
+end
+
 return function()
 	local root = Instance.new("Model")
 	root.Name = "GreenMarket"
@@ -773,5 +807,6 @@ return function()
 	buildWear(root)
 	buildSpawns(root)
 	buildCustomerPoints(root)
+	widenCorridor(root)
 	return root
 end

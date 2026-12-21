@@ -67,7 +67,7 @@ local function haunt(player: Player, spot: BasePart)
 	ReplicatedStorage.Remotes.HorrorCue:FireClient(player, "FeedStatic", 0.35)
 	AudioService.PlayTo(player, "Static")
 	body:PivotTo(standBefore(spot, CLOSE_DISTANCE))
-	task.wait(1.1)
+	task.wait(0.4)
 	if random:NextNumber() < SCARE_CHANCE and isNearConsole(player) then
 		Apparition.jumpscare(body, player, 0.9)
 		task.wait(1)

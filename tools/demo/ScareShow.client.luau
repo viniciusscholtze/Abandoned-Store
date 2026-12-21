@@ -27,7 +27,7 @@ local CREATURES = {
 
 -- Nome do susto, título, dica, onde ficar e para onde olhar.
 local SITUATIONS = {
-	{ "DoorAmbush", "Atrás da porta", "", Vector3.new(-13, 3.2, -37.5), Vector3.new(-13, 5, -46), "Storage" },
+	{ "DoorAmbush", "Atrás da porta", "", Vector3.new(-23.5, 3.2, -39.5), Vector3.new(-23.5, 5, -50), "Storage" },
 	{ "CheckoutCrawler", "Por cima do caixa", "", Vector3.new(14, 3.2, -8), Vector3.new(8, 4, -8) },
 	{ "CeilingCrawler", "Pelo teto", "", AISLE[1], AISLE[2] },
 	{ "FloorCrawler", "Pelo chão", "", AISLE[1], AISLE[2] },
@@ -35,8 +35,8 @@ local SITUATIONS = {
 	{ "LightsChase", "As luzes", "", Vector3.new(-13, 3.2, -14), AISLE[2] },
 	{ "InYourFace", "Na sua frente", "", AISLE[1], AISLE[2] },
 	{ "BehindYou", "Atrás de você", "Escute, e depois vire-se", Vector3.new(-13, 3.2, -22), AISLE[2] },
-	{ "ManagerInOffice", "A sala do chefe", "", Vector3.new(27, 3.2, -46), Vector3.new(27, 6, -66) },
-	{ "CargoThing", "O caminhão", "", Vector3.new(-3, 3.2, -60), Vector3.new(-3, 5, -80) },
+	{ "ManagerInOffice", "A sala do chefe", "", Vector3.new(27, 3.2, -49), Vector3.new(27, 6, -69) },
+	{ "CargoThing", "O caminhão", "", Vector3.new(-3, 3.2, -63), Vector3.new(-3, 5, -83) },
 	{ "SealedGuest", "A sala lacrada", "", Vector3.new(27, 3.2, -30), Vector3.new(19, 5, -29) },
 }
 

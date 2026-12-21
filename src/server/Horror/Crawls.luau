@@ -87,13 +87,13 @@ end
 
 -- Começo e fim do corredor em que a pessoa está, do mais às costas para o mais à frente dela.
 local function getLane(observer: Observers.Observer): (Vector3?, Vector3?)
-	local isCorridor = observer.Position.Z < -34 and observer.Position.Z > -42
+	local isCorridor = observer.Position.Z < -34 and observer.Position.Z > -45
 	local x = if isCorridor then 0 else getAisle(observer.Position)
 	if not x then
 		return nil, nil
 	end
-	local from = if isCorridor then Vector3.new(-26, 0, -38) else Vector3.new(x, 0, -32)
-	local to = if isCorridor then Vector3.new(30, 0, -38) else Vector3.new(x, 0, -2)
+	local from = if isCorridor then Vector3.new(-26, 0, -39.5) else Vector3.new(x, 0, -32)
+	local to = if isCorridor then Vector3.new(30, 0, -39.5) else Vector3.new(x, 0, -2)
 	if (to - observer.Position):Dot(observer.Look) < 0 then
 		return to, from
 	end
@@ -125,7 +125,7 @@ local function getHangingPose(crawler: Model, observer: Observers.Observer): CFr
 end
 
 -- Passa pelo teto na escuridão, some, e cai pendurado diante do rosto de quem está embaixo.
-local CRAWL_SECONDS, DROP_HEIGHT, DROP_SECONDS, HANG_SECONDS = 2.4, 7, 0.15, 0.5
+local CRAWL_SECONDS, DROP_HEIGHT, DROP_SECONDS, HANG_SECONDS = 2.4, 7, 0.12, 0.1
 function Effects.CeilingCrawler(): boolean
 	local target, from, to = findTarget()
 	if not (target and from and to) then
@@ -137,7 +137,7 @@ function Effects.CeilingCrawler(): boolean
 	local relight = darken(target.Position)
 	AudioService.Play("Scuttle", target.Position + Vector3.new(0, 9, 0))
 	move(crawler, direction.Rotation + to + up, CRAWL_SECONDS)
-	task.wait(0.7)
+	task.wait(0.3)
 	local observer = getObserver(target.Player)
 	if observer then
 		local hanging = getHangingPose(crawler, observer)
@@ -163,7 +163,7 @@ function Effects.FloorCrawler(): boolean
 	local crawler = Apparition.create("Crawler", onGround(to, target.Position))
 	local relight = darken(target.Position)
 	AudioService.Play("BoneCrack", to)
-	task.wait(1.1) -- parado no fundo, até ser notado
+	task.wait(0.45) -- parado no fundo, por um instante
 	AudioService.Play("Scuttle", to)
 	local observer = getObserver(target.Player)
 	if observer then

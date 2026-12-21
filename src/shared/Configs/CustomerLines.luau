@@ -27,7 +27,7 @@ local CustomerLines = {
 		"Eu já comprei isso aqui ontem. Com você.",
 		"Tem alguém batendo. Você não vai abrir?",
 		"Faz tempo que eu não saio daqui.",
-		"Por que são seis armários?",
+		"Por que são quatro armários?",
 	},
 	Faceless = { "...", "Você está me vendo?", "Não olhe para trás." },
 }

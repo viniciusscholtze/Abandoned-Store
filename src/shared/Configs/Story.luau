@@ -35,7 +35,7 @@ local Later: { Night } = {
 local Endings: { [string]: Ending } = {
 	Closed = {
 		Title = "Corredor fechado",
-		Body = "A luz do quarto circuito se apagou. O medidor voltou a marcar três corredores.\n\nDe manhã, a rede ligou. Perguntaram quantos ficaram. Vocês disseram a verdade, e do outro lado ninguém falou nada por muito tempo.\n\nOs seis armários foram abertos. Havia um nome em cada um. Nenhum era o de vocês.\n\nA loja continua aberta 24 horas. Alguém precisa repor o que faltar.",
+		Body = "A luz do quarto circuito se apagou. O medidor voltou a marcar três corredores.\n\nDe manhã, a rede ligou. Perguntaram quantos ficaram. Vocês disseram a verdade, e do outro lado ninguém falou nada por muito tempo.\n\nOs quatro armários foram abertos. Havia um nome em cada um. Nenhum era o de vocês.\n\nA loja continua aberta 24 horas. Alguém precisa repor o que faltar.",
 	},
 	Open = {
 		Title = "Escalados",

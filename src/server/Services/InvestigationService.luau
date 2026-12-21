@@ -16,6 +16,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Documents = require(ReplicatedStorage.Configs.Documents)
 local EconomyConfig = require(ReplicatedStorage.Configs.EconomyConfig)
+local GameConfig = require(ReplicatedStorage.Configs.GameConfig)
 local InteractionConfig = require(ReplicatedStorage.Configs.InteractionConfig)
 local Tags = require(ReplicatedStorage.Configs.Tags)
 local Journal = require(ReplicatedStorage.Modules.Journal)
@@ -186,7 +187,7 @@ local function writeRoster()
 	end
 	local lines = { Text.get("sealed.roster") }
 	local players = Players:GetPlayers()
-	for index = 1, 6 do
+	for index = 1, GameConfig.MaxPlayers do
 		local player = players[index]
 		table.insert(lines, `{index}. {if player then player.DisplayName else "—"}`)
 	end

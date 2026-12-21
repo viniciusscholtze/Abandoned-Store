@@ -1,6 +1,7 @@
 -- Móveis e equipamentos reutilizáveis entre estabelecimentos.
 local Kit = require("./Kit")
 local Tags = require("../../src/shared/Configs/Tags")
+local Products = require("../../src/shared/Configs/Products")
 
 local roblox = Kit.roblox
 local Vector3, CFrame, Color3, Enum = roblox.Vector3, roblox.CFrame, roblox.Color3, roblox.Enum
@@ -118,19 +119,23 @@ function Props.stockCrate(parent, productId, x, z)
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	model:AddTag(Tags.StockCrate)
 	Kit.markInteractable(model, "StockCrate", { ProductId = productId })
-	Kit.box(model, "Pallet", x - 1.8, x + 1.8, 0, 0.4, z - 1.6, z + 1.6, Styles.Wood)
+	Kit.box(model, "Pallet", x - 1.8, x + 1.8, 0, 0.4, z - 1.4, z + 1.4, Styles.Wood)
 	for layer = 0, 1 do
-		for _, offsetZ in { -0.75, 0.75 } do
+		for _, offsetZ in { -0.62, 0.62 } do
 			for _, offsetX in { -0.85, 0.85 } do
 				local y = 0.4 + layer * 1.3
 				local cx, cz = x + offsetX, z + offsetZ
-				Kit.box(model, "Box", cx - 0.8, cx + 0.8, y, y + 1.28, cz - 0.7, cz + 0.7, Styles.Cardboard)
+				Kit.box(model, "Box", cx - 0.8, cx + 0.8, y, y + 1.28, cz - 0.6, cz + 0.6, Styles.Cardboard)
 			end
 		end
 	end
-	Kit.box(model, "SignPost", x - 0.1, x + 0.1, 0.4, 3.4, z - 1.6, z - 1.5, Styles.DarkMetal)
-	Kit.box(model, "Sign", x - 1.8, x + 1.8, 3.3, 4.7, z - 1.6, z - 1.5, Styles.White)
-	Kit.promptAnchor(model, Vector3.new(x, 2.6, z + 1.9), Vector3.new(0, 0, 1))
+	-- Placa alta, no meio da pilha para não ocupar o corredor de trás, com a cor da caixa por cima e uma faixa da mesma cor no chão, diante da pilha.
+	local color = Kit.style(Styles.White, { Color = Color3.fromHex(Products[productId].BoxColor), CastShadow = false })
+	Kit.box(model, "SignPost", x - 0.1, x + 0.1, 0.4, 3.4, z - 0.05, z + 0.05, Styles.DarkMetal)
+	Kit.box(model, "Sign", x - 1.8, x + 1.8, 3.3, 5.1, z - 0.05, z + 0.05, Styles.White)
+	Kit.box(model, "SignColor", x - 1.8, x + 1.8, 5.1, 5.5, z - 0.05, z + 0.05, color)
+	Kit.box(model, "FloorMark", x - 1.6, x + 1.6, 0, 0.04, z + 1.5, z + 2.2, Kit.style(color, { CanCollide = false }))
+	Kit.promptAnchor(model, Vector3.new(x, 2.6, z + 1.5), Vector3.new(0, 0, 1))
 	return model
 end
 

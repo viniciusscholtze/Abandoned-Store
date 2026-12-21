@@ -83,11 +83,11 @@ function Effects.DoorAmbush(context: { Player: Player, Door: Instance }): boolea
 	local position = anchor.Position + across * side * 4.4
 	local turnedAway = standing(position, observer.Position) * CFrame.Angles(0, math.pi, 0)
 	local creature = Apparition.create("Stocker", turnedAway)
-	task.wait(0.8) -- a folha sai da frente, e há tempo de entender o que se vê
+	task.wait(0.35) -- a folha sai da frente
 	creature:SetAttribute("Noticed", true)
 	AudioService.Play("Crack", position + Vector3.new(0, 6, 0))
 	Lights.flickerAt(position, 1.2, 40)
-	task.wait(0.75)
+	task.wait(0.15)
 	-- O susto de verdade é em outro lugar: na tela inteira de quem abriu.
 	Apparition.jumpscare(creature, context.Player, DOOR_BLACK_SECONDS)
 	task.wait(0.6)
@@ -172,9 +172,8 @@ function Effects.InYourFace(): boolean
 	if not target or not findAhead(target) then
 		return false
 	end
-	Lights.flickerAt(target.Position, 0.8)
-	AudioService.PlayTo(target.Player, "Growl", target.Position)
-	task.wait(0.5)
+	Lights.flickerAt(target.Position, 0.3)
+	task.wait(0.25)
 	local observer = getObserver(target.Player)
 	local position = observer and findAhead(observer)
 	if not (observer and position) then
@@ -182,9 +181,7 @@ function Effects.InYourFace(): boolean
 	end
 	local name = FACE_CREATURES[random:NextInteger(1, #FACE_CREATURES)]
 	local creature = Apparition.create(name, standing(position, observer.Position))
-	task.wait(0.15)
 	creature:SetAttribute("Noticed", true)
-	task.wait(0.35)
 	Apparition.jumpscare(creature, observer.Player, BLACK_SECONDS)
 	task.wait(0.8)
 	creature:Destroy()
@@ -230,10 +227,10 @@ function Effects.WindowKnock(): boolean
 	if not victim or not LightService.HasPower() then
 		return true
 	end
-	task.wait(1.6)
+	task.wait(0.8)
 	LightService.SetZone("Sales", false)
 	AudioService.Play("PowerDown")
-	task.wait(1.3)
+	task.wait(0.45)
 	local observer = getObserver(victim.Player)
 	if observer then
 		local place = findAhead(observer) or observer.Position + flat(observer.Look) * 4
@@ -253,7 +250,7 @@ function Effects.SealedGuest(context: { Player: Player }): boolean
 	AudioService.PlayTo(context.Player, "Breath", SEALED_GUEST.Position)
 	return Apparition.show("Employee", SEALED_GUEST, {
 		VanishDistance = 3,
-		SeenSeconds = 0.8,
+		SeenSeconds = 0.3,
 		MaxSeconds = 14,
 		SeenRange = 20,
 		FacesPlayers = true,
@@ -294,10 +291,9 @@ function Effects.LightsChase(): boolean
 	if observer and position then
 		-- No escuro, algo na frente.
 		local creature = Apparition.create("Manager", standing(position, observer.Position))
-		task.wait(0.5)
 		creature:SetAttribute("Noticed", true)
 		AudioService.Play("BoneCrack", position + Vector3.new(0, 8, 0))
-		task.wait(0.7)
+		task.wait(0.15)
 		Apparition.jumpscare(creature, observer.Player, BLACK_SECONDS)
 		task.wait(0.8)
 		creature:Destroy()

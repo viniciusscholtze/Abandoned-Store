@@ -357,6 +357,7 @@ end
 
 test("todas as áreas são alcançáveis a pé e a sala lacrada não é", function()
 	local reached = flood(buildObstacles(), -13, 17)
+	local unreached = {}
 	local function isReached(x, z)
 		return reached[cellKey(x / CELL, z / CELL)] == true
 	end
@@ -369,12 +370,12 @@ test("todas as áreas são alcançáveis a pé e a sala lacrada não é", functi
 			["operador do caixa 1"] = { 14, -7 },
 			["operador do caixa 2"] = { 14, -22 },
 			["fundo da área de vendas"] = { -4, -31 },
-			["corredor técnico"] = { -24, -38 },
-			["depósito"] = { -14, -48 },
-			["fundo do depósito"] = { -20, -63.5 },
-			["câmara fria"] = { 9, -62 },
-			["funcionários"] = { 20, -50 },
-			["escritório"] = { 27, -50 },
+			["corredor técnico"] = { -24, -40 },
+			["depósito"] = { -14, -50 },
+			["fundo do depósito"] = { -20, -68 },
+			["câmara fria"] = { 9, -65 },
+			["funcionários"] = { 20, -53 },
+			["escritório"] = { 27, -53 },
 			["segurança"] = { 21, -3 },
 			["banheiro A"] = { 22, -13 },
 			["banheiro B"] = { 22, -21 },
@@ -382,8 +383,11 @@ test("todas as áreas são alcançáveis a pé e a sala lacrada não é", functi
 			["pátio do quadro de energia"] = { -36, -20 },
 		}
 	do
-		assert(isReached(point[1], point[2]), `inalcançável: {name}`)
+		if not isReached(point[1], point[2]) then
+			table.insert(unreached, name)
+		end
 	end
+	assert(#unreached == 0, `inalcançável: {table.concat(unreached, ", ")}`)
 	assert(not isReached(25, -30), "a sala lacrada está acessível")
 
 	local function isNearReach(position)

@@ -1,7 +1,7 @@
 --!strict
 -- Parâmetros gerais da sessão.
 local GameConfig = {
-	MaxPlayers = 6,
+	MaxPlayers = 4,
 	StoreId = "GreenMarket",
 	MaxCarriedBoxes = 3,
 

@@ -57,11 +57,15 @@ function Apparition.scare(position: Vector3, strength: number)
 	ReplicatedStorage.Remotes.HorrorCue:FireAllClients("Scare", position, strength)
 end
 
--- Susto de tela inteira, só para uma pessoa (ver JumpscareController). O corpo precisa continuar
--- no mapa por mais um instante, para o cliente copiá-lo.
-function Apparition.jumpscare(body: Model, player: Player, blackSeconds: number)
+-- Susto de tela inteira, só para uma pessoa (ver JumpscareController). Vai só o nome: o cliente
+-- usa a cópia de ReplicatedStorage.CreatureCopies, e o corpo no mapa nem precisa existir.
+function Apparition.jumpscareAs(creatureName: string, player: Player, blackSeconds: number)
 	lastFeltAt = os.clock()
-	ReplicatedStorage.Remotes.HorrorCue:FireClient(player, "Jumpscare", body, blackSeconds)
+	ReplicatedStorage.Remotes.HorrorCue:FireClient(player, "Jumpscare", creatureName, blackSeconds)
+end
+
+function Apparition.jumpscare(body: Model, player: Player, blackSeconds: number)
+	Apparition.jumpscareAs(body.Name, player, blackSeconds)
 end
 
 -- Começa a avançar até quase encostar no ponto dado. O CreatureController faz o movimento.

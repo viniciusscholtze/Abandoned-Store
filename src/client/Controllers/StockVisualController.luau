@@ -22,7 +22,7 @@ local ITEM_GAP = 0.22
 -- Distância de cada fileira até o meio da tábua, para o lado do corredor.
 local ROWS = 2
 local ROW_DEPTHS = { 0.42, -0.4 }
-local CRATE_LABEL_SIZE = 46
+local CRATE_LABEL_SIZE = 54
 local TAG_LABEL_SIZE = 30
 local SWATCH = 0.09 -- largura da faixa de cor na etiqueta
 local CORRUPTED_COLOR = Color3.fromRGB(14, 12, 12)

@@ -12,6 +12,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local CreatureLooks = require(ServerScriptService.Data.CreatureLooks)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 type Look = CreatureLooks.Look
 type Joint = { Name: string, Parent: string, Child: string }
@@ -498,6 +499,28 @@ local function rebuild(template: Model, look: Look)
 	template:SetAttribute("FaceHeight", frames.Head.Position.Y)
 end
 
+-- Uma cópia de cada criatura em ReplicatedStorage.CreatureCopies, para o susto de tela inteira
+-- começar na hora, sem esperar o corpo chegar pelo mapa (ver JumpscareController).
+local copies = Instance.new("Folder")
+copies.Name = "CreatureCopies"
+
+local function publish(template: Model)
+	local old = copies:FindFirstChild(template.Name)
+	if old then
+		old:Destroy()
+	end
+	template:Clone().Parent = copies
+end
+
+function CreatureBuilder.Init()
+	for _, template in ServerStorage.Creatures:GetChildren() do
+		if template:IsA("Model") then
+			publish(template)
+		end
+	end
+	copies.Parent = ReplicatedStorage
+end
+
 function CreatureBuilder.Start()
 	for name, look in CreatureLooks do
 		local template = ServerStorage.Creatures:FindFirstChild(name)
@@ -507,6 +530,7 @@ function CreatureBuilder.Start()
 				if not ok then
 					warn(`[CreatureBuilder] {name} ficou com o modelo simples: {problem}`)
 				end
+				publish(template)
 			end)
 		end
 	end

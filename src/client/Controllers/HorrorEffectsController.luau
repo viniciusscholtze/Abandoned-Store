@@ -174,9 +174,9 @@ function cues.FeedStatic(seconds: number)
 	CameraFeedController.Static(seconds)
 end
 
-function cues.Jumpscare(body: Model, blackSeconds: number)
-	if typeof(body) == "Instance" then
-		JumpscareController.play(body, blackSeconds)
+function cues.Jumpscare(creatureName: string, blackSeconds: number)
+	if type(creatureName) == "string" then
+		JumpscareController.play(creatureName, blackSeconds)
 	end
 end
 
