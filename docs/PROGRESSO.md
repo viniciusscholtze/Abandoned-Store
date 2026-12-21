@@ -506,9 +506,10 @@ O teste completo com dois jogadores (trabalho dividido) não foi repetido. As Et
 |---|---|
 | Unidade / arquivo montado | 56 de 56 / 13 de 13 |
 | Etapa 8, um jogador | 8 de 9; a falha foi um toque perdido no painel da doca, que passou na rodada anterior e agora o teste repete |
-| Mostra de sustos | 7 criaturas e 9 de 11 situações na primeira rodada; as 2 que faltaram tinham um defeito, já corrigido e ainda não repetido |
+| Mostra de sustos | 7 criaturas e 11 de 11 situações |
+| Etapas 2 e 3 (regressão) | 12 de 12 e 15 de 15 |
 
-**Ainda não rodados depois da Etapa 8:** a mostra de sustos completa, as Etapas 1 a 7, a noite inteira e o teste com dois jogadores. A Etapa 2 mudou: são 18 produtos, e a gôndola 3 andou 1,5 stud.
+**Ainda não rodados depois da Etapa 8:** as Etapas 1, 5, 6 e 7, a noite inteira e o teste com dois jogadores. A Etapa 2 mudou: são 18 produtos, e a gôndola 3 andou 1,5 stud.
 
 ## Ideias para o futuro
 
