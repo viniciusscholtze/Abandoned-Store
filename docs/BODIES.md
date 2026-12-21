@@ -32,4 +32,4 @@ Clientes e monstros usam personagens oficiais publicados pela própria conta Rob
 | Kenneth | 1992500252 | Visita rara |
 | Cheerful Barista | 2397235071 | Corpo do Funcionário |
 
-Os monstros são montados pelo `CreatureBuilder` com as medidas de `CreatureLooks`: Sammy "Slick" Witter (Repositor, Gerente e Vigia), Linlin com o cabelo de Vanessa (Rastejante), Cheerful Barista (Funcionário) e a cabeça do Roblox Zombie (Repositor). Se um corpo não carregar, fica o modelo simples do mapa.
+Os monstros são montados pelo `CreatureBuilder` com as medidas de `CreatureLooks`: Sammy "Slick" Witter (Repositor, Gerente, Vigia e a Fila), Linlin com o cabelo de Vanessa (Rastejante), Cheerful Barista (Funcionário) e a cabeça do Roblox Zombie (Repositor). Se um corpo não carregar, fica o modelo simples do mapa.

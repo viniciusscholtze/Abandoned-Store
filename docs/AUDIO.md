@@ -68,3 +68,4 @@ Nenhum arquivo foi baixado: o jogo usa o número de cada som. Os passos dos clie
 | DistantScream | 9114397034 | Female Screams Int Parking Garage 2 (SFX) | ProSoundEffects |
 | Howl | 9120789596 | Wolf Howl Bay 2 (SFX) | ProSoundEffects |
 | SheetMetal | 9119068481 | Sheet Metal 1 (SFX) | ProSoundEffects |
+| ScreamQueue | 9125905021 | Scream Pass Bys, Individuals Running and Yelling, Light Footsteps, "My Children", Shrieking | ProSoundEffects |

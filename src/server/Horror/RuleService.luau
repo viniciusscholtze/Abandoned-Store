@@ -8,6 +8,7 @@
 	Publica Player.RuleMeter (0 a 1), só na noite de silêncio: na dos sem rosto a barra é do cliente.
 ]]
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
@@ -96,6 +97,9 @@ local function onStare(player: Player, customer: unknown)
 	end
 	local offset = Vector3.new(root.Position.X - observer.Position.X, 0, root.Position.Z - observer.Position.Z)
 	if offset.Magnitude > RulesConfig.Faceless.Range + STARE_TOLERANCE or offset.Unit:Dot(observer.Look) < STARE_DOT then
+		if RunService:IsStudio() then
+			warn(`[RuleService] {player.Name} não poderia estar encarando: a {math.round(offset.Magnitude)} studs`)
+		end
 		return
 	end
 	AudioService.PlayTo(player, "Whisper", root.Position)

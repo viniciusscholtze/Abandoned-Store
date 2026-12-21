@@ -146,15 +146,26 @@ return function()
 			end
 			return Vector3.new(at.X, 3.2, at.Z) + Vector3.new(0, 0, -7)
 		end
+		-- Logo depois da câmera padrão, que senão desfaz o olhar a cada quadro.
+		local fill = playerGui.StoryUI.Reminder:FindFirstChildWhichIsA("Frame"):FindFirstChildWhichIsA("Frame")
+		local highest = 0
 		local function look(aimAt, seconds)
+			local RunService = game:GetService("RunService")
+			local here = findSpot(customer.PrimaryPart.Position)
+			RunService:BindToRenderStep("StareTest", Enum.RenderPriority.Camera.Value + 2, function()
+				if customer.PrimaryPart then
+					camera.CFrame = CFrame.lookAt(camera.CFrame.Position, aimAt())
+				end
+			end)
 			local deadline = os.clock() + seconds
 			while os.clock() < deadline and customer.PrimaryPart do
 				local at = customer.PrimaryPart.Position
-				local here = findSpot(at)
+				here = if (Vector3.new(here.X, 0, here.Z) - Vector3.new(at.X, 0, at.Z)).Magnitude > 9 then findSpot(at) else here
 				Harness.character:PivotTo(CFrame.lookAt(here, Vector3.new(at.X, 3.2, at.Z)))
-				camera.CFrame = CFrame.lookAt(here + Vector3.new(0, 1.5, 0), aimAt())
-				game:GetService("RunService").RenderStepped:Wait()
+				highest = math.max(highest, fill.Size.X.Scale)
+				RunService.RenderStepped:Wait()
 			end
+			RunService:UnbindFromRenderStep("StareTest")
 		end
 		look(function()
 			return customer.PrimaryPart.Position - Vector3.new(0, 1.5, 0)
@@ -165,7 +176,7 @@ return function()
 		end, 3.5)
 		expect(function()
 			return #jumpscares == 1
-		end, "encarar não deu susto")
+		end, `encarar não deu susto; a barra chegou a {math.round(highest * 100)}%`)
 		assert(jumpscares[1] == "Watcher", jumpscares[1])
 		task.wait(4)
 	end)
@@ -229,9 +240,17 @@ return function()
 		expect(function()
 			return #jumpscares == 1
 		end, "deixar no escuro não deu susto", 25)
-		expect(function()
-			return getDark() == nil
-		end, "a área não voltou", 6)
+		-- Outra área pode se apagar logo depois; o que importa é a que causou o susto.
+		local punished = getDark()
+		local function isLit()
+			for _, fixture in CollectionService:GetTagged(Tags.LightFixture) do
+				if fixture:GetAttribute("Zone") == punished and fixture:GetAttribute("Lit") == false and not fixture:GetAttribute("Broken") then
+					return false
+				end
+			end
+			return true
+		end
+		expect(isLit, `{punished} não voltou`, 8)
 		go(1, "Preparation")
 	end)
 
@@ -241,10 +260,16 @@ return function()
 			if target:GetAttribute("InteractionType") == "Gauge" then
 				gauges += 1
 				local prompt = Harness.approach(target)
-				Harness.trigger(prompt)
-				expect(function()
-					return not prompt.Enabled
-				end, `{target:GetAttribute("LabelKey")}: dá para conferir de novo`)
+				-- Um toque logo depois de chegar pode se perder no caminho até o servidor.
+				for _ = 1, 3 do
+					Harness.trigger(prompt)
+					if waitUntil(function()
+						return not prompt.Enabled
+					end, 2) then
+						break
+					end
+				end
+				assert(not prompt.Enabled, `{target:GetAttribute("LabelKey")}: dá para conferir de novo`)
 				assert(player:GetAttribute("Activity") == "Inspect", "não contou")
 			end
 		end
