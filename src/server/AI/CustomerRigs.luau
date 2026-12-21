@@ -1,7 +1,8 @@
 --!strict
 --[[
-	Corpos dos clientes, criados a partir de Configs/CustomerBodies e reutilizados na sessão.
-	De vez em quando vem uma visita rara, com um corpo só dela, desfeito quando vai embora.
+	Corpos dos clientes: o personagem padrão do Roblox, com pele, camisa e calça sorteadas (ver
+	CustomerConfig), reutilizado na sessão. De vez em quando vem uma visita rara, com uma fantasia do
+	catálogo (ver CustomerBodies), desfeita quando vai embora.
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,10 +14,10 @@ local CollisionGroups = require(ServerScriptService.GameManager.CollisionGroups)
 
 local CustomerRigs = {}
 
--- Pacote Rthro do próprio Roblox, feito para corpos de proporção humana.
-local IDLE_ANIMATION = "rbxassetid://2510197257"
-local WALK_ANIMATION = "rbxassetid://2510202577"
-local WALK_ANIMATION_SPEED = 9 -- velocidade em que os passos combinam com o chão
+-- Animações padrão do próprio Roblox para R15.
+local IDLE_ANIMATION = "rbxassetid://507766388"
+local WALK_ANIMATION = "rbxassetid://507777826"
+local WALK_ANIMATION_SPEED = 8 -- velocidade em que os passos combinam com o chão
 
 local DISABLED_STATES = {
 	Enum.HumanoidStateType.Climbing,
@@ -26,39 +27,43 @@ local DISABLED_STATES = {
 	Enum.HumanoidStateType.Seated,
 	Enum.HumanoidStateType.Jumping,
 }
-local BODY_COLORS = { "HeadColor", "TorsoColor", "LeftArmColor", "RightArmColor", "LeftLegColor", "RightLegColor" }
 
 local available: { Model } = {}
 local random = Random.new()
 local created = 0
 local poolCount = 0
--- Percorre a lista embaralhada, para os primeiros clientes não se repetirem.
-local queue: { number } = {}
 
-local function nextPerson(): number
-	if #queue == 0 then
-		queue = table.clone(CustomerBodies.People)
-		random:Shuffle(queue)
-	end
-	return table.remove(queue) :: number
+local function pick(colors: { string }): Color3
+	return Color3.fromHex(colors[random:NextInteger(1, #colors)])
 end
 
-local function createDescription(outfitId: number, isRare: boolean): HumanoidDescription
+-- O corpo padrão, com as cores sorteadas.
+local function createPerson(): HumanoidDescription
+	local skin, shirt, pants =
+		pick(CustomerConfig.SkinColors), pick(CustomerConfig.ShirtColors), pick(CustomerConfig.PantsColors)
+	local description = Instance.new("HumanoidDescription")
+	description.HeadColor = skin
+	description.TorsoColor = shirt
+	description.LeftArmColor = shirt
+	description.RightArmColor = shirt
+	description.LeftLegColor = pants
+	description.RightLegColor = pants
+	description.HeightScale = random:NextNumber(0.94, 1.06)
+	description.WidthScale = random:NextNumber(0.85, 1)
+	description.DepthScale = description.WidthScale
+	return description
+end
+
+-- Uma fantasia do catálogo; se não carregar, vem uma pessoa comum.
+local function createDescription(outfitId: number?): HumanoidDescription
+	if not outfitId then
+		return createPerson()
+	end
 	local ok, result = pcall(Players.GetHumanoidDescriptionFromOutfitIdAsync, Players, outfitId)
 	if not ok then
-		warn(`[CustomerRigs] Corpo {outfitId} indisponível, usando o padrão: {result}`)
+		warn(`[CustomerRigs] Visual {outfitId} indisponível, usando o padrão: {result}`)
 	end
-	local description: HumanoidDescription = if ok then result else Instance.new("HumanoidDescription")
-	if not isRare then
-		-- Vale para a pele; a roupa já vem pintada no corpo.
-		local skin = Color3.fromHex(CustomerConfig.SkinColors[random:NextInteger(1, #CustomerConfig.SkinColors)])
-		for _, name in BODY_COLORS do
-			(description :: any)[name] = skin
-		end
-		local variation = CustomerBodies.HeightVariation
-		description.HeightScale *= random:NextNumber(1 - variation, 1 + variation)
-	end
-	return description
+	return if ok then result else createPerson()
 end
 
 local function animate(humanoid: Humanoid)
@@ -90,8 +95,10 @@ local function animate(humanoid: Humanoid)
 	end)
 end
 
-local function create(outfitId: number, isRare: boolean): Model
-	local description = createDescription(outfitId, isRare)
+-- outfitId: a fantasia de uma visita rara; sem ele, uma pessoa comum.
+local function create(outfitId: number?): Model
+	local isRare = outfitId ~= nil
+	local description = createDescription(outfitId)
 	local model = Players:CreateHumanoidModelFromDescriptionAsync(description, Enum.HumanoidRigType.R15)
 	created += 1
 	model.Name = `Customer_{created}`
@@ -146,12 +153,12 @@ end
 local function take(isRare: boolean): (Model, boolean)
 	if isRare then
 		local skins = CustomerBodies.Skins
-		return create(skins[random:NextInteger(1, #skins)], true), true
+		return create(skins[random:NextInteger(1, #skins)]), true
 	elseif #available > 0 and (poolCount >= CustomerBodies.PoolSize or random:NextNumber() < 0.5) then
 		return table.remove(available, random:NextInteger(1, #available)) :: Model, false
 	end
 	poolCount += 1
-	return create(nextPerson(), false), true
+	return create(), true
 end
 
 -- ScaleTo nem sempre leva junto a altura do quadril, e o corpo afundaria no chão.
@@ -195,7 +202,7 @@ end
 function CustomerRigs.warm()
 	for _ = 1, CustomerBodies.Warm do
 		poolCount += 1
-		local ok, rig = pcall(create, nextPerson(), false)
+		local ok, rig = pcall(create, nil)
 		if ok then
 			table.insert(available, rig)
 		else

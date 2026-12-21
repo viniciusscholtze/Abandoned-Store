@@ -511,6 +511,10 @@ O teste completo com dois jogadores (trabalho dividido) não foi repetido. As Et
 
 **Ainda não rodados depois da Etapa 8:** as Etapas 1, 5, 6 e 7, a noite inteira e o teste com dois jogadores. A Etapa 2 mudou: são 18 produtos, e a gôndola 3 andou 1,5 stud.
 
+## Ajuste de 21/12/2026
+
+A pedido do usuário, os clientes comuns voltaram ao corpo padrão do Roblox, com pele, camisa e calça sorteadas e as animações padrão. As visitas raras fantasiadas continuam. Etapa 2: 12 de 12.
+
 ## Ideias para o futuro
 
 - ~~Noites com regra própria~~: feito na Etapa 8, com a noite dos sem rosto.

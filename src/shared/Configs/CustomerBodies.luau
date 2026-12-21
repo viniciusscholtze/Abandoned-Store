@@ -1,23 +1,10 @@
 --!strict
 --[[
-	Corpos dos clientes: personagens oficiais do próprio Roblox (conta Roblox, id 1), pelo número do
-	visual (outfit). A lista com a origem de cada um está em docs/BODIES.md.
-
-	People são pessoas comuns, com proporção realista. Skins são as visitas raras.
+	Visitas raras: fantasias oficiais do próprio Roblox (conta Roblox, id 1), pelo número do visual
+	(outfit). A origem de cada uma está em docs/BODIES.md. Os clientes comuns usam o corpo padrão
+	do Roblox, com as cores de CustomerConfig.
 ]]
 local CustomerBodies = {
-	People = {
-		320870661, -- City Life Man
-		320899613, -- City Life Woman
-		320998366, -- Police Officer Nash
-		682901673, -- William "Big Bill" Conner
-		1405375928, -- Noah
-		1405384123, -- Vanessa
-		1566353162, -- Rowdy Mechanic
-		2397262482, -- Paramedic Jumpsuit
-		4793835913, -- Denny
-		4886052516, -- Linlin
-	},
 	Skins = {
 		1662204913, -- Crazy Clown
 		5143130080, -- Fox Mascot
@@ -42,7 +29,6 @@ local CustomerBodies = {
 	PoolSize = 10,
 	-- Quantos já ficam prontos antes de a loja abrir; criar um leva de 1 a 3 segundos.
 	Warm = 4,
-	HeightVariation = 0.05,
 }
 
 return table.freeze(CustomerBodies)
