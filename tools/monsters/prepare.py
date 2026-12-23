@@ -1,9 +1,13 @@
 """Prepara os modelos baixados do Sketchfab para o Roblox.
 
 Cada arquivo de build/monstros/original (ver NAMES) vira uma malha só, com uma textura só e poucas
-faces. Todos saem juntos em build/monstros/Monsters.glb, para uma única importação no Studio.
+faces, em build/monstros/pronto, com fotos de frente e de lado. Todos os prontos saem juntos em
+build/monstros/Monsters.glb, para uma única importação no Studio.
 
-Uso: blender --background --factory-startup --python-exit-code 1 --python tools/monsters/prepare.py [-- pasta]
+Com nomes depois de "--", refaz só esses e junta com os outros já prontos;
+"juntar" só junta.
+
+Uso: blender --background --factory-startup --python-exit-code 1 --python tools/monsters/prepare.py [-- Manager Queue]
 """
 import math
 import sys
@@ -11,13 +15,15 @@ import tempfile
 import zipfile
 from pathlib import Path
 
+import bmesh
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
 ROOT = Path(__file__).resolve().parents[2]
-# Outra pasta pode vir depois de "--".
-FOLDER = Path(sys.argv[sys.argv.index("--") + 1]) if "--" in sys.argv else ROOT / "build" / "monstros"
+ONLY = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
+FOLDER = ROOT / "build" / "monstros"
+READY = FOLDER / "pronto"
 SOURCE = FOLDER / "original"
 OUTPUT = FOLDER / "Monsters.glb"
 
@@ -32,10 +38,19 @@ NAMES = {
     "Cargo": ("head", "spider"),
     "Queue": ("baby", "mutant"),
 }
+# Só as partes com estes materiais ficam: do Gerente, interessa a cabeça.
+KEEP = {
+    "Manager": ("Std_Tongue", "Std_Skin_Head", "Eye_", "Teeth", "Mouth"),
+}
+# Corta o que fica abaixo desta fração da altura.
+CUT = {"Manager": 0.2}
+# Graus em volta do eixo vertical, para os que não vieram de frente.
+TURN = {"WatcherFace": -90, "Crawler": -90}
 # O Roblox aceita até 20 mil triângulos por malha; menos que isso pesa menos no celular.
 TRIANGLES = 9000
 TEXTURE = 1024
-SAMPLES = 24
+# A cor sai limpa com poucas amostras; a sombra das dobras precisa de mais.
+COLOR_SAMPLES, SHADE_SAMPLES = 4, 20
 TYPES = {".glb", ".gltf", ".fbx", ".obj"}
 
 
@@ -74,10 +89,10 @@ def load(path):
         bpy.ops.wm.obj_import(filepath=str(path))
 
 
-def join(name, before):
+def join(name):
     """Junta tudo o que foi importado em uma malha parada, na pose em que veio."""
     graph = bpy.context.evaluated_depsgraph_get()
-    new = [item for item in bpy.data.objects if item not in before]
+    new = list(bpy.data.objects)
     copies = []
     for item in new:
         # O importador de glTF cria uma esfera só para desenhar os ossos.
@@ -120,6 +135,22 @@ def normalize(item):
 def count(item):
     item.data.calc_loop_triangles()
     return len(item.data.loop_triangles)
+
+
+def crop(item, name):
+    names = [material.name if material else "" for material in item.data.materials]
+    dropped = {index for index, text in enumerate(names) if name in KEEP and not text.startswith(KEEP[name])}
+    mesh = bmesh.new()
+    mesh.from_mesh(item.data)
+    bmesh.ops.delete(mesh, geom=[face for face in mesh.faces if face.material_index in dropped], context="FACES")
+    if name in CUT:
+        heights = [vertex.co.z for vertex in mesh.verts]
+        floor = min(heights) + (max(heights) - min(heights)) * CUT[name]
+        everything = mesh.verts[:] + mesh.edges[:] + mesh.faces[:]
+        bmesh.ops.bisect_plane(mesh, geom=everything, plane_co=(0, 0, floor), plane_no=(0, 0, 1), clear_inner=True)
+    mesh.to_mesh(item.data)
+    mesh.free()
+    item.data.transform(Matrix.Rotation(math.radians(TURN.get(name, 0)), 4, "Z"))
 
 
 def reduce(item):
@@ -175,8 +206,11 @@ def paint(item, name):
     mesh.uv_layers["Source"].active_render = True
 
     image = bpy.data.images.new(name, TEXTURE, TEXTURE)
+    cycles = bpy.context.scene.cycles
+    cycles.samples = COLOR_SAMPLES
     color = bake(item, "DIFFUSE", image, pass_filter={"COLOR"})
     glow = bake(item, "EMIT", image)
+    cycles.samples = SHADE_SAMPLES
     shade = bake(item, "AO", image)
     result = np.maximum(color * (0.35 + 0.65 * shade), glow)
     result[:, 3] = 1
@@ -202,63 +236,73 @@ def prepare_scene():
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
-    scene.cycles.samples = SAMPLES
     scene.world = bpy.data.worlds.new("Mundo")
 
 
-def photograph(items):
-    """Uma foto de frente de cada um, para conferir direção, textura e recorte."""
+def photograph(item):
+    """De frente e de lado, para conferir direção, textura e recorte."""
     scene = bpy.context.scene
     camera = bpy.data.objects.new("Câmera", bpy.data.cameras.new("Câmera"))
     camera.data.type = "ORTHO"
+    camera.data.ortho_scale = max(item.dimensions) * 1.1
     scene.collection.objects.link(camera)
     scene.camera = camera
     scene.render.engine = "BLENDER_WORKBENCH"
     scene.display.shading.light = "FLAT"
     scene.display.shading.color_type = "TEXTURE"
     scene.render.resolution_x = scene.render.resolution_y = 512
-    for item in items:
-        for other in items:
-            other.hide_render = other is not item
-        camera.data.ortho_scale = max(item.dimensions.x, item.dimensions.z) * 1.1
-        # O glTF olha para -Y no Blender.
-        camera.matrix_world = Matrix.Translation(item.location + Vector((0, -10, 0))) @ Matrix.Rotation(math.pi / 2, 4, "X")
-        scene.render.filepath = str(FOLDER / f"{item.name}.png")
+    # O glTF olha para -Y no Blender.
+    for view, turn in (("frente", 0), ("lado", math.pi / 2)):
+        facing = Matrix.Rotation(turn, 4, "Z")
+        camera.matrix_world = facing @ Matrix.Translation((0, -10, 0)) @ Matrix.Rotation(math.pi / 2, 4, "X")
+        scene.render.filepath = str(READY / f"{item.name}-{view}.png")
         bpy.ops.render.render(write_still=True)
+
+
+def export(path):
+    bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", use_selection=True, export_animations=False)
+
+
+def prepare(name, path):
+    prepare_scene()
+    with tempfile.TemporaryDirectory(prefix="monstro-", ignore_cleanup_errors=True) as folder:
+        load(unpack(path, folder) if path.suffix.lower() == ".zip" else path)
+        bpy.context.view_layer.update()
+        item = join(name)
+        crop(item, name)
+        normalize(item)
+        total = reduce(item)
+        paint(item, name)
+    item.name = item.data.name = name
+    bpy.context.view_layer.update()
+    export(READY / f"{name}.glb")
+    photograph(item)
+    size = tuple(round(side, 2) for side in item.dimensions)
+    print(f"[monstros] {name}: {path.name}, {total} -> {count(item)} triângulos, medidas {size}", flush=True)
+
+
+def merge():
+    prepare_scene()
+    ready = [name for name in NAMES if (READY / f"{name}.glb").exists()]
+    for index, name in enumerate(ready):
+        bpy.ops.import_scene.gltf(filepath=str(READY / f"{name}.glb"))
+        bpy.context.selected_objects[0].location = (index * 3, 0, 0)
+    bpy.ops.object.select_all(action="SELECT")
+    export(OUTPUT)
+    missing = [name for name in NAMES if name not in ready]
+    print(f"[monstros] {OUTPUT}: {len(ready)} modelos, {OUTPUT.stat().st_size // 1024} KB")
+    print(f"[monstros] faltam: {', '.join(missing) or 'nenhum'}")
 
 
 def main():
     if not SOURCE.is_dir():
         sys.exit(f"Falta a pasta {SOURCE}")
-    prepare_scene()
-    done, missing = [], []
-    for name, words in NAMES.items():
-        path = find_file(words)
-        if not path:
-            missing.append(name)
-            continue
-        before = set(bpy.data.objects)
-        with tempfile.TemporaryDirectory(prefix="monstro-", ignore_cleanup_errors=True) as folder:
-            load(unpack(path, folder) if path.suffix.lower() == ".zip" else path)
-            bpy.context.view_layer.update()
-            item = join(name, before)
-            normalize(item)
-            total = reduce(item)
-            paint(item, name)
-        item.name = item.data.name = name
-        done.append(item)
-        print(f"[monstros] {name}: {path.name}, {total} -> {count(item)} triângulos, medidas {tuple(round(side, 2) for side in item.dimensions)}")
-    for index, item in enumerate(done):
-        item.location = (index * 3, 0, 0)
-    bpy.context.view_layer.update()
-    if done:
-        bpy.ops.object.select_all(action="DESELECT")
-        for item in done:
-            item.select_set(True)
-        bpy.ops.export_scene.gltf(filepath=str(OUTPUT), export_format="GLB", use_selection=True, export_animations=False)
-        photograph(done)
-        print(f"[monstros] {OUTPUT}: {len(done)} modelos, {OUTPUT.stat().st_size // 1024} KB")
-    print(f"[monstros] faltam: {', '.join(missing) or 'nenhum'}")
+    READY.mkdir(exist_ok=True)
+    for name in [] if ONLY == ["juntar"] else ONLY or NAMES:
+        path = find_file(NAMES[name])
+        if path:
+            prepare(name, path)
+    merge()
 
 
 main()
