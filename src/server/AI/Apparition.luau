@@ -87,8 +87,13 @@ function Apparition.lunge(body: Model, target: Vector3, seconds: number)
 	task.wait(seconds + LUNGE_HOLD)
 end
 
--- É a cabeça que precisa estar à vista: a raiz das criaturas fica nos pés.
+-- É a cabeça que precisa estar à vista: a raiz das criaturas fica nos pés. No servidor só a raiz
+-- anda (os membros são de cada cliente), então a altura do rosto é contada a partir dela.
 local function getHead(body: Model): Vector3
+	local height = body:GetAttribute("FaceHeight")
+	if type(height) == "number" and body.PrimaryPart then
+		return body.PrimaryPart.Position + Vector3.new(0, height, 0)
+	end
 	local head = body:FindFirstChild("Head")
 	if head and (head:IsA("Model") or head:IsA("BasePart")) then
 		return head:GetPivot().Position

@@ -23,11 +23,24 @@ Descartados: o que havia na loja do Roblox (a maioria copia The Rake, Smiler, Le
    ```
    "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" --background --factory-startup --python-exit-code 1 --python tools/monsters/prepare.py
    ```
-3. No Studio, com a conta do dono do jogo: importar `Monsters.glb` pelo 3D Importer (uma vez só, os oito juntos) em um lugar vazio e salvar como `build/ImportarMonstros.rbxl`. Depois, `.tools/lune/lune.exe run tools/monsters/extract` grava `assets/Monsters.rbxm`.
+3. No Studio, com a conta do dono do jogo: importar `Monsters.glb` pelo 3D Importer (uma vez só, os oito juntos) em um lugar vazio e salvar como `build/ImportarMonstros.rbxl`. Depois, `.tools/lune/lune.exe run tools/monsters/extract build/ImportarMonstros.rbxl` grava `assets/Monsters.rbxm`.
 4. Acertar tamanho, rosto e direção de cada um em `src/server/Data/CreatureMeshes.luau`. Para conferir: `tools\studio-test.ps1 monstros` mostra todos em fila e o rosto de cada susto.
 
 Do Gerente só entra a cabeça, sem o cabelo, que virava um bloco preto. Para refazer um só: `prepare.py -- Manager`.
 
-Quem veste as criaturas é o `src/server/AI/CreatureDresser.luau`. Gerente, Funcionário e Repositor trocam só a cabeça e continuam mexendo braços e pernas. Rastejante, Carga, A Fila e o Vigia trocam o corpo todo por uma peça só, que se desloca mas não mexe os membros. Um modelo que faltar não quebra nada: aquela criatura fica como era.
+Quem veste as criaturas é o `src/server/AI/CreatureDresser.luau`. Gerente, Funcionário e Repositor trocam só a cabeça e continuam mexendo braços e pernas. Rastejante, Carga, A Fila e o Vigia trocam o corpo todo por uma peça só, com ossos. Um modelo que faltar não quebra nada: aquela criatura fica como era.
 
 Os créditos ficam em `src/shared/Configs/Credits.luau` e aparecem na tela de Opções, só dos modelos em uso.
+
+## Esqueletos e animações
+
+Os quatro de corpo inteiro passam pelo `tools/monsters/rig.py` (no lugar do `prepare.py`), que mantém o esqueleto do arquivo, junta os ossos miúdos aos vizinhos (de até 106 para uns 20) e grava `build/monstros/MonstersRigged.glb` e `src/shared/Modules/CreatureClips.luau`. Importe em um lugar vazio, salve como `build/ImportarEsqueletos.rbxl` e rode o `extract` com ele: só esses quatro são trocados. Os nomes dos ossos ("Queue_Head") não podem mudar depois de importar: a malha os procura pelo nome.
+
+| Monstro | Parado | Andando |
+|---|---|---|
+| Vigia | calculado: respira, balança, a cabeça tomba aos trancos | caminhada do arquivo; rápido, estica os braços |
+| A Fila | animação do arquivo | andar e correr do arquivo |
+| Rastejante | calculado: ajeita as patas, gira a cabeça | calculado: braço e perna opostos |
+| Carga | calculado: tamborila as patas, mexe a língua | calculado: cinco patas em roda |
+
+Quem move os ossos é o `src/client/Controllers/CreatureRig.luau`, no jogo de cada um. A passada acompanha a velocidade, para o pé não escorregar.

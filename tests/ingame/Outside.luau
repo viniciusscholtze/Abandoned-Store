@@ -34,6 +34,7 @@ end
 
 return function()
 	local jumpscares, runners = 0, 0
+	local alwaysBroken = countBroken() -- lâmpadas queimadas de propósito
 	ReplicatedStorage.Remotes.HorrorCue.OnClientEvent:Connect(function(name)
 		jumpscares += if name == "Jumpscare" then 1 else 0
 	end)
@@ -45,7 +46,7 @@ return function()
 		assert(getStalker() == nil, "veio antes de alguém entrar na loja")
 		character:PivotTo(CFrame.new(-13, 3.2, -10))
 		task.wait(1)
-		character:PivotTo(CFrame.new(20, 3, 42))
+		character:PivotTo(CFrame.new(20, 3, 50))
 		local startedAt = os.clock()
 		assert(waitUntil(function()
 			return getStalker() ~= nil
@@ -54,7 +55,7 @@ return function()
 		print(`[TESTE] surgiu após {math.round(os.clock() - startedAt)} s, a {math.round(first)} studs`)
 		local mostBroken, nearest = 0, first
 		assert(waitUntil(function()
-			mostBroken = math.max(mostBroken, countBroken())
+			mostBroken = math.max(mostBroken, countBroken() - alwaysBroken)
 			local stalker = getStalker()
 			if stalker and jumpscares == 0 then
 				local at = stalker.PrimaryPart.Position
@@ -72,7 +73,7 @@ return function()
 			return root.Position.Z < 0
 		end, 6), "não acordou dentro da loja")
 		assert(waitUntil(function()
-			return countBroken() == 0 and getStalker() == nil
+			return countBroken() == alwaysBroken and getStalker() == nil
 		end, 6), "o lado de fora não voltou ao normal")
 	end)
 

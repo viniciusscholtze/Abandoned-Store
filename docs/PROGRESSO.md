@@ -527,11 +527,24 @@ Conferido só fora do Studio (unidade 56 de 56, arquivo 13 de 13, incluindo a ci
 
 ## Monstros esculpidos (23/12/2026)
 
-Os monstros feitos de peças simples deram lugar a oito modelos esculpidos (ver docs/MONSTROS.md). Gerente, Funcionário e Repositor trocaram só a cabeça; Rastejante, Carga, A Fila e o Vigia, o corpo todo, por enquanto sem mexer os membros. No susto do Vigia aparece um rosto que não se vê fora dele. A Carga agora salta até os olhos. Créditos dos autores na tela de Opções.
+Os monstros feitos de peças simples deram lugar a oito modelos esculpidos (ver docs/MONSTROS.md). Gerente, Funcionário e Repositor trocaram só a cabeça; Rastejante, Carga, A Fila e o Vigia, o corpo todo. No susto do Vigia aparece um rosto que não se vê fora dele. A Carga agora salta até os olhos. Créditos dos autores na tela de Opções.
 
 **Pronto desde o primeiro instante:** cada criatura fica montada e desenhada, escondida, em um quadro minúsculo da tela; o susto só a amplia. Montar na hora mostrava um corpo sem rosto por alguns décimos de segundo.
 
 **Conferido no Studio:** tamanho, direção e rosto dos sete, em fila (`monstros`), e o susto do Repositor abrindo já no rosto. **Não conferido:** cada monstro no lugar dele durante uma noite, o peso no celular e a tela de créditos.
+
+## Monstros que se mexem e o lado de fora escuro (23/12/2026)
+
+A pedido do usuário:
+
+- **Os quatro de corpo inteiro ganharam esqueleto e animação** (ver docs/MONSTROS.md).
+- **O Vigia não fica mais parado quando encarado:** continua vindo, bem devagar (OutsideConfig.WatchedSpeed).
+- **Lá fora é escuro de verdade.** A neblina era cinza-clara e iluminava a noite; agora é preta. Dois postes e metade das lâmpadas do posto estão queimados, e a placa, a entrada e o totem brilham menos.
+- **O que só quem sai percebe** (OutdoorsController): passos que seguem os seus e param um instante depois; olhos no escuro, que se fecham quando encarados; lâmpadas que falham (não com "Reduzir luzes piscando").
+
+- **Defeito antigo corrigido:** para saber se alguém encarava o Vigia, o jogo olhava o ponto em que ele surgiu, e não onde ele estava.
+
+Teste do lado de fora no Studio: 2 de 2. A fila de monstros (`monstros`) mostrou os quatro se mexendo e os rostos dos sustos certos. **Não conferido:** uma noite inteira, o celular e o teste completo dos sustos.
 
 ## Ideias para o futuro
 

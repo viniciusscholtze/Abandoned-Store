@@ -22,7 +22,7 @@ local OutsideConfig = {
 	RunnerSpeed = 30,
 
 	AppearDistance = { Min = 36, Max = 66 },
-	Speed = 5.5,
+	Speed = 4,
 	WatchedSpeed = 1.5,
 	-- Quedas de luz com ele por perto, quanto duram e quanto ele avança em cada uma.
 	BeatInterval = { Min = 7, Max = 11 },
