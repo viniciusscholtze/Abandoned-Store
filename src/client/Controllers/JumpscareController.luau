@@ -9,6 +9,7 @@
 	treme menos.
 ]]
 local CollectionService = game:GetService("CollectionService")
+local ContentProvider = game:GetService("ContentProvider")
 local GuiService = game:GetService("GuiService")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -265,6 +266,44 @@ local function recover()
 	tween.Completed:Once(function()
 		blur:Destroy()
 	end)
+end
+
+-- O susto dura menos de um segundo: malhas e texturas precisam estar prontas antes. Baixa tudo e
+-- mantém uma cópia de cada criatura desenhada em um quadro de 2 pixels, para não sair da memória.
+function JumpscareController.Start()
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "JumpscareWarmup"
+	gui.IgnoreGuiInset, gui.ResetOnSpawn, gui.DisplayOrder = true, false, -10
+	local view = Instance.new("ViewportFrame")
+	view.Size = UDim2.fromOffset(2, 2)
+	view.BackgroundTransparency, view.ImageTransparency = 1, 0.99
+	local camera = Instance.new("Camera")
+	camera.CFrame = CFrame.identity
+	camera.Parent = view
+	view.CurrentCamera = camera
+	view.Parent = gui
+	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+
+	-- A cópia é trocada quando o servidor termina de montar a criatura.
+	local function warm(creature: Instance)
+		task.spawn(function()
+			ContentProvider:PreloadAsync({ creature })
+		end)
+		local old = view:FindFirstChild(creature.Name)
+		if old then
+			old:Destroy()
+		end
+		local copy = creature:Clone()
+		if copy:IsA("Model") then
+			copy:PivotTo(CFrame.new(0, -4, -12) * CFrame.Angles(0, math.pi, 0))
+		end
+		copy.Parent = view
+	end
+	local copies = ReplicatedStorage:WaitForChild("CreatureCopies")
+	copies.ChildAdded:Connect(warm)
+	for _, creature in copies:GetChildren() do
+		warm(creature)
+	end
 end
 
 -- creatureName: o nome da criatura (ver ReplicatedStorage.CreatureCopies). blackSeconds: quanto a
