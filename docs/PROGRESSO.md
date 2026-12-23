@@ -525,6 +525,10 @@ A pedido do usuário, os clientes comuns voltaram ao corpo padrão do Roblox, co
 
 Conferido só fora do Studio (unidade 56 de 56, arquivo 13 de 13, incluindo a circulação a pé até cada pilha). O usuário testa no jogo.
 
+## Monstros esculpidos (em andamento, 23/12/2026)
+
+O jogo já aceita modelos esculpidos no lugar dos monstros feitos de peças simples (ver docs/MONSTROS.md), e o preparo no Blender está pronto. **Faltam** baixar os modelos, importar no Studio e acertar as medidas. O preparo foi testado com dois modelos falsos; o encaixe no jogo só passou pela checagem de tipos, porque ainda não há modelo para vestir.
+
 ## Ideias para o futuro
 
 - ~~Noites com regra própria~~: feito na Etapa 8, com a noite dos sem rosto.

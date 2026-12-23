@@ -116,6 +116,30 @@ local function createFlashRow(order: number): Frame
 	return row
 end
 
+-- A licença dos modelos dos monstros exige o crédito (ver Configs/Credits). Fica ao lado da folha,
+-- que no celular já ocupa a altura toda.
+local function showCredits(screen: ScreenGui)
+	local list = ReplicatedStorage.SessionState:GetAttribute("Credits")
+	if not list or list == "" then
+		return
+	end
+	local label = Create("TextLabel", {
+		Name = "Credits",
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 12, 0.5, 0),
+		Size = UDim2.fromOffset(200, 420),
+		BackgroundTransparency = 1,
+		FontFace = Theme.Regular,
+		TextSize = 14,
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextColor3 = Theme.LightMuted,
+		Text = Text.get("menu.credits", { list = list }),
+		Parent = screen,
+	})
+	ScreenScale.attach(label)
+end
+
 function SettingsController.Start()
 	local title = ModalScreen.createText(1, Theme.Bold, 28, Theme.Ink)
 	title.Text = Text.get("menu.title")
@@ -126,6 +150,7 @@ function SettingsController.Start()
 	table.insert(rows, createFlashRow(#VOLUMES + 2))
 	local screen = playerGui:WaitForChild("MenuUI") :: ScreenGui
 	local modal = ModalScreen.new(screen, Vector2.new(480, 530), rows)
+	showCredits(screen)
 	local function toggle()
 		if modal:IsOpen() then
 			modal:Close()

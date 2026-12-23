@@ -40,6 +40,7 @@
       "Creatures": { "$path": "assets/Creatures.rbxm" },
       "Vehicles": { "$path": "assets/Vehicles.rbxm" },
       "Maps": { "$className": "Folder" },
+      "Monsters": { "$path": { "optional": "assets/Monsters.rbxm" } },
       "Messes": { "$path": "assets/Messes.rbxm" },
       "ProductModels": { "$className": "Folder" }
     },

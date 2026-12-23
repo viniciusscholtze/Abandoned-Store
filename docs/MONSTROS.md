@@ -1,6 +1,6 @@
-# Modelos candidatos para os monstros
+# Modelos dos monstros
 
-Pesquisa de 22/12/2026. Nada foi baixado nem posto no jogo. Todos estão no Sketchfab com licença CC Attribution (CC-BY): podem ser usados em jogo, inclusive com lucro, **com crédito ao autor**. Licença, autor e número de faces conferidos na página de cada um.
+Pesquisa de 22/12/2026, aprovada pelo usuário em 23/12/2026. **Ainda não baixados nem importados:** sem `assets/Monsters.rbxm`, o jogo usa as criaturas de antes. Todos estão no Sketchfab com licença CC Attribution (CC-BY): podem ser usados em jogo, inclusive com lucro, **com crédito ao autor**. Licença, autor e número de faces conferidos na página de cada um.
 
 | Monstro | Modelo | Autor | Faces | Página |
 |---|---|---|---|---|
@@ -14,3 +14,18 @@ Pesquisa de 22/12/2026. Nada foi baixado nem posto no jogo. Todos estão no Sket
 | A Fila | Three-Head Baby Mutant | LxNazarov | 16.346 | https://sketchfab.com/3d-models/a769a92a263d47488b8fb2136c2759fb |
 
 Descartados: o que havia na loja do Roblox (a maioria copia The Rake, Smiler, Left 4 Dead e outros, ou não diz a origem) e os "Nightmare Creature" do Sketchfab, que são cópias de um pacote pago.
+
+## Como entram no jogo
+
+1. Baixar cada modelo na página dele (precisa de conta no Sketchfab; de preferência em **glTF/GLB**) e pôr os arquivos em `build/monstros/original`, sem mudar o nome.
+2. Preparar no Blender: solda as faces, reduz para até 9 mil triângulos, junta tudo em uma malha e uma textura de 1024 e grava `build/monstros/Monsters.glb`, com uma foto de frente de cada um.
+
+   ```
+   "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" --background --factory-startup --python-exit-code 1 --python tools/monsters/prepare.py
+   ```
+3. No Studio, com a conta do dono do jogo: importar `Monsters.glb` pelo 3D Importer (uma vez só, os oito juntos) e salvar o modelo importado em `assets/Monsters.rbxm`.
+4. Acertar tamanho, rosto e direção de cada um em `src/server/Data/CreatureMeshes.luau`. Os valores de hoje são estimados pelas fotos.
+
+Quem veste as criaturas é o `src/server/AI/CreatureDresser.luau`. Gerente, Funcionário e Repositor trocam só a cabeça e continuam mexendo braços e pernas. Rastejante, Carga, A Fila e o Vigia trocam o corpo todo por uma peça só, que se desloca mas não mexe os membros. Um modelo que faltar não quebra nada: aquela criatura fica como era.
+
+Os créditos ficam em `src/shared/Configs/Credits.luau` e aparecem na tela de Opções, só dos modelos em uso.

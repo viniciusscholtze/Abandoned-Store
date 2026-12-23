@@ -13,6 +13,7 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local CreatureLooks = require(ServerScriptService.Data.CreatureLooks)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local CreatureDresser = require(script.Parent.CreatureDresser)
 
 type Look = CreatureLooks.Look
 type Joint = { Name: string, Parent: string, Child: string }
@@ -509,10 +510,13 @@ local function publish(template: Model)
 	if old then
 		old:Destroy()
 	end
-	template:Clone().Parent = copies
+	local copy = template:Clone()
+	CreatureDresser.dressScare(copy)
+	copy.Parent = copies
 end
 
 function CreatureBuilder.Init()
+	CreatureDresser.Init()
 	for _, template in ServerStorage.Creatures:GetChildren() do
 		if template:IsA("Model") then
 			publish(template)
@@ -530,6 +534,7 @@ function CreatureBuilder.Start()
 				if not ok then
 					warn(`[CreatureBuilder] {name} ficou com o modelo simples: {problem}`)
 				end
+				CreatureDresser.dress(template)
 				publish(template)
 			end)
 		end

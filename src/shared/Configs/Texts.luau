@@ -239,6 +239,7 @@ local Texts: { [string]: string } = {
 	["menu.Horror"] = "Terror",
 	["menu.Music"] = "Música",
 	["menu.ReduceFlashes"] = "Reduzir luzes piscando",
+	["menu.credits"] = "Modelos 3D (Sketchfab, licença CC BY 4.0, adaptados):\n\n{list}",
 	["menu.on"] = "Ligado",
 	["menu.off"] = "Desligado",
 

@@ -133,10 +133,14 @@ local ACTS: { [string]: Act } = {
 }
 
 type Feature = { Part: BasePart, Offset: CFrame, Size: Vector3, IsMouth: boolean }
+-- Cabeça esculpida (ver AI/CreatureDresser): a boca não abre, então o rosto inteiro se estica.
+local STRETCH = 0.3
 type Puppet = {
 	Model: Model,
 	ToRoot: CFrame, -- do rosto para a raiz
 	Features: { Feature },
+	Sculpt: Feature?,
+	IsSculpted: boolean,
 	MouthY: number,
 	Arms: { { Limb: Model, Offset: CFrame } },
 }
@@ -154,6 +158,7 @@ local function createPuppet(body: Model): Puppet?
 		copy:RemoveTag(tag)
 	end
 	local features: { Feature } = {}
+	local sculpt: Feature? = nil
 	local mouthSum, mouthCount = 0, 0
 	for _, part in (copy:FindFirstChild("Head") :: Instance):GetChildren() do
 		if part:IsA("BasePart") and part.Name == "Feature" then
@@ -164,6 +169,8 @@ local function createPuppet(body: Model): Puppet?
 				mouthSum += offset.Y
 				mouthCount += 1
 			end
+		elseif part:IsA("BasePart") and part:GetAttribute("Stretches") then
+			sculpt = { Part = part, Offset = face.CFrame:ToObjectSpace(part.CFrame), Size = part.Size, IsMouth = false }
 		end
 	end
 	local arms = {}
@@ -177,6 +184,8 @@ local function createPuppet(body: Model): Puppet?
 		Model = copy,
 		ToRoot = face.CFrame:ToObjectSpace(root.CFrame),
 		Features = features,
+		Sculpt = sculpt,
+		IsSculpted = copy:FindFirstChild("Sculpt", true) ~= nil,
 		MouthY = if mouthCount > 0 then mouthSum / mouthCount else 0,
 		Arms = arms,
 	}
@@ -195,6 +204,15 @@ local function pose(puppet: Puppet, shot: Shot, shakeScale: number)
 		arm.Limb:PivotTo(root * arm.Offset * CFrame.Angles(shot.Arms or 0, 0, 0))
 	end
 	local open = shot.Open or 1
+	local sculpt = puppet.Sculpt
+	if sculpt then
+		local stretch, offset = 1 + (open - 1) * STRETCH, sculpt.Offset
+		sculpt.Part.CFrame = face * (offset.Rotation + offset.Position * Vector3.new(1, stretch, 1))
+		-- O arquivo pode vir deitado: estica o lado que ficou na vertical.
+		local up = offset:VectorToObjectSpace(Vector3.yAxis)
+		local axis = Vector3.new(math.abs(up.X), math.abs(up.Y), math.abs(up.Z))
+		sculpt.Part.Size = sculpt.Size * (Vector3.one + axis * (stretch - 1))
+	end
 	for _, feature in puppet.Features do
 		local part = feature.Part
 		part.Transparency = if shot.IsBlank then 1 else 0
@@ -275,7 +293,8 @@ function JumpscareController.play(creatureName: string, blackSeconds: number)
 			break
 		end
 		local shot = act.Play(time)
-		if not hasScreamed and not shot.IsBlank then
+		local isBlank = shot.IsBlank and not puppet.IsSculpted
+		if not hasScreamed and not isBlank then
 			hasScreamed = true
 			AudioController.play(act.Sound)
 			AudioController.play("Stinger")
@@ -283,7 +302,7 @@ function JumpscareController.play(creatureName: string, blackSeconds: number)
 		end
 		pose(puppet, shot, shakeScale)
 		black.Visible = shot.IsCut == true and allowsFlashes
-		local isFlash = allowsFlashes and not shot.IsBlank and time % FLASH_SECONDS < FLASH_ON
+		local isFlash = allowsFlashes and not isBlank and time % FLASH_SECONDS < FLASH_ON
 		view.ImageColor3 = if isFlash then FLASH_COLOR else Color3.new(1, 1, 1)
 		RunService.RenderStepped:Wait()
 	end
