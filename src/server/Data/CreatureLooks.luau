@@ -43,7 +43,7 @@ local Looks: { [string]: Look } = {
 		Body = SLENDER,
 		Head = ZOMBIE,
 		KeepsFace = true,
-		Colors = { Torso = "18422A", Sleeves = "6E6A5C", Arms = "6A6A66", Legs = "191A1D", Feet = "0B0B0C", Head = "77766F" },
+		Colors = { Torso = "18422A", Sleeves = "6E6A5C", Arms = "5E302A", Legs = "191A1D", Feet = "0B0B0C", Head = "5E302A" },
 		Scale = {
 			Head = Vector3.new(1.35, 1.45, 1.35),
 			Torso = Vector3.new(1.05, 1.15, 1.05),
@@ -68,7 +68,7 @@ local Looks: { [string]: Look } = {
 	-- Alto demais para a própria sala, de terno, com o pescoço comprido demais.
 	Manager = {
 		Body = SLENDER,
-		Colors = { Torso = "131318", Sleeves = "131318", Arms = "131318", Legs = "101014", Feet = "060607", Head = "B4AA9C" },
+		Colors = { Torso = "131318", Sleeves = "131318", Arms = "131318", Legs = "101014", Feet = "060607", Head = "6B4C41" },
 		Scale = {
 			Head = Vector3.new(1.15, 1.5, 1.15),
 			Torso = Vector3.new(1.15, 1.4, 1),

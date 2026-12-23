@@ -27,7 +27,7 @@ export type Fit = {
 local Meshes: { [string]: { Fit } } = {
 	Manager = { { Mesh = "Manager", Covers = "Head", Height = 1.05, Face = Vector3.new(0, 0.05, 0), FaceSize = 0.85 } },
 	Employee = {
-		{ Mesh = "Employee", Covers = "Head", Height = 1.2, Face = Vector3.new(0, 0, 0.16), FaceSize = 1, KeepsHead = true },
+		{ Mesh = "Employee", Covers = "Head", Height = 1.3, Face = Vector3.new(0, 0, 0.36), FaceSize = 1, KeepsHead = true },
 	},
 	Stocker = { { Mesh = "Stocker", Covers = "Head", Height = 1.05, Face = Vector3.zero, FaceSize = 0.9 } },
 	Watcher = {
@@ -35,9 +35,9 @@ local Meshes: { [string]: { Fit } } = {
 		{ Mesh = "WatcherFace", Covers = "Head", Height = 1, Face = Vector3.new(0, 0.11, -0.05), FaceSize = 0.8, ScareOnly = true },
 	},
 	Crawler = {
-		{ Mesh = "Crawler", Covers = "Body", Height = 3.2, Face = Vector3.new(0, 0.34, -0.8), FaceSize = 0.3, OnCeiling = true },
+		{ Mesh = "Crawler", Covers = "Body", Height = 3.2, Face = Vector3.new(-0.05, 0.3, -0.8), FaceSize = 0.36, OnCeiling = true },
 	},
-	Cargo = { { Mesh = "Cargo", Covers = "Body", Height = 3, Face = Vector3.new(0, 0.06, -0.32), FaceSize = 0.5 } },
+	Cargo = { { Mesh = "Cargo", Covers = "Body", Height = 3.6, Face = Vector3.new(0.05, 0.06, -0.32), FaceSize = 0.5 } },
 	Queue = { { Mesh = "Queue", Covers = "Body", Height = 9.5, Face = Vector3.new(0, 0.27, -0.22), FaceSize = 0.32 } },
 }
 

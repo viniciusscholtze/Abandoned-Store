@@ -16,6 +16,7 @@
 	  lune run tools/build-variant hunt     build/AbandonedStoreCacada.rbxl: a caçada em menos de 1 min
 	  lune run tools/build-variant multi 3  build/TesteMultijogador.rbxl: com 3 jogadores
 	  lune run tools/build-variant rescue 2 build/TesteResgate.rbxl: só cair, resgatar e morrer
+	  lune run tools/build-variant monstros build/TesteMonstros.rbxl: as criaturas em fila e os rostos dos sustos
 	  lune run tools/build-variant remote   build/AbandonedStoreRemoto.rbxl: câmera para acesso remoto
 ]]
 local fs = require("@lune/fs")
@@ -290,6 +291,15 @@ VARIANTS = {
 			game:GetService("ServerScriptService"):SetAttribute("OnlyRescue", true)
 		end,
 	},
+	-- Todas as criaturas em fila e os rostos dos sustos, para conferir medidas.
+	monstros = {
+		Output = "build/TesteMonstros.rbxl",
+		Apply = function(game, scripts)
+			removeHorror(game)
+			addScript(scripts, "LocalScript", "Lineup", "tools/demo/Lineup.client.luau")
+			addScript(game:GetService("ServerScriptService"), "Script", "Lineup", "tools/demo/Lineup.server.luau")
+		end,
+	},
 	remote = {
 		Output = "build/AbandonedStoreRemoto.rbxl",
 		Apply = function(game, scripts)
@@ -301,7 +311,7 @@ VARIANTS = {
 }
 
 local variant = VARIANTS[process.args[1]]
-assert(variant, "informe a variante: stage1, stage2, stage3, stage5, stage6, stage7, stage8, sustos, outside, perf, hunt, night, night4, multi, rescue ou remote")
+assert(variant, "informe a variante: stage1, stage2, stage3, stage5, stage6, stage7, stage8, sustos, monstros, outside, perf, hunt, night, night4, multi, rescue ou remote")
 
 local game = roblox.deserializePlace(fs.readFile("build/AbandonedStore.rbxl"))
 variant.Apply(game, game:GetService("StarterPlayer"):FindFirstChild("StarterPlayerScripts"))

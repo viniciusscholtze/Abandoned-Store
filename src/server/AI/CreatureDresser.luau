@@ -95,7 +95,8 @@ local function wear(model: Model, fit: Fit, source: MeshPart)
 			end
 		end
 		if fit.KeepsHead then
-			old.Name = "Skull"
+			-- Preta: é o que se vê pelos olhos da máscara.
+			old.Name, old.Color = "Skull", Color3.new()
 			for _, child in head:GetChildren() do
 				if child.Name == "Feature" then
 					child:Destroy()
