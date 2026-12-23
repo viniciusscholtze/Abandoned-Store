@@ -50,13 +50,12 @@ end
 
 local function addSculpt(source: MeshPart, size: Vector3, cframe: CFrame, parent: Instance): MeshPart
 	local part = source:Clone()
-	for _, child in part:GetChildren() do
-		if not child:IsA("SurfaceAppearance") then
-			child:Destroy()
-		end
-	end
 	part.Name = "Sculpt"
-	part.Size, part.CFrame = size, cframe
+	-- Pelo modelo, e não por Size, para os ossos crescerem junto com a malha.
+	local holder = Instance.new("Model")
+	part.Parent = holder
+	holder:ScaleTo(size.Y / source.Size.Y)
+	part.CFrame = cframe
 	part.Transparency = 0
 	hold(part, parent)
 	return part

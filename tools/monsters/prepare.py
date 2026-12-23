@@ -89,7 +89,7 @@ def load(path):
         bpy.ops.wm.obj_import(filepath=str(path))
 
 
-def join(name):
+def join(name, keep=False):
     """Junta tudo o que foi importado em uma malha parada, na pose em que veio."""
     graph = bpy.context.evaluated_depsgraph_get()
     new = list(bpy.data.objects)
@@ -98,7 +98,8 @@ def join(name):
         # O importador de glTF cria uma esfera só para desenhar os ossos.
         if item.type != "MESH" or item.hide_get() or not item.visible_get():
             continue
-        mesh = bpy.data.meshes.new_from_object(item.evaluated_get(graph), depsgraph=graph)
+        evaluated = item.evaluated_get(graph)
+        mesh = bpy.data.meshes.new_from_object(evaluated, preserve_all_data_layers=True, depsgraph=graph)
         mesh.transform(item.matrix_world)
         if mesh.uv_layers:
             # Com nomes iguais, os mapas não se separam ao juntar.
@@ -108,10 +109,13 @@ def join(name):
             mesh.uv_layers[0].name = "Source"
         copy = bpy.data.objects.new(name, mesh)
         bpy.context.collection.objects.link(copy)
+        # Quais ossos movem cada ponto; só importa para quem tem esqueleto (ver rig.py).
+        for group in item.vertex_groups if not copy.vertex_groups else ():
+            copy.vertex_groups.new(name=group.name)
         copies.append(copy)
     if not copies:
         raise RuntimeError("o arquivo não tem nenhuma malha visível")
-    for item in new:
+    for item in [] if keep else new:
         bpy.data.objects.remove(item)
     bpy.ops.object.select_all(action="DESELECT")
     for copy in copies:
@@ -123,13 +127,14 @@ def join(name):
 
 
 def normalize(item):
-    """Altura 1, com o centro na origem."""
+    """Altura 1, com o centro na origem. Devolve a transformação."""
     points = np.empty(len(item.data.vertices) * 3)
     item.data.vertices.foreach_get("co", points)
     points = points.reshape(-1, 3)
     low, high = points.min(axis=0), points.max(axis=0)
-    size = Matrix.Scale(1 / max(high[2] - low[2], 1e-6), 4)
-    item.data.transform(size @ Matrix.Translation(-Vector((low + high) / 2)))
+    fit = Matrix.Scale(1 / max(high[2] - low[2], 1e-6), 4) @ Matrix.Translation(-Vector((low + high) / 2))
+    item.data.transform(fit)
+    return fit
 
 
 def count(item):
@@ -138,6 +143,7 @@ def count(item):
 
 
 def crop(item, name):
+    """Tira o que não interessa e vira o modelo de frente. Devolve o giro."""
     names = [material.name if material else "" for material in item.data.materials]
     dropped = {index for index, text in enumerate(names) if name in KEEP and not text.startswith(KEEP[name])}
     mesh = bmesh.new()
@@ -150,7 +156,9 @@ def crop(item, name):
         bmesh.ops.bisect_plane(mesh, geom=everything, plane_co=(0, 0, floor), plane_no=(0, 0, 1), clear_inner=True)
     mesh.to_mesh(item.data)
     mesh.free()
-    item.data.transform(Matrix.Rotation(math.radians(TURN.get(name, 0)), 4, "Z"))
+    turn = Matrix.Rotation(math.radians(TURN.get(name, 0)), 4, "Z")
+    item.data.transform(turn)
+    return turn
 
 
 def reduce(item):
@@ -305,4 +313,5 @@ def main():
     merge()
 
 
-main()
+if __name__ == "__main__":
+    main()

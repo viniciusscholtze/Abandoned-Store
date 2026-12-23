@@ -379,19 +379,21 @@ local function buildBackRooms(root)
 	Kit.document(memo, "ManagerMemo", "object.memo")
 end
 
-local function buildLamp(parent, x, z)
+-- isDead: queimado; fica apagado a noite toda.
+local function buildLamp(parent, x, z, isDead)
 	local lamp = Kit.model(parent, "Lamp")
 	Kit.box(lamp, "Foot", x - 0.8, x + 0.8, -0.3, 1, z - 0.8, z + 0.8, Styles.Sidewalk)
 	Kit.box(lamp, "Pole", x - 0.25, x + 0.25, 1, 22, z - 0.25, z + 0.25, Styles.DarkMetal)
 	Kit.box(lamp, "Head", x - 2, x + 2, 22, 22.5, z - 1, z + 1, Styles.DarkMetal)
-	Kit.fixture(
+	local bulb = Kit.fixture(
 		lamp,
 		"Parking",
 		Vector3.new(3.4, 0.15, 1.4),
 		CFrame.new(x, 21.9, z),
 		Color3.fromRGB(255, 214, 160),
-		{ Class = "SpotLight", Range = 44, Angle = 110, Brightness = 1.6, Shadows = true }
+		{ Class = "SpotLight", Range = 40, Angle = 78, Brightness = 0.9, Shadows = true }
 	)
+	bulb:SetAttribute("Broken", if isDead then true else nil)
 end
 
 -- Cobertura, ilhas, bombas e o totem de preços.
@@ -409,14 +411,16 @@ local function buildStation(root)
 		end
 		Props.fuelPump(station, number, island, PUMP_Z)
 		for _, z in { PUMP_Z - 5, PUMP_Z + 5 } do
-			Kit.fixture(
+			local bulb = Kit.fixture(
 				station,
 				"Station",
 				Vector3.new(4, 0.15, 2),
 				CFrame.new(x, 14.9, z),
 				Color3.fromRGB(226, 240, 226),
-				{ Class = "SpotLight", Range = 24, Angle = 130, Brightness = 1.5, Shadows = number == 2 }
+				{ Class = "SpotLight", Range = 22, Angle = 96, Brightness = 0.85, Shadows = number == 2 }
 			)
+			-- Uma lâmpada boa por bomba: dá para abastecer, e o resto é escuro.
+			bulb:SetAttribute("Broken", if z > PUMP_Z then true else nil)
 		end
 	end
 	Decor.priceTotem(station, 50, 56)
@@ -441,19 +445,19 @@ local function buildExterior(root)
 		Vector3.new(10, 0.15, 1),
 		CFrame.new(-13, 9.5, 4),
 		Color3.fromRGB(248, 250, 240),
-		{ Class = "PointLight", Range = 22, Brightness = 1 }
+		{ Class = "PointLight", Range = 17, Brightness = 0.6 }
 	)
 	local sign = Kit.box(exterior, "StoreSign", -31, 9, 11.5, 17, 0.5, 1.1, Styles.Green)
 	Kit.label(sign, { Enum.NormalId.Back }, "GREEN MARKET", {
 		TextSize = 160,
 		LightInfluence = 0,
-		Brightness = 2,
+		Brightness = 0.55,
 		MaxDistance = 400,
 	})
 
-	buildLamp(exterior, -57, 58)
+	buildLamp(exterior, -57, 58, true)
 	buildLamp(exterior, -16, 56)
-	buildLamp(exterior, 50, 18)
+	buildLamp(exterior, 50, 18, true)
 	buildLamp(exterior, -34, 18)
 
 	-- Grade visível de 8 studs, com barreira invisível acima para ninguém sair do mapa.
@@ -502,7 +506,7 @@ local function buildExterior(root)
 		Vector3.new(0.5, 0.5, 1),
 		CFrame.new(-32.8, 9, -14),
 		Color3.fromRGB(255, 196, 120),
-		{ Class = "PointLight", Range = 20, Brightness = 0.6 }
+		{ Class = "PointLight", Range = 15, Brightness = 0.4 }
 	)
 end
 

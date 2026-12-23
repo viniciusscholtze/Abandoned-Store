@@ -281,7 +281,7 @@ function Decor.priceTotem(parent, x, z)
 	Kit.label(board, { Enum.NormalId.Front, Enum.NormalId.Back }, "GREEN\nMARKET\n\nGASOLINA\n5,89\nETANOL\n3,99", {
 		TextSize = 44,
 		LightInfluence = 0,
-		Brightness = 1.6,
+		Brightness = 0.5,
 		MaxDistance = 300,
 	})
 	glow(board, Color3.fromRGB(170, 226, 180), 22, 0.8)

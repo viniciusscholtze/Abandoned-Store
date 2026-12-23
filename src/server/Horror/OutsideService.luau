@@ -236,6 +236,8 @@ local function stalk(current: Excursion, prey: Observers.Observer, dt: number)
 		current.NextBeat = current.Seconds + between(OutsideConfig.BeatInterval)
 	elseif Observers.isSeen(Apparition.getHead(body), SIGHT, { body }) then
 		current.Watched += dt
+		HunterMotion.walk(motion, prey.Position, OutsideConfig.WatchedSpeed, dt)
+		HunterMotion.turn(motion, prey.Position, 1)
 	else
 		HunterMotion.walk(motion, prey.Position, OutsideConfig.Speed, dt)
 		HunterMotion.turn(motion, prey.Position, 1)

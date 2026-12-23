@@ -4,8 +4,9 @@
 	relação a ela: respiração lenta, tremores curtos e, quando notada (atributo Noticed), a
 	cabeça se vira. Com MoveTo, a raiz inteira se desloca (ver Horror/Visitors).
 
-	O Funcionário é o único que anda: o servidor move a raiz aos passos, e aqui ela é suavizada e
-	as pernas acompanham a velocidade. O atributo State muda a postura (ver AI/Hunter).
+	O Funcionário e os esculpidos de corpo inteiro andam: o servidor move a raiz aos passos, e aqui
+	ela é suavizada e as pernas acompanham a velocidade. No Funcionário, o atributo State muda a
+	postura (ver AI/Hunter); os outros têm ossos, movidos pelo CreatureRig.
 ]]
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,13 +15,14 @@ local RunService = game:GetService("RunService")
 local HuntConfig = require(ReplicatedStorage.Configs.HuntConfig)
 local Tags = require(ReplicatedStorage.Configs.Tags)
 local AudioController = require(script.Parent.AudioController)
+local CreatureRig = require(script.Parent.CreatureRig)
 
 local CreatureController = {}
 
 type Limb = { Model: Model, Offset: CFrame, Phase: number }
 -- Só do que anda: onde é mostrado, a que velocidade e em que ponto da passada.
 type Gait = { Shown: CFrame, Speed: number, Stride: number }
-type Creature = { Root: BasePart, Limbs: { Limb }, NoticedAt: number?, IsFaceLit: boolean?, Gait: Gait? }
+type Creature = { Root: BasePart, Limbs: { Limb }, NoticedAt: number?, IsFaceLit: boolean?, Gait: Gait?, Rig: CreatureRig.Rig? }
 
 local creatures: { [Model]: Creature } = {}
 
@@ -50,8 +52,9 @@ local function bind(instance: Instance)
 			})
 		end
 	end
-	local gait = if model.Name == HuntConfig.CreatureId then { Shown = root.CFrame, Speed = 0, Stride = 0 } else nil
-	creatures[model] = { Root = root, Limbs = limbs, NoticedAt = nil, Gait = gait }
+	local rig = CreatureRig.new(model)
+	local gait = if rig or model.Name == HuntConfig.CreatureId then { Shown = root.CFrame, Speed = 0, Stride = 0 } else nil
+	creatures[model] = { Root = root, Limbs = limbs, NoticedAt = nil, Gait = gait, Rig = rig }
 end
 
 local function getRoot(model: Model, creature: Creature): CFrame
@@ -127,7 +130,16 @@ local function getPose(name: string, limb: string, time: number, sinceNoticed: n
 	return CFrame.Angles(breath * 3 + twitch + reach, 0, breath * 2)
 end
 
+-- Quão rápido vai de onde está até MoveTo.
+local function getMoveSpeed(model: Model, creature: Creature): number
+	local target = model:GetAttribute("MoveTo") :: CFrame
+	local seconds = math.max(model:GetAttribute("MoveSeconds") :: number, 0.05)
+	local isOver = workspace:GetServerTimeNow() > (model:GetAttribute("MoveStartedAt") :: number) + seconds
+	return if isOver then 0 else (target.Position - creature.Root.Position).Magnitude / seconds
+end
+
 local SMOOTHING = 14
+local RIG_RANGE = 150 -- mais longe que isto, os ossos ficam parados
 local STRIDE_PER_STUD = 0.75 -- radianos da passada por stud andado
 local LEAN = { Chase = 0.3, Return = 0.12, Search = 0.1 } :: { [string]: number }
 
@@ -193,6 +205,17 @@ local function update()
 		local root = if gait and not isMoving then advance(gait, creature.Root, dt) else getRoot(model, creature)
 		if gait and isMoving then
 			gait.Shown = creature.Root.CFrame
+		end
+		local rig = creature.Rig
+		if rig and gait then
+			local isNear = (root.Position - workspace.CurrentCamera.CFrame.Position).Magnitude < RIG_RANGE
+			if isNear then
+				CreatureRig.update(rig, if isMoving then getMoveSpeed(model, creature) else gait.Speed, dt)
+			end
+			for _, limb in creature.Limbs do
+				limb.Model:PivotTo(root * limb.Offset)
+			end
+			continue
 		end
 		local sinceNoticed = now - (creature.NoticedAt or now)
 		for _, limb in creature.Limbs do
