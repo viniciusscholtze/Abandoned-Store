@@ -45,6 +45,7 @@ local FLASH_SECONDS, FLASH_ON = 0.34, 0.07
 local FLASH_COLOR = Color3.fromRGB(255, 78, 66)
 
 local random = Random.new()
+local isPlaying = false
 
 -- De a até b enquanto time vai de from a to, com arranque brusco.
 local function rush(time: number, from: number, to: number, a: number, b: number): number
@@ -225,49 +226,12 @@ local function pose(puppet: Puppet, shot: Shot, shakeScale: number)
 	end
 end
 
--- Um quadro por criatura, com ela já montada. Fora do susto fica minúsculo e quase transparente, mas
--- desenhado: assim malhas e texturas não saem da memória, e o primeiro instante já mostra o rosto.
-type Stage = { View: ViewportFrame, Puppet: Puppet }
-local stages: { [string]: Stage } = {}
-local playing: string? = nil
-
-local gui = Instance.new("ScreenGui")
-gui.Name = "Jumpscare"
-gui.IgnoreGuiInset, gui.ResetOnSpawn = true, false
-gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-local black = Instance.new("Frame")
-black.Size = UDim2.fromScale(1, 1)
-black.BackgroundColor3 = Color3.new()
-black.BorderSizePixel = 0
-black.ZIndex = 3
-black.Visible = false
-black.Parent = gui
-
-local HIDDEN_ORDER, SCARE_ORDER, HIDDEN_SIZE = -10, 1000, 48
-local RESTING: Shot = { At = Vector3.new(0, 0, 1.6) }
-
-local function hide(stage: Stage)
-	local view = stage.View
-	view.Size, view.ZIndex = UDim2.fromOffset(HIDDEN_SIZE, HIDDEN_SIZE), 1
-	view.BackgroundTransparency, view.ImageTransparency = 1, 0.99
-	view.ImageColor3 = Color3.new(1, 1, 1)
-	pose(stage.Puppet, RESTING, 0)
-end
-
-local function reveal(stage: Stage)
-	local view = stage.View
-	view.Size, view.ZIndex = UDim2.fromScale(1, 1), 2
-	view.BackgroundTransparency, view.ImageTransparency = 0, 0
-	gui.DisplayOrder = SCARE_ORDER
-end
-
-local function createStage(body: Model): Stage?
-	local puppet = createPuppet(body)
-	if not puppet then
-		return nil
-	end
+local function createScreen(): (ScreenGui, ViewportFrame, Frame)
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "Jumpscare"
+	gui.IgnoreGuiInset, gui.ResetOnSpawn, gui.DisplayOrder = true, false, 1000
 	local view = Instance.new("ViewportFrame")
-	view.Name = body.Name
+	view.Size = UDim2.fromScale(1, 1)
 	view.BackgroundColor3 = Color3.new()
 	view.BorderSizePixel = 0
 	-- Luz de baixo para cima, como uma lanterna no queixo.
@@ -279,11 +243,15 @@ local function createStage(body: Model): Stage?
 	camera.CFrame = CFrame.identity
 	camera.Parent = view
 	view.CurrentCamera = camera
-	puppet.Model.Parent = view
-	local stage = { View = view, Puppet = puppet }
-	hide(stage)
 	view.Parent = gui
-	return stage
+	local black = Instance.new("Frame")
+	black.Size = UDim2.fromScale(1, 1)
+	black.BackgroundColor3 = Color3.new()
+	black.BorderSizePixel = 0
+	black.ZIndex = 2
+	black.Parent = gui
+	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	return gui, view, black
 end
 
 -- A visão demora a voltar ao normal.
@@ -300,50 +268,59 @@ local function recover()
 	end)
 end
 
--- O susto dura menos de um segundo: tudo precisa estar pronto antes.
+-- O susto dura menos de um segundo: malhas e texturas precisam estar prontas antes. Baixa tudo e
+-- mantém uma cópia de cada criatura desenhada em um quadro de 2 pixels, para não sair da memória.
 function JumpscareController.Start()
-	gui.DisplayOrder = HIDDEN_ORDER
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "JumpscareWarmup"
+	gui.IgnoreGuiInset, gui.ResetOnSpawn, gui.DisplayOrder = true, false, -10
+	local view = Instance.new("ViewportFrame")
+	view.Size = UDim2.fromOffset(2, 2)
+	view.BackgroundTransparency, view.ImageTransparency = 1, 0.99
+	local camera = Instance.new("Camera")
+	camera.CFrame = CFrame.identity
+	camera.Parent = view
+	view.CurrentCamera = camera
+	view.Parent = gui
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
 	-- A cópia é trocada quando o servidor termina de montar a criatura.
-	local function prepare(creature: Instance)
-		if not creature:IsA("Model") then
-			return
-		end
+	local function warm(creature: Instance)
 		task.spawn(function()
 			ContentProvider:PreloadAsync({ creature })
 		end)
-		while playing == creature.Name do
-			task.wait()
+		local old = view:FindFirstChild(creature.Name)
+		if old then
+			old:Destroy()
 		end
-		local old = stages[creature.Name]
-		local stage = createStage(creature)
-		if stage then
-			stages[creature.Name] = stage
-			if old then
-				old.View:Destroy()
-			end
+		local copy = creature:Clone()
+		if copy:IsA("Model") then
+			copy:PivotTo(CFrame.new(0, -4, -12) * CFrame.Angles(0, math.pi, 0))
 		end
+		copy.Parent = view
 	end
 	local copies = ReplicatedStorage:WaitForChild("CreatureCopies")
-	copies.ChildAdded:Connect(prepare)
+	copies.ChildAdded:Connect(warm)
 	for _, creature in copies:GetChildren() do
-		task.spawn(prepare, creature)
+		warm(creature)
 	end
 end
 
 -- creatureName: o nome da criatura (ver ReplicatedStorage.CreatureCopies). blackSeconds: quanto a
 -- tela fica preta depois. Cede a execução.
 function JumpscareController.play(creatureName: string, blackSeconds: number)
-	local act, stage = ACTS[creatureName], stages[creatureName]
-	if not (act and stage) or playing then
+	local act = ACTS[creatureName]
+	local copies = ReplicatedStorage:FindFirstChild("CreatureCopies")
+	local body = copies and copies:FindFirstChild(creatureName)
+	local puppet = if act and body and body:IsA("Model") and not isPlaying then createPuppet(body) else nil
+	if not puppet then
 		return
 	end
-	playing = creatureName
-	local puppet, view = stage.Puppet, stage.View
+	isPlaying = true
+	local gui, view, black = createScreen()
+	puppet.Model.Parent = view
 	local allowsFlashes = not SettingsController.Get("ReduceFlashes")
 	local shakeScale = if GuiService.ReducedMotionEnabled then 0.15 else 1
-	black.BackgroundTransparency = 0
 
 	AudioController.duck(act.Quiet + act.Seconds + blackSeconds)
 	task.wait(act.Quiet)
@@ -366,21 +343,18 @@ function JumpscareController.play(creatureName: string, blackSeconds: number)
 		black.Visible = shot.IsCut == true and allowsFlashes
 		local isFlash = allowsFlashes and not isBlank and time % FLASH_SECONDS < FLASH_ON
 		view.ImageColor3 = if isFlash then FLASH_COLOR else Color3.new(1, 1, 1)
-		if gui.DisplayOrder ~= SCARE_ORDER then
-			reveal(stage)
-		end
 		RunService.RenderStepped:Wait()
 	end
 	black.Visible = true
-	hide(stage)
+	puppet.Model:Destroy()
+	view:Destroy()
 	task.wait(blackSeconds)
 	recover()
 	local fade = TweenService:Create(black, TweenInfo.new(FADE_SECONDS), { BackgroundTransparency = 1 })
 	fade:Play()
 	fade.Completed:Wait()
-	black.Visible = false
-	gui.DisplayOrder = HIDDEN_ORDER
-	playing = nil
+	gui:Destroy()
+	isPlaying = false
 end
 
 return JumpscareController
