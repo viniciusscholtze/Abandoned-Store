@@ -23,13 +23,24 @@ local HorrorConfig = {
 	-- Segundos entre acontecimentos, com tensão 0 e com tensão 100.
 	Interval = { Calm = 32, Intense = 20 },
 	FirstEventDelay = 20,
-	-- Passado este tempo sem ninguém ver um susto, o próximo é obrigatoriamente um (Major).
-	MaxSecondsWithoutScare = 65,
-	-- E, passado este, vem o que funciona em qualquer lugar (Trigger = "Overdue").
-	GuaranteedScareSeconds = 95,
+	-- Depois de cada susto se sorteia, por peso, quanto falta para o próximo. As faixas são bem
+	-- diferentes de propósito: com um intervalo regular, em poucas noites se aprende a esperar por ele.
+	-- IsLull: na maior parte da espera não acontece nada, nem um ruído. IsDouble: logo em seguida,
+	-- quando a pessoa já relaxou; no máximo uma vez por noite, e nunca nas noites com regra.
+	Gaps = {
+		{ Weight = 3, Min = 45, Max = 70 },
+		{ Weight = 3, Min = 70, Max = 105 },
+		{ Weight = 2, Min = 110, Max = 150, IsLull = true },
+		{ Weight = 1, Min = 9, Max = 15, IsDouble = true },
+	},
+	-- Parte da calmaria em que nada acontece.
+	LullQuiet = 0.7,
+	-- Se a hora do susto passou há tanto tempo e nenhum deu certo, vem o que funciona em qualquer
+	-- lugar (Trigger = "Overdue").
+	OverdueSeconds = 25,
 	-- Depois de falhar, um acontecimento espera isto antes de ser tentado de novo.
 	FailureCooldown = 20,
-	-- Respiro mínimo entre dois sustos. Nele não acontece mais nada estranho.
+	-- Respiro mínimo entre dois sustos (fora IsDouble). Nele não acontece mais nada estranho.
 	MinSecondsBetweenScares = 40,
 	-- O alívio depois de um evento forte some ao longo destes segundos.
 	ReliefSeconds = 45,

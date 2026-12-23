@@ -43,7 +43,7 @@ local ENTRANCE = CFrame.new(-13, 3.2, -7)
 local DARK = "Station"
 local LAST_REACH = 4
 -- Ouvidos às costas de quem está lá fora, alguns longe e outros perto demais.
-local FAR_SOUNDS = { "DistantScream", "Howl", "SheetMetal", "MetalBoom" }
+local FAR_SOUNDS = { "DistantScream", "Howl", "MetalBoom" }
 local NEAR_SOUNDS = { "Whisper", "Breath", "HunterStep", "BoneCrack" }
 
 local random = Random.new()

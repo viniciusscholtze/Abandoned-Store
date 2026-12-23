@@ -9,7 +9,8 @@ local AudioService = require(ServerScriptService.Services.AudioService)
 local Observers = require(script.Parent.Observers)
 
 local random = Random.new()
-local DISTANT = { "Thud", "MetalBoom", "CanDrop", "DoorCreak" }
+-- Sem os sons que avisam de uma criatura (ver OmenConfig).
+local DISTANT = { "Thud", "MetalBoom", "DoorCreak" }
 -- Longe o bastante para não se saber o que foi.
 local MIN_DISTANCE, MAX_DISTANCE = 28, 75
 local WHISPER_ISOLATION = 18

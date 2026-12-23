@@ -9,6 +9,8 @@ type Config = {
 	read Interval: { Calm: number, Intense: number },
 }
 
+export type Gap = { Weight: number, Min: number, Max: number, IsLull: boolean?, IsDouble: boolean? }
+
 type Event = {
 	Id: string,
 	Min: number,
@@ -56,6 +58,26 @@ function HorrorModel.getInterval(config: Config, tension: number): number
 	return config.Interval.Calm + (config.Interval.Intense - config.Interval.Calm) * tension / 100
 end
 
+-- Sorteia quanto falta para o próximo susto (ver HorrorConfig.Gaps). roll e amount: de 0 a 1.
+function HorrorModel.drawGap(gaps: { Gap }, roll: number, amount: number, canDouble: boolean): (number, Gap)
+	local options: { Gap }, total = {}, 0
+	for _, gap in gaps do
+		if canDouble or not gap.IsDouble then
+			table.insert(options, gap)
+			total += gap.Weight
+		end
+	end
+	local target, picked = roll * total, options[#options]
+	for _, gap in options do
+		target -= gap.Weight
+		if target <= 0 then
+			picked = gap
+			break
+		end
+	end
+	return picked.Min + (picked.Max - picked.Min) * amount, picked
+end
+
 local function contains(list: { string }?, value: string): boolean
 	return list == nil or table.find(list, value) ~= nil
 end
@@ -83,17 +105,17 @@ end
 
 -- Sorteio por peso. Não repete o último, e prefere os que ainda não aconteceram nesta noite.
 -- roll: número de 0 a 1. trigger: só os que respondem a essa ação; sem ele, só os sorteados.
--- majorsOnly: só sustos.
+-- isMajor: true, só sustos; false, só o que não é susto; nil, tanto faz.
 function HorrorModel.pick(
 	events: { Event },
 	state: State,
 	roll: number,
 	trigger: string?,
-	majorsOnly: boolean?
+	isMajor: boolean?
 ): Event?
 	local options, total = {}, 0
 	for _, event in events do
-		local isCandidate = event.Trigger == trigger and (event.Major or not majorsOnly)
+		local isCandidate = event.Trigger == trigger and (isMajor == nil or (event.Major == true) == isMajor)
 		if isCandidate and event.Id ~= state.LastId and HorrorModel.canHappen(event, state) then
 			local weight = event.Weight / (1 + (state.Counts[HorrorModel.getKey(event)] or 0))
 			total += weight

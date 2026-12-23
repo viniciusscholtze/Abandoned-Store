@@ -7,7 +7,9 @@
 	achou condições ou, no caso de um susto (Major), que ninguém viu.
 
 	Um susto por vez: enquanto ele dura, e no respiro que vem depois, nada mais é sorteado.
-	Se passar tempo demais sem ninguém ver um susto, o próximo sorteio só aceita sustos.
+	Depois de cada susto se sorteia quando vem o próximo (dueAt): até lá só acontece o que é clima, e
+	a partir daí só se aceitam sustos. O tempo varia muito, para ninguém aprender o ritmo.
+	Alguns sustos vêm com o aviso da criatura, segundos antes (ver Omens).
 
 	Publica SessionState.Tension.
 ]]
@@ -19,11 +21,13 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local GameConfig = require(ReplicatedStorage.Configs.GameConfig)
 local HorrorConfig = require(ReplicatedStorage.Configs.HorrorConfig)
 local HorrorEvents = require(ReplicatedStorage.Configs.HorrorEvents)
+local OmenConfig = require(ReplicatedStorage.Configs.OmenConfig)
 local RulesConfig = require(ReplicatedStorage.Configs.RulesConfig)
 local Tags = require(ReplicatedStorage.Configs.Tags)
 local HorrorModel = require(ServerScriptService.Data.HorrorModel)
 local CorridorService = require(script.Parent.CorridorService)
 local HuntService = require(script.Parent.HuntService)
+local Omens = require(script.Parent.Omens)
 local RuleService = require(script.Parent.RuleService)
 local OutsideService = require(script.Parent.OutsideService)
 local Apparition = require(ServerScriptService.AI.Apparition)
@@ -37,7 +41,7 @@ type Effect = (context: any?) -> boolean?
 
 local HorrorDirector = {}
 
-local EFFECT_MODULES = { script.Parent.Scares, script.Parent.Noises, script.Parent.Lights, script.Parent.Objects, script.Parent.Visitors, script.Parent.Crawls }
+local EFFECT_MODULES = { script.Parent.Scares, script.Parent.Noises, script.Parent.Lights, script.Parent.Objects, script.Parent.Visitors, script.Parent.Crawls, script.Parent.Omens }
 local RETRY_SECONDS = 3
 -- Um susto que ninguém viu, mas que durou, também ocupou a atenção: vem uma pausa.
 local UNSEEN_PAUSE = 10
@@ -58,10 +62,40 @@ local relief = 0
 local nextAt = math.huge
 local lastScareAt = 0
 local isScaring = false
+-- Quando vem o próximo susto, o respiro depois do último e se a noite já teve dois seguidos.
+local dueAt = math.huge
+local rest = 0
+-- No começo da noite ninguém é incomodado.
+local startAt = 0
+local hasDoubled = false
 
 -- Respiro mínimo entre dois sustos, maior quando a noite tem regra.
 local function getSpacing(): number
 	return HorrorConfig.MinSecondsBetweenScares * (if RuleService.GetActive() then RulesConfig.ScareSpacing else 1)
+end
+
+-- Houve um susto (ou a noite começou): sorteia quando vem o próximo.
+local function planNext(from: number, canDouble: boolean)
+	local isRuled = RuleService.GetActive() ~= nil
+	local gap, kind = HorrorModel.drawGap(
+		HorrorConfig.Gaps :: any,
+		random:NextNumber(),
+		random:NextNumber(),
+		canDouble and not hasDoubled and not isRuled
+	)
+	lastScareAt = from
+	if kind.IsDouble then
+		hasDoubled = true
+		rest = gap
+	else
+		gap *= if isRuled then RulesConfig.ScareSpacing else 1
+		rest = if kind.IsLull then gap * HorrorConfig.LullQuiet else getSpacing()
+	end
+	dueAt = from + gap
+	nextAt = from + math.min(rest, gap)
+	if RunService:IsStudio() then
+		print(`[HorrorDirector] próximo susto em {math.round(gap)} s`)
+	end
 end
 
 -- Outra coisa já ocupa a atenção.
@@ -117,6 +151,10 @@ local function perform(event: HorrorEvents.Event, tension: number, context: any?
 	local key = HorrorModel.getKey(event :: any)
 	counts[key] = (counts[key] or 0) + 1
 	nextAt = os.clock() + HorrorModel.getInterval(HorrorConfig, tension) * random:NextNumber(0.75, 1.25)
+	if not event.Major then
+		-- O clima não atrasa o susto que já tem hora.
+		nextAt = math.clamp(dueAt, os.clock() + RETRY_SECONDS, nextAt)
+	end
 	local startedAt = os.clock()
 	isScaring = isScaring or event.Major == true
 	local hasHappened = run(event, context)
@@ -131,8 +169,12 @@ local function perform(event: HorrorEvents.Event, tension: number, context: any?
 		relief += event.Relief
 		if event.Major then
 			-- Vale o momento em que alguém o sentiu; algo visto ao longe não conta.
-			lastScareAt = math.max(lastScareAt, Apparition.getLastFeltAt())
-			nextAt = math.max(nextAt, lastScareAt + getSpacing())
+			local feltAt = Apparition.getLastFeltAt()
+			if feltAt > lastScareAt then
+				planNext(feltAt, true)
+			else
+				nextAt = math.max(nextAt, os.clock() + UNSEEN_PAUSE)
+			end
 		end
 	else
 		lastId = previousId
@@ -148,18 +190,34 @@ local function perform(event: HorrorEvents.Event, tension: number, context: any?
 	end
 end
 
+-- Um susto sorteado, às vezes com o aviso da criatura antes. Colado no anterior, vem sem aviso.
+local function performWithOmen(event: HorrorEvents.Event, tension: number)
+	local isDouble = dueAt - lastScareAt < HorrorConfig.MinSecondsBetweenScares
+	if event.Major and event.Omen and not isDouble and random:NextNumber() < OmenConfig.Chance then
+		isScaring = true
+		if Omens.play(event.Omen) then
+			task.wait(random:NextNumber(OmenConfig.Lead.Min, OmenConfig.Lead.Max))
+		end
+		isScaring = false
+		local phase = NightService.GetPhase()
+		if phase == nil or phase == "Results" or isBusyElsewhere() then
+			return
+		end
+	end
+	perform(event, tension)
+end
+
 local function tryNext(now: number, phase: string, tension: number)
-	local calmSeconds = now - lastScareAt
-	local needsScare = calmSeconds > HorrorConfig.MaxSecondsWithoutScare
+	local needsScare = now >= dueAt
 	local state = getState(now, phase, tension)
 	local picked = nil
-	if calmSeconds > HorrorConfig.GuaranteedScareSeconds then
+	if now > dueAt + HorrorConfig.OverdueSeconds then
 		picked = HorrorModel.pick(HorrorEvents :: any, state, random:NextNumber(), "Overdue")
 	end
 	picked = picked or HorrorModel.pick(HorrorEvents :: any, state, random:NextNumber(), nil, needsScare)
 	nextAt = now + RETRY_SECONDS
 	if picked then
-		task.spawn(perform, findEvent(picked.Id), tension)
+		task.spawn(performWithOmen, findEvent(picked.Id), tension)
 	end
 end
 
@@ -170,7 +228,8 @@ local function react(trigger: string, context: any?): boolean
 	if not HorrorConfig.Enabled or isResting or isScaring then
 		return false
 	end
-	if now - lastScareAt < getSpacing() then
+	-- A sala lacrada só se abre uma vez: uma calmaria longa não pode calar o susto dela.
+	if now - lastScareAt < (if trigger == "Sealed" then math.min(rest, getSpacing()) else rest) then
 		return false
 	end
 	local tension = getTension()
@@ -179,7 +238,8 @@ local function react(trigger: string, context: any?): boolean
 		return false
 	end
 	local event = findEvent(picked.Id)
-	if random:NextNumber() > (event.Chance or 1) then
+	local chance = if event.ArmedChance and Omens.isArmed(event.Omen) then event.ArmedChance else event.Chance or 1
+	if random:NextNumber() > chance then
 		return false
 	end
 	task.spawn(perform, event, tension, context)
@@ -220,8 +280,10 @@ function HorrorDirector.Init()
 		if phase == "Preparation" then
 			table.clear(counts)
 			relief = 0
-			nextAt = os.clock() + HorrorConfig.FirstEventDelay
-			lastScareAt = os.clock()
+			hasDoubled = false
+			planNext(os.clock(), false)
+			startAt = os.clock() + HorrorConfig.FirstEventDelay
+			nextAt = startAt
 		end
 	end)
 end
@@ -241,17 +303,17 @@ function HorrorDirector.Start()
 			tension = math.max(tension, HUNT_TENSION)
 			-- O respiro conta a partir do fim da caçada.
 			lastScareAt = os.clock()
+			dueAt = math.max(dueAt, os.clock() + HorrorConfig.MinSecondsBetweenScares)
 			nextAt = math.max(nextAt, os.clock() + HorrorConfig.MinSecondsBetweenScares)
 		end
 		sessionState:SetAttribute("Tension", math.round(tension))
 		-- Sustos de fora daqui (a regra da noite, as câmeras, o Vigia) também pedem respiro.
 		local feltAt = Apparition.getLastFeltAt()
 		if feltAt > lastScareAt and not isScaring then
-			lastScareAt = feltAt
-			nextAt = math.max(nextAt, feltAt + getSpacing())
+			planNext(feltAt, false)
 		end
 		local now = os.clock()
-		if not isResting and not isScaring and not isBusyElsewhere() and now >= nextAt then
+		if not isResting and not isScaring and not isBusyElsewhere() and now >= math.max(nextAt, startAt) then
 			tryNext(now, phase :: string, tension)
 		end
 	end
