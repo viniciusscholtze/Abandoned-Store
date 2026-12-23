@@ -2,7 +2,8 @@
 --[[
 	A tela das câmeras de segurança: a visão deste jogador passa para um ponto do mapa, com imagem de
 	monitor antigo. Esquerda e direita trocam de câmera; qualquer outra tecla de andar sai.
-	As criaturas com ViewerId só aparecem aqui (ver Horror/CameraFeed).
+	As criaturas com ViewerId só aparecem aqui (ver Horror/CameraFeed). Já os clientes que não são gente
+	(atributo Tell, ver ImpostorConfig) não aparecem na imagem.
 ]]
 local CollectionService = game:GetService("CollectionService")
 local ContextActionService = game:GetService("ContextActionService")
@@ -41,6 +42,8 @@ local clockLabel: TextLabel
 local noise: Frame
 local grading: ColorCorrectionEffect
 local current = 0 -- 0: fora das câmeras
+-- Clientes escondidos enquanto alguém assiste.
+local hidden: { [Instance]: boolean } = {}
 
 local function getSpots(): { BasePart }
 	local spots: { BasePart } = {}
@@ -206,7 +209,36 @@ local function createScreen()
 	})
 end
 
+local function setVisible(customer: Instance, isVisible: boolean)
+	for _, item in customer:GetDescendants() do
+		-- O rosto é um adesivo, e não some com a cabeça.
+		if item:IsA("BasePart") or item:IsA("Decal") then
+			(item :: any).LocalTransparencyModifier = if isVisible then 0 else 1
+		end
+	end
+end
+
+local function updateCustomers()
+	for customer in hidden do
+		if current == 0 or not customer.Parent or not customer:GetAttribute("Tell") then
+			hidden[customer] = nil
+			setVisible(customer, true)
+		end
+	end
+	local folder = workspace:FindFirstChild("Customers")
+	if current == 0 or not folder then
+		return
+	end
+	for _, customer in folder:GetChildren() do
+		if customer:GetAttribute("Tell") then
+			hidden[customer] = true
+			setVisible(customer, false)
+		end
+	end
+end
+
 local function update()
+	updateCustomers()
 	-- Quem não está assistindo, ou não é o espectador, não vê quem só existe na câmera.
 	for _, creature in CollectionService:GetTagged(Tags.Creature) do
 		if creature:GetAttribute("CameraOnly") then

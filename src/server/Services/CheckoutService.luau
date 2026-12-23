@@ -3,8 +3,9 @@
 	Filas e cobrança nos caixas.
 
 	Cliente: JoinQueue -> anda conforme GetPosition -> PlaceOrder quando chega a 1º.
-	Jogador: registra item por item e, no fim, recebe o pagamento. Total, venda e dinheiro
-	da equipe são calculados aqui; o cliente do jogo só mostra.
+	Jogador: registra item por item e, no fim, recebe o pagamento; ou recusa o cliente (tipo de
+	interação Refuse). Total, venda e dinheiro da equipe são calculados aqui; o cliente do jogo só
+	mostra.
 
 	Atributos publicados em cada caixa: IsOpen, Items ("Milk,Milk,Bread"), Scanned, Subtotal.
 ]]
@@ -34,21 +35,31 @@ type Checkout = {
 	Spots: { BasePart },
 	Queue: { any }, -- Ticket; o primeiro está sendo atendido
 	Order: CheckoutOrder.CheckoutOrder?,
+	RefusePoint: BasePart,
 }
 
 export type Ticket = {
 	Checkout: Checkout,
 	Basket: CheckoutOrder.Basket?,
 	IsPaid: boolean,
+	IsRefused: boolean,
+	Customer: Model?,
+	IsImpostor: boolean, -- não é gente (ver ImpostorConfig)
 }
 
 local CheckoutService = {
 	-- (player: Player, checkout: Instance), a cada item registrado
 	Scanned = Signal.new(),
+	-- (player: Player, ticket: Ticket)
+	Served = Signal.new(),
+	Refused = Signal.new(),
+	-- (ticket: Ticket), quem saiu da fila sem ser atendido nem recusado
+	Abandoned = Signal.new(),
 }
 
 local checkouts: { Checkout } = {}
 local byModel: { [Instance]: Checkout } = {}
+local byRefusePoint: { [Instance]: Checkout } = {}
 local prices: { [string]: number } = {}
 
 local function publish(checkout: Checkout)
@@ -58,6 +69,7 @@ local function publish(checkout: Checkout)
 	model:SetAttribute("Scanned", if order then order.Scanned else 0)
 	model:SetAttribute("Subtotal", if order then order.Subtotal else 0)
 	InteractionService.Refresh(model)
+	InteractionService.Refresh(checkout.RefusePoint)
 end
 
 local function updateOpenCheckouts()
@@ -75,10 +87,41 @@ local function charge(player: Player, checkout: Checkout, order: CheckoutOrder.C
 	EconomyService.AddTeamMoney(order.Subtotal)
 	TaskService.Report(player, "Serve", 1)
 	publish(checkout)
+	CheckoutService.Served:Fire(player, ticket)
+end
+
+-- Manda embora quem está sendo atendido. Os produtos voltam quando o cliente encerrar a visita.
+local function refuse(player: Player, checkout: Checkout)
+	if not checkout.Order then
+		return
+	end
+	local ticket = table.remove(checkout.Queue, 1) :: Ticket
+	checkout.Order = nil
+	ticket.IsRefused = true
+	if ticket.IsImpostor then
+		TaskService.Report(player, "Serve", 1)
+	end
+	publish(checkout)
+	CheckoutService.Refused:Fire(player, ticket)
+end
+
+-- No mesmo lugar do aviso de registrar, com outra tecla.
+local function createRefusePoint(model: Instance): BasePart
+	local anchor = model:FindFirstChild("PromptAnchor") :: BasePart
+	local point = Instance.new("Part")
+	point.Name = "RefusePoint"
+	point.Size = Vector3.one * 0.2
+	point.CFrame = anchor.CFrame
+	point.Transparency = 1
+	point.Anchored, point.CanCollide, point.CanQuery, point.CanTouch = true, false, false, false
+	point:SetAttribute("InteractionType", "Refuse")
+	point:AddTag(Tags.Interactable)
+	point.Parent = model
+	return point
 end
 
 -- Entra na menor fila entre os caixas abertos. Retorna nil se todas estiverem cheias.
-function CheckoutService.JoinQueue(): Ticket?
+function CheckoutService.JoinQueue(customer: Model?, isImpostor: boolean?): Ticket?
 	local best: Checkout? = nil
 	for _, checkout in checkouts do
 		local hasRoom = checkout.Model:GetAttribute("IsOpen") and #checkout.Queue < #checkout.Spots
@@ -89,7 +132,7 @@ function CheckoutService.JoinQueue(): Ticket?
 	if not best then
 		return nil
 	end
-	local ticket: Ticket = { Checkout = best, Basket = nil, IsPaid = false }
+	local ticket: Ticket = { Checkout = best, Basket = nil, IsPaid = false, IsRefused = false, Customer = customer, IsImpostor = isImpostor == true }
 	table.insert(best.Queue, ticket)
 	return ticket
 end
@@ -123,6 +166,7 @@ function CheckoutService.Leave(ticket: Ticket)
 		checkout.Order = nil
 		publish(checkout)
 	end
+	CheckoutService.Abandoned:Fire(ticket)
 end
 
 function CheckoutService.Init()
@@ -165,6 +209,21 @@ function CheckoutService.Init()
 		end,
 	})
 
+	InteractionService.RegisterHandler("Refuse", {
+		IsAvailable = function(point)
+			return byRefusePoint[point] ~= nil and byRefusePoint[point].Order ~= nil
+		end,
+		GetActionText = function()
+			return Text.get("action.refuse")
+		end,
+		GetObjectText = function()
+			return Text.get("object.refuse")
+		end,
+		Interact = function(player, point)
+			refuse(player, byRefusePoint[point])
+		end,
+	})
+
 	for _, model in CollectionService:GetTagged(Tags.Checkout) do
 		local spots = {}
 		while true do
@@ -180,7 +239,9 @@ function CheckoutService.Init()
 			Spots = spots,
 			Queue = {},
 			Order = nil,
+			RefusePoint = createRefusePoint(model),
 		}
+		byRefusePoint[checkout.RefusePoint] = checkout
 		table.insert(checkouts, checkout)
 		byModel[model] = checkout
 		publish(checkout)

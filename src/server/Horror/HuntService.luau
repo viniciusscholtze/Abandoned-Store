@@ -2,6 +2,8 @@
 --[[
 	Quando a caçada acontece (ver HuntConfig.Hunts). Enquanto dura, o HorrorDirector para: é uma
 	ameaça por vez. Publica SessionState.Hunt.
+
+	Quem caça é o Funcionário, a não ser que alguém seja esperado (Expect): então é ele, na próxima.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -27,6 +29,7 @@ local HUSH_SECONDS = 12
 local sessionState = ReplicatedStorage.SessionState
 local isActive = false
 local isComing = false
+local expected: Hunter.Guest? = nil
 
 function HuntService.IsActive(): boolean
 	return isActive
@@ -35,6 +38,15 @@ end
 -- Acontecendo ou prestes a começar.
 function HuntService.IsNear(): boolean
 	return isActive or isComing
+end
+
+-- A próxima caçada desta noite será desta criatura.
+function HuntService.Expect(guest: Hunter.Guest)
+	expected = guest
+end
+
+function HuntService.IsExpecting(): boolean
+	return expected ~= nil
 end
 
 local function isNightOver(): boolean
@@ -48,12 +60,14 @@ function HuntService.Run(seconds: number): boolean
 		return false
 	end
 	isActive = true
+	local guest = expected
+	expected = nil
 	sessionState:SetAttribute("Hunt", true)
 	AudioService.Play("HuntAlarm")
 	LightService.SetLevel(HuntConfig.LightLevel)
-	ReplicatedStorage.Remotes.Notify:FireAllClients("notify.hunt.start")
+	ReplicatedStorage.Remotes.Notify:FireAllClients(if guest then "notify.impostor.return" else "notify.hunt.start")
 	task.wait(WARNING_SECONDS)
-	local ok, problem = pcall(Hunter.run, seconds, isNightOver)
+	local ok, problem = pcall(Hunter.run, seconds, isNightOver, guest)
 	if not ok then
 		warn(`[HuntService] Caçada interrompida: {problem}`)
 	end
@@ -66,6 +80,23 @@ function HuntService.Run(seconds: number): boolean
 	return ok
 end
 
+local function isPlanned(hunt: HuntConfig.Hunt, night: number): boolean
+	-- Uma ameaça por vez: o corredor 7 ocupa o encerramento, e a regra da noite, o expediente.
+	local plan = NightPlan.get(Story, night)
+	local isTaken = if hunt.Phase == "Closing" then plan.Corridor ~= nil else plan.Rule ~= nil
+	return HuntConfig.Enabled and night >= hunt.MinNight and not isTaken
+end
+
+-- Esta noite tem uma caçada marcada para tal fase?
+function HuntService.IsPlannedFor(phase: string): boolean
+	for _, hunt in HuntConfig.Hunts do
+		if hunt.Phase == phase and isPlanned(hunt, NightService.GetNight()) then
+			return true
+		end
+	end
+	return false
+end
+
 function HuntService.Init()
 	sessionState:SetAttribute("Hunt", false)
 	DoorService.OpenedByPlayer:Connect(function(_: Player, door: Instance)
@@ -74,15 +105,12 @@ function HuntService.Init()
 		end
 	end)
 	NightService.PhaseChanged:Connect(function(phase: string)
-		if not HuntConfig.Enabled then
-			return
+		if phase == "Preparation" then
+			expected = nil
 		end
 		local night = NightService.GetNight()
-		-- Uma ameaça por vez: o corredor 7 ocupa o encerramento, e a regra da noite, o expediente.
-		local plan = NightPlan.get(Story, night)
-		local isTaken = if phase == "Closing" then plan.Corridor ~= nil else plan.Rule ~= nil
 		for _, hunt in HuntConfig.Hunts do
-			if hunt.Phase == phase and night >= hunt.MinNight and not isTaken then
+			if hunt.Phase == phase and isPlanned(hunt, night) then
 				local hush = math.min(HUSH_SECONDS, hunt.Delay)
 				task.delay(hunt.Delay - hush, function()
 					isComing = true

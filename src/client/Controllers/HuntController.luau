@@ -10,7 +10,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 
-local HuntConfig = require(ReplicatedStorage.Configs.HuntConfig)
 local Sounds = require(ReplicatedStorage.Configs.Sounds)
 local Tags = require(ReplicatedStorage.Configs.Tags)
 local AudioController = require(script.Parent.AudioController)
@@ -26,7 +25,7 @@ local localPlayer = Players.LocalPlayer
 
 local function findHunter(): Model?
 	for _, creature in CollectionService:GetTagged(Tags.Creature) do
-		if creature.Name == HuntConfig.CreatureId and creature:IsDescendantOf(workspace) then
+		if creature:GetAttribute("Hunts") and creature:GetAttribute("State") and creature:IsDescendantOf(workspace) then
 			return creature :: Model
 		end
 	end

@@ -36,7 +36,7 @@ local Documents: { [string]: Document } = {
 		Order = 4,
 		Title = "Para quem ficar no caixa 1",
 		Source = "Debaixo do balcão",
-		Body = "Se o último da fila não tiver nada nas mãos, registre assim mesmo. Diga o total. Ele paga.\n\nNão confira o rosto.\n\nTrabalhei onze noites aqui. A fila nunca teve a mesma quantidade de gente que entrou pela porta.\n\nR.",
+		Body = "Nem todo mundo que entra aqui é gente. Olhe bem antes de registrar.\n\nPescoço torto. A cabeça que segue você até de costas. Pernas que não mexem, ou passos sem som. Um deles só repetia o que o cliente de antes tinha dito.\n\nNa dúvida, corra até as câmeras: eles não aparecem na imagem.\n\nSe não for gente, recuse. Eu atendi um. Ele voltou na mesma noite.\n\nR.",
 	},
 	LockerLetter = {
 		Order = 5,

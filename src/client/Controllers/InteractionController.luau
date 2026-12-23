@@ -21,18 +21,23 @@ local InteractionController = {}
 local localPlayer = Players.LocalPlayer
 local playerGui = localPlayer:WaitForChild("PlayerGui")
 
-local panel: TextButton
-local keyLabel: TextLabel
-local actionLabel: TextLabel
-local objectLabel: TextLabel
+-- O principal e o de uma segunda ação no mesmo lugar (atributo IsSecondary), lado a lado.
+type Slot = {
+	Panel: TextButton,
+	Key: TextLabel,
+	Action: TextLabel,
+	Object: TextLabel,
+	Prompt: ProximityPrompt?,
+	Connections: { RBXScriptConnection },
+}
+local main: Slot
+local secondary: Slot
 
 -- Progresso de uma interação em que é preciso segurar a tecla.
 local holdBar: Frame
 local holdFill: Frame
 
-local currentPrompt: ProximityPrompt? = nil
 local hiddenUntil = 0
-local connections: { RBXScriptConnection } = {}
 
 local function getKeyText(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInputType): string
 	if inputType == Enum.ProximityPromptInputType.Touch then
@@ -44,8 +49,8 @@ local function getKeyText(prompt: ProximityPrompt, inputType: Enum.ProximityProm
 	return if name ~= "" then name else prompt.KeyboardKeyCode.Name
 end
 
-local function createPanel(parent: Instance)
-	keyLabel = Create("TextLabel", {
+local function createSlot(parent: Instance, order: number): Slot
+	local keyLabel = Create("TextLabel", {
 		LayoutOrder = 1,
 		Size = UDim2.fromOffset(34, 34),
 		AutomaticSize = Enum.AutomaticSize.X,
@@ -71,13 +76,12 @@ local function createPanel(parent: Instance)
 			Text = "",
 		})
 	end
-	actionLabel = createLine(1, Theme.Bold, 21, Theme.Light)
-	objectLabel = createLine(2, Theme.Regular, 16, Theme.LightMuted)
+	local actionLabel = createLine(1, Theme.Bold, 21, Theme.Light)
+	local objectLabel = createLine(2, Theme.Regular, 16, Theme.LightMuted)
 
-	panel = Create("TextButton", {
+	local panel = Create("TextButton", {
 		Name = "Prompt",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0.5, 48),
+		LayoutOrder = order,
 		Size = UDim2.fromOffset(0, 56),
 		AutomaticSize = Enum.AutomaticSize.X,
 		AutoButtonColor = false,
@@ -107,18 +111,41 @@ local function createPanel(parent: Instance)
 			objectLabel,
 		}),
 	})
-	ScreenScale.attach(panel)
+	local slot: Slot =
+		{ Panel = panel, Key = keyLabel, Action = actionLabel, Object = objectLabel, Prompt = nil, Connections = {} }
 
 	panel.InputBegan:Connect(function(input: InputObject)
-		if currentPrompt and input.UserInputType == Enum.UserInputType.Touch then
-			currentPrompt:InputHoldBegin()
+		if slot.Prompt and input.UserInputType == Enum.UserInputType.Touch then
+			slot.Prompt:InputHoldBegin()
 		end
 	end)
 	panel.InputEnded:Connect(function(input: InputObject)
-		if currentPrompt and input.UserInputType == Enum.UserInputType.Touch then
-			currentPrompt:InputHoldEnd()
+		if slot.Prompt and input.UserInputType == Enum.UserInputType.Touch then
+			slot.Prompt:InputHoldEnd()
 		end
 	end)
+	return slot
+end
+
+local function createPanels(parent: Instance)
+	local row = Create("Frame", {
+		Name = "Prompts",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0.5, 48),
+		Size = UDim2.fromOffset(0, 56),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundTransparency = 1,
+		Parent = parent,
+	}, {
+		Create("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			Padding = UDim.new(0, 12),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+	})
+	ScreenScale.attach(row)
+	main, secondary = createSlot(row, 1), createSlot(row, 2)
 end
 
 local function createHoldBar(parent: Instance)
@@ -148,34 +175,38 @@ local function startHold(prompt: ProximityPrompt)
 	TweenService:Create(holdFill, info, { Size = UDim2.fromScale(1, 1) }):Play()
 end
 
-local function clear()
-	for _, connection in connections do
+local function clear(slot: Slot)
+	for _, connection in slot.Connections do
 		connection:Disconnect()
 	end
-	table.clear(connections)
-	currentPrompt = nil
-	panel.Visible = false
+	table.clear(slot.Connections)
+	slot.Prompt = nil
+	slot.Panel.Visible = false
 	holdBar.Visible = false
 end
 
 -- Caído ou morto, o servidor recusa tudo: não há o que mostrar.
 local function updateVisibility()
 	local isActive = localPlayer:GetAttribute("State") == "Active"
-	panel.Visible = currentPrompt ~= nil and isActive and os.clock() >= hiddenUntil
+	for _, slot in { main, secondary } do
+		slot.Panel.Visible = slot.Prompt ~= nil and isActive and os.clock() >= hiddenUntil
+	end
 end
 
 local function show(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInputType)
 	if prompt.Style ~= Enum.ProximityPromptStyle.Custom then
 		return
 	end
-	clear()
-	currentPrompt = prompt
-	keyLabel.Text = getKeyText(prompt, inputType)
+	local slot = if prompt:GetAttribute("IsSecondary") then secondary else main
+	clear(slot)
+	slot.Prompt = prompt
+	slot.Key.Text = getKeyText(prompt, inputType)
 	local function updateText()
-		actionLabel.Text = prompt.ActionText
-		objectLabel.Text = prompt.ObjectText
+		slot.Action.Text = prompt.ActionText
+		slot.Object.Text = prompt.ObjectText
 	end
 	updateText()
+	local connections = slot.Connections
 	table.insert(connections, prompt:GetPropertyChangedSignal("ActionText"):Connect(updateText))
 	table.insert(connections, prompt:GetPropertyChangedSignal("ObjectText"):Connect(updateText))
 	if prompt.HoldDuration > 0 then
@@ -186,7 +217,7 @@ local function show(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInpu
 			holdBar.Visible = false
 		end))
 	end
-	panel.Active = inputType == Enum.ProximityPromptInputType.Touch
+	slot.Panel.Active = inputType == Enum.ProximityPromptInputType.Touch
 	updateVisibility()
 end
 
@@ -200,12 +231,14 @@ end
 function InteractionController.Start()
 	local screen = playerGui:WaitForChild("InteractionUI")
 	createHoldBar(screen)
-	createPanel(screen)
+	createPanels(screen)
 	ProximityPromptService.PromptShown:Connect(show)
 	localPlayer:GetAttributeChangedSignal("State"):Connect(updateVisibility)
 	ProximityPromptService.PromptHidden:Connect(function(prompt: ProximityPrompt)
-		if prompt == currentPrompt then
-			clear()
+		for _, slot in { main, secondary } do
+			if slot.Prompt == prompt then
+				clear(slot)
+			end
 		end
 	end)
 end

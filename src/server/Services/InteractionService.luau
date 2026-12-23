@@ -113,8 +113,9 @@ local function bind(target: Instance)
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.Name = "InteractionPrompt"
 		prompt.Style = Enum.ProximityPromptStyle.Custom
-		prompt.KeyboardKeyCode = Enum.KeyCode.E
-		prompt.GamepadKeyCode = Enum.KeyCode.ButtonX
+		prompt.KeyboardKeyCode = (Enum.KeyCode :: any)[typeConfig.Key or "E"]
+		prompt.GamepadKeyCode = (Enum.KeyCode :: any)[typeConfig.Button or "ButtonX"]
+		prompt:SetAttribute("IsSecondary", typeConfig.Key ~= nil)
 		prompt.MaxActivationDistance = typeConfig.MaxDistance
 		prompt.HoldDuration = (target:GetAttribute("HoldDuration") or typeConfig.HoldDuration) :: number
 		-- A do Roblox é bloqueada por pessoas; quem confere é o PromptSightController.

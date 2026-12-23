@@ -4,6 +4,9 @@ export type TypeConfig = {
 	MaxDistance: number,
 	HoldDuration: number,
 	RequiresLineOfSight: boolean,
+	-- Outra tecla e outro botão (nomes de Enum.KeyCode), para uma segunda ação no mesmo lugar.
+	Key: string?,
+	Button: string?,
 }
 
 local Types: { [string]: TypeConfig } = {
@@ -25,6 +28,14 @@ local Types: { [string]: TypeConfig } = {
 	Hide = { MaxDistance = 6, HoldDuration = 0, RequiresLineOfSight = false },
 	Radio = { MaxDistance = 7, HoldDuration = 0, RequiresLineOfSight = true },
 	Checkout = { MaxDistance = 7, HoldDuration = 0, RequiresLineOfSight = true },
+	-- Segurar, para ninguém ser recusado por engano.
+	Refuse = {
+		MaxDistance = 7,
+		HoldDuration = 0.8,
+		RequiresLineOfSight = true,
+		Key = "R",
+		Button = "ButtonY",
+	},
 	Scrap = { MaxDistance = 6, HoldDuration = 0, RequiresLineOfSight = true },
 	Keypad = { MaxDistance = 7, HoldDuration = 0, RequiresLineOfSight = true },
 	Gauge = { MaxDistance = 7, HoldDuration = 0, RequiresLineOfSight = true },

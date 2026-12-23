@@ -29,6 +29,7 @@ O andamento por etapa está em [docs/PROGRESSO.md](docs/PROGRESSO.md).
 | Rádio de pilha, depois de comprado | G | Direcional para a direita | Botão Rádio de pilha |
 | Trocar de câmera / sair | A e D / W ou S | LB e RB / B | Botões na tela |
 | Interagir / fechar tela | E (segurar para limpar) | X | Tocar no aviso / botão Fechar |
+| Recusar um cliente no caixa | Segurar R | Segurar Y | Segurar o aviso Recusar |
 
 Para ver todos os jumpscares, um atrás do outro, monte e abra `build/AbandonedStoreSustos.rbxl`. Estraga a surpresa: jogue uma noite antes.
 
@@ -111,6 +112,8 @@ Preço, estoque, capacidade, aparência e cor da caixa ficam em `src/shared/Conf
 | Corpos dos clientes e chance de visita rara | `CustomerBodies.luau` |
 | Aparência dos monstros | `src/server/Data/CreatureLooks.luau` |
 | O Vigia do lado de fora | `OutsideConfig.luau` |
+| Clientes que não são gente: quantos, sinais, prêmio, multa e a volta | `ImpostorConfig.luau` |
+| O som que avisa de cada criatura | `OmenConfig.luau` |
 | Capítulos, título e regra de cada noite, e os finais | `Story.luau` |
 | Valores das noites com regra | `RulesConfig.luau` |
 | Corredor 7 e a Fila | `CorridorConfig.luau` |
@@ -176,6 +179,7 @@ O Vigia do lado de fora e o gerador:
 
 ```powershell
 .\tools\studio-test.ps1 outside
+.\tools\studio-test.ps1 impostor
 ```
 
 Para experimentar a caçada sem jogar uma noite inteira, gere `build/AbandonedStoreCacada.rbxl`, em que ela começa em menos de 1 minuto:

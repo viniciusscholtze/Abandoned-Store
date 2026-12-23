@@ -1,6 +1,6 @@
 --!strict
 --[[
-	Conduta do Funcionário. Data/HunterBrain decide o estado; aqui cada estado vira ação, com os
+	Conduta do Funcionário, e de quem vem no lugar dele (Guest). Data/HunterBrain decide o estado; aqui cada estado vira ação, com os
 	sentidos de HunterSenses, as pernas de HunterMotion e os números de Configs/HuntConfig.
 
 	Publica no corpo, para os clientes, os atributos State e TargetId (de quem ele persegue).
@@ -15,6 +15,7 @@ local Tags = require(ReplicatedStorage.Configs.Tags)
 local Apparition = require(script.Parent.Apparition)
 local HunterMotion = require(script.Parent.HunterMotion)
 local HunterSenses = require(script.Parent.HunterSenses)
+local CreatureLooks = require(ServerScriptService.Data.CreatureLooks)
 local HunterBrain = require(ServerScriptService.Data.HunterBrain)
 local NightService = require(ServerScriptService.GameManager.NightService)
 local Lights = require(ServerScriptService.Horror.Lights)
@@ -34,6 +35,9 @@ type Hunter = {
 	ArrivedAt: number?, -- quando chegou ao ponto da busca
 	NextFlicker: number,
 }
+
+-- Quem caça no lugar do Funcionário. Shirt: a cor da roupa com que foi visto.
+export type Guest = { CreatureId: string, Shirt: Color3? }
 
 local Hunter = {}
 
@@ -266,13 +270,28 @@ local function leave(hunter: Hunter)
 	AudioService.Play("Static", hunter.Root.Position)
 end
 
+-- Troca a cor da roupa do modelo (a do tronco, em CreatureLooks) por outra.
+local function dye(body: Model, creatureId: string, shirt: Color3)
+	local look = CreatureLooks[creatureId]
+	local original = look and look.Colors.Torso:lower()
+	for _, part in body:GetDescendants() do
+		if part:IsA("BasePart") and part.Color:ToHex():lower() == original then
+			part.Color = shirt
+		end
+	end
+end
+
 --[[
 	Solta a criatura longe de todos e a conduz por tantos segundos, ou até shouldStop. Cede a
 	execução até ela sumir.
 ]]
-function Hunter.run(seconds: number, shouldStop: () -> boolean)
+function Hunter.run(seconds: number, shouldStop: () -> boolean, guest: Guest?)
+	local creatureId = if guest then guest.CreatureId else HuntConfig.CreatureId
 	local start = getFarthestPoint(Vector3.zero)
-	local body = Apparition.create(HuntConfig.CreatureId, CFrame.new(start.X, start.Y - 0.1, start.Z))
+	local body = Apparition.create(creatureId, CFrame.new(start.X, start.Y - 0.1, start.Z))
+	if guest and guest.Shirt then
+		dye(body, creatureId, guest.Shirt)
+	end
 	local root = body.PrimaryPart :: BasePart
 	local brain: HunterBrain.Brain<Vector3> = HunterBrain.new() :: any
 	local hunter: Hunter = {

@@ -546,7 +546,22 @@ A pedido do usuário:
 
 Teste do lado de fora no Studio: 2 de 2. A fila de monstros (`monstros`) mostrou os quatro se mexendo e os rostos dos sustos certos. **Não conferido:** uma noite inteira, o celular e o teste completo dos sustos.
 
+## Mais medo: o cliente falso, o ritmo e os avisos (23/12/2026)
+
+Primeiro pacote da pesquisa de jogos de terror (Shift At Midnight, Alien: Isolation, The Convenience Store, Doors, P.T., The Exit 8), aprovado pelo usuário.
+
+- **O cliente que não é gente** (ImpostorConfig): um por noite, dois a partir da 4ª, fora a noite dos sem rosto. Sinais: pescoço torto, cabeça que segue a pessoa até de costas, pernas que não se mexem, passos sem som ou a frase do cliente anterior repetida. Na noite 1 vêm só os fáceis de ver. **Nenhum aparece nas câmeras.**
+- **Recusar** (segurar R, Y no controle ou o aviso no celular): se não for gente, rende $25; se for, custa $10 e a venda.
+- **Atendido, ele volta** na mesma noite, uma vez, com a cor da camisa que usava, e caça como o Funcionário. Nas noites com caçada no encerramento, vem no lugar dele, para ser uma ameaça por vez. Nas outras, vem de 35 a 60 s depois, por 35 s, com o sino da porta. Quem o atendeu não é avisado.
+- **Cliente sem rosto** fora da noite 3 também é um deles. O bilhete do caixa 1 (CashierNote) agora explica os sinais.
+- **Ritmo** (HorrorConfig.Gaps): depois de cada susto se sorteia quanto falta para o próximo, de 45 s a 2 min 30 s, com calmarias em que nada acontece. Uma vez por noite, no máximo, dois sustos seguidos (9 a 15 s). O total por noite ficou parecido. O respiro mínimo de 40 s continua nos outros casos.
+- **Avisos** (OmenConfig): Vigia, unhas no vidro; Gerente, um toque de telefone; Rastejante, algo no forro; Repositor, latas atrás da porta; Carga, pancadas na doca. Pouco mais da metade dos sustos sorteados deles vem com o aviso antes, e às vezes o aviso não dá em nada.
+- **Defeito antigo corrigido:** os clientes não viravam a cabeça para quem chegava perto, porque o Roblox trocou o tipo da junta do pescoço. Agora viram.
+
+Unidade 58 de 58, arquivo 13 de 13. No Studio, com um jogador: cliente falso 3 de 3 (sinais e avisos, recusa, engano, volta) e Etapa 2 12 de 12. **Não conferido:** como os sinais ficam a olho, o ritmo e os avisos em uma noite inteira, os dois avisos lado a lado no celular e no controle, e duas ou mais pessoas.
+
 ## Ideias para o futuro
 
+- Do resto da pesquisa: mudanças na loja que ficam até o fim da noite, o Funcionário que aprende o esconderijo preferido, e o colega falso com dois ou mais jogadores.
 - ~~Noites com regra própria~~: feito na Etapa 8, com a noite dos sem rosto.
 - Os outros três supermercados do plano.

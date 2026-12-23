@@ -13,6 +13,7 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local CreatureLooks = require(ServerScriptService.Data.CreatureLooks)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local HuntConfig = require(ReplicatedStorage.Configs.HuntConfig)
 local CreatureDresser = require(script.Parent.CreatureDresser)
 
 type Look = CreatureLooks.Look
@@ -516,8 +517,19 @@ local function publish(template: Model)
 	copy.Parent = copies
 end
 
+-- As que caçam: andam sozinhas pela loja (ver AI/Hunter, e no cliente CreatureController e
+-- HuntController). O Impostor não vem no mapa: parte do modelo simples do Funcionário.
+local function prepareHunters()
+	local employee = ServerStorage.Creatures:FindFirstChild(HuntConfig.CreatureId) :: Model
+	employee:SetAttribute("Hunts", true)
+	local impostor = employee:Clone()
+	impostor.Name = "Impostor"
+	impostor.Parent = ServerStorage.Creatures
+end
+
 function CreatureBuilder.Init()
 	CreatureDresser.Init()
+	prepareHunters()
 	for _, template in ServerStorage.Creatures:GetChildren() do
 		if template:IsA("Model") then
 			publish(template)

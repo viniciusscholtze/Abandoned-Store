@@ -1,7 +1,8 @@
 --!strict
 --[[
 	O que faz um cliente parecer vivo: passos, falas, piscar de olhos e a cabeça que acompanha quem
-	chega perto. O servidor publica a fala no atributo Line do corpo.
+	chega perto. O servidor publica a fala no atributo Line do corpo e, em quem não é gente, os sinais
+	no atributo Tell (ver Configs/ImpostorConfig).
 ]]
 local RunService = game:GetService("RunService")
 
@@ -24,18 +25,25 @@ local SPEECH_RANGE = 45
 -- Alcance do olhar e quanto a cabeça vira, em graus.
 local GAZE_RANGE, GAZE_LIMIT, GAZE_RESPONSE = 14, 62, 4
 local BLINK_SECONDS = 0.13
+-- De quem não é gente: a cabeça dá quase a volta, de qualquer canto da loja, e o pescoço é torto.
+local ODD_GAZE_RANGE, ODD_GAZE_LIMIT, ODD_NECK = 70, 172, 38
 
 type Presence = {
 	Root: BasePart,
 	Steps: Sound,
 	LastPosition: Vector3,
-	Neck: Motor6D?,
+	Neck: any, -- Motor6D, ou AnimationConstraint nos corpos novos do Roblox: os dois têm Transform
 	Yaw: number,
 	Face: FaceControls?,
 	NextBlink: number,
 }
 local random = Random.new()
 local presences: { [Instance]: Presence } = {}
+
+local function hasTell(model: Instance, tell: string): boolean
+	local tells = model:GetAttribute("Tell")
+	return type(tells) == "string" and string.find(tells, tell, 1, true) ~= nil
+end
 
 local function createSpeech(model: Instance, root: BasePart)
 	local label = Create("TextLabel", {
@@ -100,7 +108,7 @@ local function bind(model: Instance)
 		Root = root,
 		Steps = steps,
 		LastPosition = root.Position,
-		Neck = if neck and neck:IsA("Motor6D") then neck else nil,
+		Neck = if neck and (neck:IsA("Motor6D") or neck:IsA("AnimationConstraint")) then neck else nil,
 		Yaw = 0,
 		Face = if head then head:FindFirstChildOfClass("FaceControls") else nil,
 		NextBlink = os.clock() + random:NextNumber(1, 5),
@@ -125,15 +133,18 @@ local function updateFace(model: Instance, presence: Presence, dt: number)
 	if neck then
 		local offset = presence.Root.CFrame:PointToObjectSpace(workspace.CurrentCamera.CFrame.Position)
 		local yaw = math.atan2(-offset.X, -offset.Z)
-		local isNear = offset.Magnitude < GAZE_RANGE and math.abs(math.deg(yaw)) < GAZE_LIMIT + 40
-		local limit = math.rad(GAZE_LIMIT)
+		local isOdd = hasTell(model, "Gaze")
+		local range = if isOdd then ODD_GAZE_RANGE else GAZE_RANGE
+		local limit = math.rad(if isOdd then ODD_GAZE_LIMIT else GAZE_LIMIT)
+		local isNear = offset.Magnitude < range and (isOdd or math.abs(yaw) < limit + math.rad(40))
 		local goal = if isNear then math.clamp(yaw, -limit, limit) else 0
 		presence.Yaw += (goal - presence.Yaw) * math.min(1, dt * GAZE_RESPONSE)
-		neck.Transform *= CFrame.Angles(0, presence.Yaw, 0)
+		local roll = if hasTell(model, "Neck") then math.rad(ODD_NECK) else 0
+		neck.Transform *= CFrame.Angles(0, presence.Yaw, 0) * CFrame.Angles(0, 0, roll)
 	end
 	local face = presence.Face
 	if face then
-		local isClosed = now > presence.NextBlink
+		local isClosed = now > presence.NextBlink and not hasTell(model, "Gaze")
 		if now > presence.NextBlink + BLINK_SECONDS then
 			presence.NextBlink = now + random:NextNumber(2, 6)
 		end
@@ -163,13 +174,16 @@ function CustomerPresenceController.Start()
 		if elapsed < 0.15 then
 			return
 		end
-		for _, presence in presences do
+		for model, presence in presences do
+			local isSilent = hasTell(model, "Silent")
 			local moved = (presence.Root.Position - presence.LastPosition).Magnitude / elapsed
 			presence.LastPosition = presence.Root.Position
 			if moved > MIN_SPEED then
 				presence.Steps.PlaybackSpeed = math.clamp(moved / STEP_SPEED, 0.6, 1.4)
 			end
-			if moved > MIN_SPEED and not presence.Steps.IsPlaying then
+			if isSilent then
+				presence.Steps:Stop()
+			elseif moved > MIN_SPEED and not presence.Steps.IsPlaying then
 				presence.Steps:Play()
 			elseif moved <= MIN_SPEED and presence.Steps.IsPlaying then
 				presence.Steps:Stop()

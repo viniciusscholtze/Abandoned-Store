@@ -39,6 +39,7 @@ Lifecycle.run({
 	{ Name = "HuntService", Module = require(ServerScriptService.Horror.HuntService) },
 	{ Name = "RuleService", Module = require(ServerScriptService.Horror.RuleService) },
 	{ Name = "CorridorService", Module = require(ServerScriptService.Horror.CorridorService) },
+	{ Name = "ImpostorService", Module = require(ServerScriptService.Horror.ImpostorService) },
 	{ Name = "StoryService", Module = require(GameManager.StoryService) },
 	{ Name = "CameraFeed", Module = require(ServerScriptService.Horror.CameraFeed) },
 	{ Name = "OutsideService", Module = require(ServerScriptService.Horror.OutsideService) },

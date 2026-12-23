@@ -46,14 +46,13 @@ local function waitUntil(condition: () -> boolean, timeout: number): boolean
 	return true
 end
 
-local shownPrompt: ProximityPrompt? = nil
+-- Pode haver dois ao mesmo tempo, com teclas diferentes.
+local shownPrompts: { [ProximityPrompt]: boolean } = {}
 ProximityPromptService.PromptShown:Connect(function(prompt)
-	shownPrompt = prompt
+	shownPrompts[prompt] = true
 end)
 ProximityPromptService.PromptHidden:Connect(function(prompt)
-	if shownPrompt == prompt then
-		shownPrompt = nil
-	end
+	shownPrompts[prompt] = nil
 end)
 
 -- Mantém o olhar no alvo, como faria uma pessoa, até o personagem ir para outro lugar. Com
@@ -111,9 +110,9 @@ local function approach(target: Instance): ProximityPrompt
 	character:PivotTo(CFrame.lookAt(spot, flat))
 	aim = anchor
 	local isShown = waitUntil(function()
-		return shownPrompt == prompt
+		return shownPrompts[prompt] == true
 	end, 3)
-	assert(isShown, `prompt não apareceu; visível: {shownPrompt and shownPrompt.ObjectText}`)
+	assert(isShown, `prompt não apareceu; visível: {(next(shownPrompts) or {} :: any).ObjectText}`)
 	-- Sem esta espera o servidor ainda vê a posição antiga, e o acionamento se perde.
 	task.wait(1)
 	return prompt
@@ -163,7 +162,7 @@ Harness.approach, Harness.trigger = approach, trigger
 Harness.findStandingSpot = findStandingSpot
 
 function Harness.isShown(prompt: ProximityPrompt): boolean
-	return shownPrompt == prompt
+	return shownPrompts[prompt] == true
 end
 
 -- Fecha uma tela sem usar o botão, que só responde a entrada real.

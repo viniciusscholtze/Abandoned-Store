@@ -24,6 +24,8 @@ export type Visit = {
 	Basket: { [string]: number }, -- produtos reservados e ainda não vendidos nem devolvidos
 	Ticket: CheckoutService.Ticket?,
 	Lines: string?, -- lista de CustomerLines; nil para um cliente comum
+	IsImpostor: boolean?, -- não é gente (ver ImpostorConfig)
+	IsEcho: boolean?, -- repete a última frase dita no caixa
 }
 
 local Customer = {}
@@ -32,8 +34,11 @@ local OUTSIDE_DISTANCE = 5
 local INSIDE_DISTANCE = 9 -- além do giro das folhas
 local SHELF_DISTANCE = 2
 local LINE_SECONDS = 6
+local REACTION_SECONDS = 2.2
 
 local random = Random.new()
+-- A última frase dita no caixa, por qualquer um.
+local lastLine: string? = nil
 
 local function setState(visit: Visit, state: string)
 	visit.Model:SetAttribute("State", state)
@@ -88,10 +93,10 @@ local function browse(visit: Visit)
 	end
 end
 
-local function joinQueue(): CheckoutService.Ticket?
+local function joinQueue(visit: Visit): CheckoutService.Ticket?
 	local deadline = os.clock() + CustomerConfig.Patience
 	repeat
-		local ticket = CheckoutService.JoinQueue()
+		local ticket = CheckoutService.JoinQueue(visit.Model, visit.IsImpostor)
 		if ticket then
 			return ticket
 		end
@@ -101,24 +106,57 @@ local function joinQueue(): CheckoutService.Ticket?
 end
 
 -- O SpeechController de cada cliente mostra o atributo Line sobre a cabeça.
-function Customer.say(model: Model, listName: string)
-	local lines = (CustomerLines :: any)[listName] :: { string }
-	model:SetAttribute("Line", lines[random:NextInteger(1, #lines)])
+local function show(model: Model, line: string)
+	model:SetAttribute("Line", line)
 	task.delay(LINE_SECONDS, function()
-		model:SetAttribute("Line", nil)
+		if model:GetAttribute("Line") == line then
+			model:SetAttribute("Line", nil)
+		end
 	end)
 end
 
+-- Nunca a mesma que acabou de ser dita: só quem não é gente repete.
+function Customer.say(model: Model, listName: string)
+	local options: { string } = {}
+	for _, line in (CustomerLines :: any)[listName] :: { string } do
+		if line ~= lastLine then
+			table.insert(options, line)
+		end
+	end
+	show(model, options[random:NextInteger(1, #options)])
+end
+
+-- Alguém já disse algo no caixa?
+function Customer.hasSpoken(): boolean
+	return lastLine ~= nil
+end
+
 local function speak(visit: Visit)
-	if visit.Lines or random:NextNumber() < CustomerLines.NormalChance then
-		Customer.say(visit.Model, visit.Lines or "Normal")
+	local model = visit.Model
+	if visit.IsEcho and lastLine then
+		show(model, lastLine)
+	elseif visit.Lines or random:NextNumber() < CustomerLines.NormalChance then
+		Customer.say(model, visit.Lines or "Normal")
+		lastLine = model:GetAttribute("Line") :: string?
+	end
+end
+
+-- Uma última frase antes de ir embora, para quem foi recusado ou não é gente.
+local function react(visit: Visit, ticket: CheckoutService.Ticket)
+	local list = if ticket.IsRefused
+		then (if visit.IsImpostor then "Exposed" else "Refused")
+		elseif ticket.IsPaid and visit.IsImpostor then "Welcomed"
+		else nil
+	if list then
+		Customer.say(visit.Model, list)
+		task.wait(REACTION_SECONDS)
 	end
 end
 
 -- Fica na fila até pagar ou perder a paciência.
 local function checkout(visit: Visit)
 	setState(visit, "Queueing")
-	local ticket = joinQueue()
+	local ticket = joinQueue(visit)
 	if not ticket then
 		return
 	end
@@ -126,7 +164,7 @@ local function checkout(visit: Visit)
 	local deadline = os.clock() + CustomerConfig.Patience
 	local standingAt: number? = nil
 	local hasOrdered = false
-	while not ticket.IsPaid and os.clock() < deadline do
+	while not (ticket.IsPaid or ticket.IsRefused) and os.clock() < deadline do
 		local position = CheckoutService.GetPosition(ticket)
 		if position and position ~= standingAt then
 			standingAt = position
@@ -145,6 +183,7 @@ local function checkout(visit: Visit)
 	if ticket.IsPaid then
 		visit.Basket = {}
 	end
+	react(visit, ticket)
 end
 
 -- Desfaz o que a visita deixou pendente. Seguro em qualquer momento, inclusive após erro.

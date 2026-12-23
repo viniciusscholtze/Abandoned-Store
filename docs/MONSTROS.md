@@ -28,7 +28,7 @@ Descartados: o que havia na loja do Roblox (a maioria copia The Rake, Smiler, Le
 
 Do Gerente só entra a cabeça, sem o cabelo, que virava um bloco preto. Para refazer um só: `prepare.py -- Manager`.
 
-Quem veste as criaturas é o `src/server/AI/CreatureDresser.luau`. Gerente, Funcionário e Repositor trocam só a cabeça e continuam mexendo braços e pernas. Rastejante, Carga, A Fila e o Vigia trocam o corpo todo por uma peça só, com ossos. Um modelo que faltar não quebra nada: aquela criatura fica como era.
+Quem veste as criaturas é o `src/server/AI/CreatureDresser.luau`. Gerente, Funcionário e Repositor trocam só a cabeça e continuam mexendo braços e pernas. Rastejante, Carga, A Fila e o Vigia trocam o corpo todo por uma peça só, com ossos. O cliente falso, quando volta, usa o rosto do Vigia em um corpo de cliente. Um modelo que faltar não quebra nada: aquela criatura fica como era.
 
 Os créditos ficam em `src/shared/Configs/Credits.luau` e aparecem na tela de Opções, só dos modelos em uso.
 

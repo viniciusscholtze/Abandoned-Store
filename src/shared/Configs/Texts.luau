@@ -46,6 +46,7 @@ local Texts: { [string]: string } = {
 	["action.corridor.Book"] = "Pegar",
 	["action.corridor.Switch"] = "Desligar",
 	["action.scan"] = "Registrar item ({scanned}/{total})",
+	["action.refuse"] = "Recusar",
 	["action.charge"] = "Receber {total}",
 
 	["object.entrance"] = "Entrada",
@@ -87,6 +88,7 @@ local Texts: { [string]: string } = {
 	["object.expired"] = "Produtos vencidos",
 	["object.hideSpot"] = "Armário",
 	["object.radio"] = "Rádio",
+	["object.refuse"] = "Segure: este cliente",
 	["object.checkout"] = "Caixa {number}",
 
 	["zone.Sales"] = "área de vendas",
@@ -149,6 +151,11 @@ local Texts: { [string]: string } = {
 	["notify.outside.warning"] = "Tem alguém no escuro. Não tire os olhos dele, e não demore.",
 	["notify.outside.caught"] = "Você acordou na porta da loja.",
 	["notify.hunt.start"] = "Tem um funcionário a mais na loja. Não deixe que ele veja você.",
+	["notify.impostor.rule"] = "Nem todo cliente é gente. Se algo nele estiver errado, segure Recusar no caixa.",
+	["notify.impostor.exposed"] = "Não era gente. Você ganhou {amount}.",
+	["notify.impostor.mistake"] = "Era só um cliente. Descontaram {amount} de você.",
+	["notify.impostor.mistakeFree"] = "Era só um cliente, e foi embora sem comprar.",
+	["notify.impostor.return"] = "O cliente voltou, e não veio comprar. Esconda-se!",
 	["notify.hunt.end"] = "Silêncio. Ele foi embora.",
 	["notify.downed"] = "{name} caiu. Vá até lá e ajude!",
 	["notify.rescued"] = "{name} está de pé.",

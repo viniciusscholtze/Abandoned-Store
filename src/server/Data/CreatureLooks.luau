@@ -153,6 +153,26 @@ local Looks: { [string]: Look } = {
 		Face = { Eyes = "None", Mouth = "Grin" },
 		Badge = "7",
 	},
+	-- O cliente que não era gente, de volta. A cor da camisa é trocada pela que ele usava (AI/Hunter).
+	Impostor = {
+		Body = SLENDER,
+		Colors = { Torso = "3E5C77", Sleeves = "3E5C77", Arms = "8E8178", Legs = "2B2F3A", Feet = "0B0B0C", Head = "8E8178" },
+		Scale = {
+			Head = Vector3.new(1.2, 1.35, 1.2),
+			Torso = Vector3.new(1.05, 1.25, 1),
+			Arms = Vector3.new(0.85, 1.7, 0.85),
+			Hands = Vector3.new(1.2, 1.9, 1.1),
+			Legs = Vector3.new(0.95, 1.25, 0.95),
+		},
+		NeckLength = 0.7,
+		Pose = {
+			Waist = Vector3.new(-12, 0, 0),
+			Neck = Vector3.new(6, 0, 38),
+			LeftElbow = Vector3.new(12, 0, 0),
+			RightElbow = Vector3.new(20, 0, 0),
+		},
+		Face = { Eyes = "Sockets", Mouth = "Scream" },
+	},
 	-- Coube no fundo do caminhão porque se dobrou. Tem braços demais.
 	Cargo = {
 		Body = SLENDER,

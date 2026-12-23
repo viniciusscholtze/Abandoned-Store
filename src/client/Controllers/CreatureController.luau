@@ -5,7 +5,7 @@
 	cabeça se vira. Com MoveTo, a raiz inteira se desloca (ver Horror/Visitors).
 
 	O Funcionário e os esculpidos de corpo inteiro andam: o servidor move a raiz aos passos, e aqui
-	ela é suavizada e as pernas acompanham a velocidade. No Funcionário, o atributo State muda a
+	ela é suavizada e as pernas acompanham a velocidade. Nos que caçam (atributo Hunts), o atributo State muda a
 	postura (ver AI/Hunter); os outros têm ossos, movidos pelo CreatureRig.
 ]]
 local CollectionService = game:GetService("CollectionService")
@@ -53,7 +53,7 @@ local function bind(instance: Instance)
 		end
 	end
 	local rig = CreatureRig.new(model)
-	local gait = if rig or model.Name == HuntConfig.CreatureId then { Shown = root.CFrame, Speed = 0, Stride = 0 } else nil
+	local gait = if rig or model:GetAttribute("Hunts") then { Shown = root.CFrame, Speed = 0, Stride = 0 } else nil
 	creatures[model] = { Root = root, Limbs = limbs, NoticedAt = nil, Gait = gait, Rig = rig }
 end
 

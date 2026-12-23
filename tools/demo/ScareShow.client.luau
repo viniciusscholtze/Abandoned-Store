@@ -21,6 +21,7 @@ local CREATURES = {
 	{ "Manager", "GERENTE" },
 	{ "Crawler", "RASTEJANTE" },
 	{ "Employee", "FUNCIONÁRIO" },
+	{ "Impostor", "O CLIENTE FALSO" },
 	{ "Cargo", "CARGA" },
 	{ "Queue", "A FILA" },
 }

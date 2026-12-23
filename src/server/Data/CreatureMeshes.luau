@@ -35,6 +35,8 @@ local Meshes: { [string]: { Fit } } = {
 		{ Mesh = "WatcherBody", Covers = "Body", Height = 9.2, Face = Vector3.new(0, 0.44, -0.14), FaceSize = 0.11 },
 		{ Mesh = "WatcherFace", Covers = "Head", Height = 1, Face = Vector3.new(0, 0.11, -0.05), FaceSize = 0.8, ScareOnly = true },
 	},
+	-- O rosto que o Vigia só mostra no susto, em um corpo de cliente.
+	Impostor = { { Mesh = "WatcherFace", Covers = "Head", Height = 1.1, Face = Vector3.new(0, 0.11, -0.05), FaceSize = 0.8 } },
 	Crawler = {
 		{ Mesh = "Crawler", Covers = "Body", Height = 3.2, Face = Vector3.new(-0.05, 0.3, -0.8), FaceSize = 0.36, OnCeiling = true },
 	},

@@ -13,6 +13,7 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
+local ImpostorConfig = require(ReplicatedStorage.Configs.ImpostorConfig)
 local Tags = require(ReplicatedStorage.Configs.Tags)
 local Apparition = require(ServerScriptService.AI.Apparition)
 local CustomerRigs = require(ServerScriptService.AI.CustomerRigs)
@@ -132,7 +133,13 @@ function Effects.ForbiddenVisitor(): boolean
 end
 
 function Effects.FacelessCustomer(): boolean
-	CustomerService.MarkNext({ IsFaceless = true, Lines = "Faceless" })
+	CustomerService.MarkNext({
+		IsFaceless = true,
+		Lines = "Faceless",
+		Scale = 1,
+		IsImpostor = ImpostorConfig.Enabled,
+		Tells = { "Faceless" },
+	})
 	return true
 end
 

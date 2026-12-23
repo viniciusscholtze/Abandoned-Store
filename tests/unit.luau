@@ -19,6 +19,9 @@ local HuntConfig = load("HuntConfig", "src/shared/Configs/")
 local MovementConfig = load("MovementConfig", "src/shared/Configs/")
 local CarPath = load("CarPath")
 local HorrorConfig = load("HorrorConfig", "src/shared/Configs/")
+local ImpostorConfig = load("ImpostorConfig", "src/shared/Configs/")
+local ImpostorPlan = load("ImpostorPlan", "src/server/Data/")
+local OmenConfig = load("OmenConfig", "src/shared/Configs/")
 local HorrorEvents = load("HorrorEvents", "src/shared/Configs/")
 local Sounds = load("Sounds", "src/shared/Configs/")
 local NightClock = load("NightClock", "src/server/Data/")
@@ -864,22 +867,25 @@ end)
 test("uma noite inteira rende alguns sustos, com respiro entre eles", function()
 	-- Simula o ritmo do diretor, sem as reações ao jogador, supondo que metade não é vista.
 	local duration = NightClock.getDuration(NightConfig)
+	local shortest, longest = math.huge, 0
 	for night = 1, 3 do
 		local total = 0
 		for _ = 1, 60 do
 			local state = horrorState({ Night = night, Now = 0 })
-			local nextAt, lastScareAt = HorrorConfig.FirstEventDelay, 0
+			local nextAt, lastScareAt, hasDoubled = HorrorConfig.FirstEventDelay, 0, false
+			local dueAt = HorrorModel.drawGap(HorrorConfig.Gaps, math.random(), math.random(), false)
+			local rest = HorrorConfig.MinSecondsBetweenScares
 			while nextAt < duration do
 				state.Now = nextAt
 				state.Phase = NightClock.getPhase(NightConfig, nextAt)
 				state.Tension = HorrorModel.getTension(HorrorConfig, night, nextAt / duration, 1, 0)
 				local calm = nextAt - lastScareAt
-				local event = if calm > HorrorConfig.GuaranteedScareSeconds
+				local event = if nextAt > dueAt + HorrorConfig.OverdueSeconds
 					then HorrorModel.pick(HorrorEvents, state, math.random(), "Overdue")
 					else nil
 				local isSure = event ~= nil
 				event = event
-					or HorrorModel.pick(HorrorEvents, state, math.random(), nil, calm > HorrorConfig.MaxSecondsWithoutScare)
+					or HorrorModel.pick(HorrorEvents, state, math.random(), nil, nextAt >= dueAt)
 				if not event then
 					nextAt += 3
 				elseif event.Major and not isSure and math.random() < 0.5 then
@@ -888,19 +894,62 @@ test("uma noite inteira rende alguns sustos, com respiro entre eles", function()
 				else
 					state.LastAt[event.Id], state.LastId = nextAt, event.Id
 					state.Counts[HorrorModel.getKey(event)] = (state.Counts[HorrorModel.getKey(event)] or 0) + 1
-					local pause = HorrorModel.getInterval(HorrorConfig, state.Tension)
 					if event.Major then
 						total += 1
-						assert(total == 1 or calm >= HorrorConfig.MinSecondsBetweenScares - 0.01 or lastScareAt == 0, "sem respiro")
-						lastScareAt = nextAt
-						pause = math.max(pause, HorrorConfig.MinSecondsBetweenScares)
+						assert(lastScareAt == 0 or calm >= rest - 0.01, "sem respiro")
+						if lastScareAt > 0 then
+							shortest, longest = math.min(shortest, calm), math.max(longest, calm)
+						end
+						local gap, kind = HorrorModel.drawGap(HorrorConfig.Gaps, math.random(), math.random(), not hasDoubled)
+						hasDoubled = hasDoubled or kind.IsDouble == true
+						rest = if kind.IsDouble then gap elseif kind.IsLull then gap * HorrorConfig.LullQuiet else HorrorConfig.MinSecondsBetweenScares
+						lastScareAt, dueAt = nextAt, nextAt + gap
+						nextAt += rest
+					else
+						nextAt = math.clamp(dueAt, nextAt + 3, nextAt + HorrorModel.getInterval(HorrorConfig, state.Tension))
 					end
-					nextAt += pause
 				end
 			end
 		end
 		local average = total / 60
-		assert(average >= 3.5 and average <= 8, `noite {night}: {average} sustos sorteados em média`)
+		assert(average >= 3 and average <= 6.5, `noite {night}: {average} sustos sorteados em média`)
+	end
+	assert(shortest < 20 and longest > 110, `o ritmo dá para adivinhar: de {shortest} a {longest} s`)
+end)
+
+test("toda criatura com aviso existe na lista, e os sons dos avisos são só delas", function()
+	local sounds = {}
+	for name, omen in OmenConfig.Creatures do
+		assert(Sounds[omen.Sound], `{name}: som inexistente`)
+		assert(not sounds[omen.Sound], `{name}: som repetido`)
+		sounds[omen.Sound] = true
+	end
+	for _, event in HorrorEvents do
+		assert(event.Omen == nil or OmenConfig.Creatures[event.Omen], `{event.Id}: sem aviso para {event.Omen}`)
+		assert(event.ArmedChance == nil or event.ArmedChance > event.Chance, `{event.Id}: o aviso não aumenta a chance`)
+	end
+end)
+
+test("quem não é gente vem na conta certa, sempre com um sinal que dá para notar", function()
+	for night = 1, 9 do
+		local seen = {}
+		for _ = 1, 300 do
+			local count = 0
+			for at in ImpostorPlan.drawArrivals(ImpostorConfig, night, math.random) do
+				count += 1
+				assert(at >= ImpostorConfig.First.Min, `noite {night}: cedo demais`)
+			end
+			equal(count, ImpostorConfig.PerNight[math.min(night, #ImpostorConfig.PerNight)])
+			local tells = ImpostorPlan.drawTells(ImpostorConfig, night, true, math.random)
+			equal(#tells, ImpostorConfig.TellCount[math.min(night, #ImpostorConfig.TellCount)])
+			assert(tells[1] ~= tells[2], "sinal repetido")
+			assert(#tells > 1 or tells[1] ~= ImpostorConfig.NeverAlone, "sinal que não basta sozinho")
+			for _, tell in tells do
+				seen[tell] = true
+			end
+			assert(not table.find(ImpostorPlan.drawTells(ImpostorConfig, night, false, math.random), "Echo"), "eco sem frase")
+		end
+		assert(night > 1 or not (seen.Silent or seen.Echo), "sinal difícil na primeira noite")
 	end
 end)
 

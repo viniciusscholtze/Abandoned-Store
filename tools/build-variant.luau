@@ -11,6 +11,7 @@
 	  lune run tools/build-variant sustos   build/AbandonedStoreSustos.rbxl: todos os jumpscares, em sequência
 	  lune run tools/build-variant perf     build/TesteDesempenho.rbxl: o custo de cada parte
 	  lune run tools/build-variant outside  build/TesteFora.rbxl: o Vigia e o gerador
+	  lune run tools/build-variant impostor  build/TesteImpostor.rbxl: o cliente que não é gente
 	  lune run tools/build-variant night 2  build/TesteNoite.rbxl: joga a noite 2 inteira
 	  lune run tools/build-variant night4   build/AbandonedStoreNoite4.rbxl: começa na noite 4
 	  lune run tools/build-variant hunt     build/AbandonedStoreCacada.rbxl: a caçada em menos de 1 min
@@ -65,6 +66,7 @@ local function removeHorror(game)
 	configure(game, "HorrorConfig", { ["Enabled = true"] = "Enabled = false" })
 	configure(game, "HuntConfig", { ["Enabled = true"] = "Enabled = false" })
 	configure(game, "OutsideConfig", { ["Enabled = true"] = "Enabled = false" })
+	configure(game, "ImpostorConfig", { ["Enabled = true"] = "Enabled = false" })
 end
 
 -- O posto põe dinheiro no caixa sozinho e atrapalharia as contas dos outros testes.
@@ -131,6 +133,7 @@ VARIANTS = {
 			configure(game, "RulesConfig", { ["Enabled = true"] = "Enabled = false" })
 			configure(game, "HorrorConfig", { ["FirstEventDelay = 20"] = "FirstEventDelay = 9999" })
 			configure(game, "OutsideConfig", { ["Enabled = true"] = "Enabled = false" })
+			configure(game, "ImpostorConfig", { ["Enabled = true"] = "Enabled = false" })
 			configure(game, "HuntConfig", { ["Enabled = true"] = "Enabled = false" })
 			configure(game, "FuelConfig", { ["Min = 100, Max = 140"] = "Min = 30, Max = 40" })
 			configure(game, "CustomerConfig", { ["CarChance = 0.08"] = "CarChance = 0.4" })
@@ -163,6 +166,7 @@ VARIANTS = {
 			configure(game, "HorrorConfig", { ["FirstEventDelay = 20"] = "FirstEventDelay = 9999" })
 			configure(game, "HuntConfig", { ["Enabled = true"] = "Enabled = false" })
 			configure(game, "OutsideConfig", { ["Enabled = true"] = "Enabled = false" })
+			configure(game, "ImpostorConfig", { ["Enabled = true"] = "Enabled = false" })
 			configure(game, "CustomerConfig", { ["Enabled = true"] = "Enabled = false" })
 			removeFuel(game)
 			removeMesses(game)
@@ -178,6 +182,7 @@ VARIANTS = {
 			configure(game, "HorrorConfig", { ["FirstEventDelay = 20"] = "FirstEventDelay = 9999" })
 			configure(game, "HuntConfig", { ["Enabled = true"] = "Enabled = false" })
 			configure(game, "OutsideConfig", { ["Enabled = true"] = "Enabled = false" })
+			configure(game, "ImpostorConfig", { ["Enabled = true"] = "Enabled = false" })
 			configure(game, "RulesConfig", {
 				["Interval = { Min = 30, Max = 44 }"] = "Interval = { Min = 4, Max = 5 }",
 				["DarkSeconds = 26"] = "DarkSeconds = 8",
@@ -196,6 +201,7 @@ VARIANTS = {
 			configure(game, "HorrorConfig", { ["FirstEventDelay = 20"] = "FirstEventDelay = 99999" })
 			configure(game, "HuntConfig", { ["Enabled = true"] = "Enabled = false" })
 			configure(game, "OutsideConfig", { ["Enabled = true"] = "Enabled = false" })
+			configure(game, "ImpostorConfig", { ["Enabled = true"] = "Enabled = false" })
 			configure(game, "CustomerConfig", { ["Enabled = true"] = "Enabled = false" })
 			removeFuel(game)
 			removeMesses(game)
@@ -231,6 +237,30 @@ VARIANTS = {
 			configure(game, "HuntConfig", { ["Enabled = true"] = "Enabled = false" })
 			configure(game, "CustomerConfig", { ["Enabled = true"] = "Enabled = false" })
 			configure(game, "NightConfig", { ['"Preparation", Seconds = 60'] = '"Preparation", Seconds = 900' })
+		end,
+	},
+	-- O cliente que não é gente, um a cada três, e a volta dele logo depois.
+	impostor = {
+		Output = "build/TesteImpostor.rbxl",
+		Apply = function(game, scripts)
+			addTests(scripts, { "Impostor" })
+			addServerSide(game)
+			configure(game, "HorrorConfig", { ["FirstEventDelay = 20"] = "FirstEventDelay = 9999" })
+			configure(game, "OutsideConfig", { ["Enabled = true"] = "Enabled = false" })
+			configure(game, "ImpostorConfig", {
+				["PerNight = { 1, 1, 1, 2 }"] = "PerNight = { 8 }",
+				["First = { Min = 3, Max = 5 }"] = "First = { Min = 1, Max = 1 }",
+				["Spacing = { Min = 4, Max = 6 }"] = "Spacing = { Min = 3, Max = 3 }",
+				["ReturnDelay = { Min = 35, Max = 60 }"] = "ReturnDelay = { Min = 3, Max = 4 }",
+				["CalmSeconds = 20"] = "CalmSeconds = 1",
+			})
+			configure(game, "CustomerConfig", { ["SpawnInterval = { Min = 10, Max = 18 }"] = "SpawnInterval = { Min = 5, Max = 6 }" })
+			removeFuel(game)
+			removeMesses(game)
+			configure(game, "NightConfig", {
+				['"Preparation", Seconds = 60'] = '"Preparation", Seconds = 3',
+				['"Shift", Seconds = 270'] = '"Shift", Seconds = 900',
+			})
 		end,
 	},
 	-- Para experimentar a caçada sem jogar uma noite: noite 2, com preparação e expediente curtos.
@@ -311,7 +341,7 @@ VARIANTS = {
 }
 
 local variant = VARIANTS[process.args[1]]
-assert(variant, "informe a variante: stage1, stage2, stage3, stage5, stage6, stage7, stage8, sustos, monstros, outside, perf, hunt, night, night4, multi, rescue ou remote")
+assert(variant, "informe a variante: stage1, stage2, stage3, stage5, stage6, stage7, stage8, sustos, monstros, outside, impostor, perf, hunt, night, night4, multi, rescue ou remote")
 
 local game = roblox.deserializePlace(fs.readFile("build/AbandonedStore.rbxl"))
 variant.Apply(game, game:GetService("StarterPlayer"):FindFirstChild("StarterPlayerScripts"))

@@ -112,6 +112,19 @@ local ACTS: { [string]: Act } = {
 			return { At = Vector3.new(0, 0.1, 1.9 - time * 0.5), Open = bite, Shake = 1, Arms = 1.4 }
 		end,
 	},
+	-- Parado, de lado, como na fila; e então endireita o pescoço.
+	Impostor = {
+		Quiet = 0,
+		Seconds = 0.85,
+		Sound = "HunterScream",
+		Play = function(time)
+			if time < 0.2 then
+				return { At = Vector3.new(0.25, 0, 2.6), Roll = 0.75, Open = 0.8, Shake = 0.1 }
+			end
+			local near = rush(time, 0.2, 0.3, 2.4, 1.45)
+			return { At = Vector3.new(0, 0.1, near), Roll = rush(time, 0.2, 0.28, 0.75, -0.1), Open = 1.4, Shake = 1.2, Arms = 1.5 }
+		end,
+	},
 	Cargo = {
 		Quiet = 0,
 		Seconds = 0.8,

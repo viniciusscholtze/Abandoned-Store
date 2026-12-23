@@ -29,6 +29,7 @@ local DISABLED_STATES = {
 }
 
 local available: { Model } = {}
+local tracks: { [Model]: { Idle: AnimationTrack, Walk: AnimationTrack } } = setmetatable({}, { __mode = "k" }) :: any
 local random = Random.new()
 local created = 0
 local poolCount = 0
@@ -66,7 +67,11 @@ local function createDescription(outfitId: number?): HumanoidDescription
 	return if ok then result else createPerson()
 end
 
-local function animate(humanoid: Humanoid)
+local function isGliding(model: Instance): boolean
+	return string.find(tostring(model:GetAttribute("Tell")), "Glide") ~= nil
+end
+
+local function animate(model: Model, humanoid: Humanoid)
 	local animator = humanoid:FindFirstChildOfClass("Animator")
 	if not animator then
 		animator = Instance.new("Animator")
@@ -83,8 +88,9 @@ local function animate(humanoid: Humanoid)
 	idle.Priority = Enum.AnimationPriority.Idle
 	walk.Priority = Enum.AnimationPriority.Movement
 	idle:Play()
+	tracks[model] = { Idle = idle, Walk = walk }
 	humanoid.Running:Connect(function(speed: number)
-		if speed > 0.5 then
+		if speed > 0.5 and not isGliding(model) then
 			if not walk.IsPlaying then
 				walk:Play(0.2)
 			end
@@ -150,6 +156,21 @@ function CustomerRigs.setFaceless(rig: Model, isFaceless: boolean)
 	rig:SetAttribute("Faceless", isFaceless)
 end
 
+-- Os sinais de quem não é gente (ver ImpostorConfig), separados por vírgula; nil para uma pessoa. O
+-- que é de imagem e som fica com o CustomerPresenceController de cada cliente do jogo.
+function CustomerRigs.setTells(rig: Model, tells: string?)
+	rig:SetAttribute("Tell", tells)
+	local pair = tracks[rig]
+	if not pair then
+		return
+	elseif isGliding(rig) then
+		pair.Idle:Stop(0)
+		pair.Walk:Stop(0)
+	elseif not pair.Idle.IsPlaying then
+		pair.Idle:Play()
+	end
+end
+
 local function take(isRare: boolean): (Model, boolean)
 	if isRare then
 		local skins = CustomerBodies.Skins
@@ -184,7 +205,7 @@ function CustomerRigs.acquire(parent: Instance, position: Vector3, scale: number
 	root:SetNetworkOwner(nil)
 	if isNew or not rig:GetAttribute("Animated") then
 		rig:SetAttribute("Animated", true)
-		animate(humanoid) -- o Animator precisa estar no Workspace
+		animate(rig, humanoid) -- o Animator precisa estar no Workspace
 	end
 	return rig
 end

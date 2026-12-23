@@ -30,6 +30,11 @@ local CustomerLines = {
 		"Por que são quatro armários?",
 	},
 	Faceless = { "...", "Você está me vendo?", "Não olhe para trás." },
+	-- Pessoas comuns recusadas no caixa.
+	Refused = { "Como assim? Eu só quero pagar.", "Que absurdo. Vou reclamar.", "Eu fiz alguma coisa?" },
+	-- Os que não são gente (ver ImpostorConfig): recusados e atendidos.
+	Exposed = { "Você olhou direito.", "Da próxima vez, então.", "Você sabe contar." },
+	Welcomed = { "Obrigado. Eu volto.", "Agora eu sei onde você fica.", "Você me deixou entrar." },
 }
 
 return table.freeze(CustomerLines)
