@@ -85,7 +85,8 @@ local function wear(model: Model, fit: Fit, source: MeshPart)
 	if fit.Covers == "Head" then
 		local old = head:FindFirstChild("Head")
 		assert(old and old:IsA("BasePart"), "criatura sem rosto")
-		local at, height = old.CFrame, old.Size.Y * fit.Height
+		local height = old.Size.Y * fit.Height
+		local at = old.CFrame * CFrame.new(0, 0, -(fit.Forward or 0) * height)
 		local size, face = sizeFor(height / fit.FaceSize)
 		if fit.ScareOnly then
 			for _, limb in model:GetChildren() do

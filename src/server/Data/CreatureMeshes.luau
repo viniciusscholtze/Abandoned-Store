@@ -20,6 +20,7 @@ export type Fit = {
 	Turn: Vector3?,
 	ScareOnly: boolean?,
 	OnCeiling: boolean?,
+	Forward: number?, -- quanto o rosto fica à frente da cabeça de antes, em vezes a altura dele
 	KeepsHead: boolean?,
 }
 
@@ -27,7 +28,7 @@ export type Fit = {
 local Meshes: { [string]: { Fit } } = {
 	Manager = { { Mesh = "Manager", Covers = "Head", Height = 1.05, Face = Vector3.new(0, 0.05, 0), FaceSize = 0.85 } },
 	Employee = {
-		{ Mesh = "Employee", Covers = "Head", Height = 1.3, Face = Vector3.new(0, 0, 0.36), FaceSize = 1, KeepsHead = true },
+		{ Mesh = "Employee", Covers = "Head", Height = 1.3, Face = Vector3.zero, FaceSize = 1, Forward = 0.36, KeepsHead = true },
 	},
 	Stocker = { { Mesh = "Stocker", Covers = "Head", Height = 1.05, Face = Vector3.zero, FaceSize = 0.9 } },
 	Watcher = {
