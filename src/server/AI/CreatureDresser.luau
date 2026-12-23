@@ -79,7 +79,7 @@ local function wear(model: Model, fit: Fit, source: MeshPart)
 		local turned = turn:VectorToWorldSpace(source.Size)
 		local upright = Vector3.new(math.abs(turned.X), math.abs(turned.Y), math.abs(turned.Z))
 		local scale = height / upright.Y
-		return source.Size * scale, fit.Face * upright * scale
+		return source.Size * scale, fit.Face * height
 	end
 
 	if fit.Covers == "Head" then
@@ -94,7 +94,16 @@ local function wear(model: Model, fit: Fit, source: MeshPart)
 				end
 			end
 		end
-		clear(head)
+		if fit.KeepsHead then
+			old.Name = "Skull"
+			for _, child in head:GetChildren() do
+				if child.Name == "Feature" then
+					child:Destroy()
+				end
+			end
+		else
+			clear(head)
+		end
 		addFaceMark(height, at, head)
 		addSculpt(source, size, at * CFrame.new(-face) * turn, head):SetAttribute("Stretches", true)
 		return

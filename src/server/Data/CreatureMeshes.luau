@@ -7,9 +7,9 @@
 	Head troca só a cabeça: o corpo continua se mexendo por membros. Body troca o corpo todo por uma
 	peça só. ScareOnly aparece apenas no susto de tela inteira.
 
-	Face é o centro do rosto, em fração do tamanho do modelo a partir do meio dele (Y para cima, -Z
-	para a frente), e FaceSize a altura do rosto em fração da altura do modelo. Turn gira o modelo,
-	em graus, se ele não vier de frente para -Z.
+	Face é o centro do rosto a partir do meio do modelo (Y para cima, -Z para a frente), e FaceSize a
+	altura dele, os dois em fração da altura do modelo. Turn gira o modelo, em graus, se ele não vier
+	de frente para -Z. KeepsHead mantém a cabeça e o cabelo de antes por trás: serve para máscaras.
 ]]
 export type Fit = {
 	Mesh: string,
@@ -20,22 +20,25 @@ export type Fit = {
 	Turn: Vector3?,
 	ScareOnly: boolean?,
 	OnCeiling: boolean?,
+	KeepsHead: boolean?,
 }
 
--- Medidas estimadas pelas fotos: acertar depois de importar os modelos.
+-- Posições medidas nas fotos de build/monstros/pronto.
 local Meshes: { [string]: { Fit } } = {
-	Manager = { { Mesh = "Manager", Covers = "Head", Height = 1.1, Face = Vector3.zero, FaceSize = 1 } },
-	Employee = { { Mesh = "Employee", Covers = "Head", Height = 1.15, Face = Vector3.zero, FaceSize = 1 } },
-	Stocker = { { Mesh = "Stocker", Covers = "Head", Height = 1.1, Face = Vector3.zero, FaceSize = 1 } },
+	Manager = { { Mesh = "Manager", Covers = "Head", Height = 1.05, Face = Vector3.new(0, 0.05, 0), FaceSize = 0.85 } },
+	Employee = {
+		{ Mesh = "Employee", Covers = "Head", Height = 1.2, Face = Vector3.new(0, 0, 0.16), FaceSize = 1, KeepsHead = true },
+	},
+	Stocker = { { Mesh = "Stocker", Covers = "Head", Height = 1.05, Face = Vector3.zero, FaceSize = 0.9 } },
 	Watcher = {
-		{ Mesh = "WatcherBody", Covers = "Body", Height = 9, Face = Vector3.new(0, 0.44, -0.2), FaceSize = 0.11 },
-		{ Mesh = "WatcherFace", Covers = "Head", Height = 1, Face = Vector3.new(0, 0.1, -0.1), FaceSize = 0.8, ScareOnly = true },
+		{ Mesh = "WatcherBody", Covers = "Body", Height = 9.2, Face = Vector3.new(0, 0.44, -0.14), FaceSize = 0.11 },
+		{ Mesh = "WatcherFace", Covers = "Head", Height = 1, Face = Vector3.new(0, 0.11, -0.05), FaceSize = 0.8, ScareOnly = true },
 	},
 	Crawler = {
-		{ Mesh = "Crawler", Covers = "Body", Height = 4.2, Face = Vector3.new(0, 0.3, -0.4), FaceSize = 0.3, OnCeiling = true },
+		{ Mesh = "Crawler", Covers = "Body", Height = 3.2, Face = Vector3.new(0, 0.34, -0.8), FaceSize = 0.3, OnCeiling = true },
 	},
-	Cargo = { { Mesh = "Cargo", Covers = "Body", Height = 5, Face = Vector3.new(0, -0.1, -0.3), FaceSize = 0.45 } },
-	Queue = { { Mesh = "Queue", Covers = "Body", Height = 9.5, Face = Vector3.new(0, 0.36, -0.3), FaceSize = 0.25 } },
+	Cargo = { { Mesh = "Cargo", Covers = "Body", Height = 3, Face = Vector3.new(0, 0.06, -0.32), FaceSize = 0.5 } },
+	Queue = { { Mesh = "Queue", Covers = "Body", Height = 9.5, Face = Vector3.new(0, 0.27, -0.22), FaceSize = 0.32 } },
 }
 
 return table.freeze(Meshes)

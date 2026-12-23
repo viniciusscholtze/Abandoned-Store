@@ -63,7 +63,10 @@ local function getRoot(model: Model, creature: Creature): CFrame
 	local progress = math.clamp(elapsed / (model:GetAttribute("MoveSeconds") :: number), 0, 1)
 	-- A Fila anda de pé até o fim: não se abaixa para ninguém.
 	local isStooping = model.Name ~= "Queue"
-	local stoop = if not isStooping then 0 else math.max(0, ((model:GetAttribute("FaceHeight") or 0) :: number) - EYE_HEIGHT) * math.min(1, progress * 1.5)
+	local above = ((model:GetAttribute("FaceHeight") or 0) :: number) - EYE_HEIGHT
+	-- A Carga é baixa e salta: o rosto sobe até os olhos.
+	local reach = if model.Name == "Cargo" then above else math.max(0, above)
+	local stoop = if not isStooping then 0 else reach * math.min(1, progress * 1.5)
 	return creature.Root.CFrame:Lerp(target, progress) - Vector3.new(0, stoop, 0)
 end
 
