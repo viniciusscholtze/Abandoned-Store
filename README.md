@@ -6,6 +6,8 @@ Simulador cooperativo de supermercado que vira terror conforme as noites avança
 
 O andamento por etapa está em [docs/PROGRESSO.md](docs/PROGRESSO.md).
 
+> **Uso de inteligência artificial:** este projeto foi desenvolvido com ajuda de IA, usada no código, no mapa, nos testes e na documentação. A ideia, as decisões e os testes jogando são de Vinicius.
+
 ## Jogar no Studio
 
 1. Monte o arquivo do jogo, se `build/AbandonedStore.rbxl` não existir ou estiver desatualizado:
@@ -222,3 +224,7 @@ São salvos: dinheiro, melhorias e equipamentos do jogador, documentos lidos, me
 ## Antes de publicar
 
 Em *Configurações da experiência*, defina o tamanho do servidor como **4**. Enquanto for maior, o `GameService` avisa no Output e recusa o 5º jogador.
+
+## Créditos
+
+Os modelos 3D dos monstros são de outros autores, do Sketchfab, com licença [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), e foram adaptados para o jogo (menos faces, uma textura só e outro esqueleto). A lista, com autores e links, está em [docs/MONSTROS.md](docs/MONSTROS.md).
