@@ -529,7 +529,9 @@ Conferido só fora do Studio (unidade 56 de 56, arquivo 13 de 13, incluindo a ci
 
 Os monstros feitos de peças simples deram lugar a oito modelos esculpidos (ver docs/MONSTROS.md). Gerente, Funcionário e Repositor trocaram só a cabeça; Rastejante, Carga, A Fila e o Vigia, o corpo todo, por enquanto sem mexer os membros. No susto do Vigia aparece um rosto que não se vê fora dele. A Carga agora salta até os olhos. Créditos dos autores na tela de Opções.
 
-RESULTADO_SUSTOS
+**Pronto desde o primeiro instante:** cada criatura fica montada e desenhada, escondida, em um quadro minúsculo da tela; o susto só a amplia. Montar na hora mostrava um corpo sem rosto por alguns décimos de segundo.
+
+**Conferido no Studio:** tamanho, direção e rosto dos sete, em fila (`monstros`), e o susto do Repositor abrindo já no rosto. **Não conferido:** cada monstro no lugar dele durante uma noite, o peso no celular e a tela de créditos.
 
 ## Ideias para o futuro
 
