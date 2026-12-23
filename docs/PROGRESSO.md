@@ -525,9 +525,11 @@ A pedido do usuário, os clientes comuns voltaram ao corpo padrão do Roblox, co
 
 Conferido só fora do Studio (unidade 56 de 56, arquivo 13 de 13, incluindo a circulação a pé até cada pilha). O usuário testa no jogo.
 
-## Monstros esculpidos (em andamento, 23/12/2026)
+## Monstros esculpidos (23/12/2026)
 
-O jogo já aceita modelos esculpidos no lugar dos monstros feitos de peças simples (ver docs/MONSTROS.md), e o preparo no Blender está pronto. **Faltam** baixar os modelos, importar no Studio e acertar as medidas. O preparo foi testado com dois modelos falsos; o encaixe no jogo só passou pela checagem de tipos, porque ainda não há modelo para vestir.
+Os monstros feitos de peças simples deram lugar a oito modelos esculpidos (ver docs/MONSTROS.md). Gerente, Funcionário e Repositor trocaram só a cabeça; Rastejante, Carga, A Fila e o Vigia, o corpo todo, por enquanto sem mexer os membros. No susto do Vigia aparece um rosto que não se vê fora dele. A Carga agora salta até os olhos. Créditos dos autores na tela de Opções.
+
+RESULTADO_SUSTOS
 
 ## Ideias para o futuro
 

@@ -1,6 +1,6 @@
 # Modelos dos monstros
 
-Pesquisa de 22/12/2026, aprovada pelo usuário em 23/12/2026. **Ainda não baixados nem importados:** sem `assets/Monsters.rbxm`, o jogo usa as criaturas de antes. Todos estão no Sketchfab com licença CC Attribution (CC-BY): podem ser usados em jogo, inclusive com lucro, **com crédito ao autor**. Licença, autor e número de faces conferidos na página de cada um.
+Pesquisa de 22/12/2026, aprovada pelo usuário em 23/12/2026. **Importados em 23/12/2026** na conta do dono do jogo; as malhas estão em `assets/Monsters.rbxm`. Todos estão no Sketchfab com licença CC Attribution (CC-BY): podem ser usados em jogo, inclusive com lucro, **com crédito ao autor**. Licença, autor e número de faces conferidos na página de cada um.
 
 | Monstro | Modelo | Autor | Faces | Página |
 |---|---|---|---|---|
@@ -23,8 +23,10 @@ Descartados: o que havia na loja do Roblox (a maioria copia The Rake, Smiler, Le
    ```
    "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" --background --factory-startup --python-exit-code 1 --python tools/monsters/prepare.py
    ```
-3. No Studio, com a conta do dono do jogo: importar `Monsters.glb` pelo 3D Importer (uma vez só, os oito juntos) e salvar o modelo importado em `assets/Monsters.rbxm`.
-4. Acertar tamanho, rosto e direção de cada um em `src/server/Data/CreatureMeshes.luau`. Os valores de hoje são estimados pelas fotos.
+3. No Studio, com a conta do dono do jogo: importar `Monsters.glb` pelo 3D Importer (uma vez só, os oito juntos) em um lugar vazio e salvar como `build/ImportarMonstros.rbxl`. Depois, `.tools/lune/lune.exe run tools/monsters/extract` grava `assets/Monsters.rbxm`.
+4. Acertar tamanho, rosto e direção de cada um em `src/server/Data/CreatureMeshes.luau`. Para conferir: `tools\studio-test.ps1 monstros` mostra todos em fila e o rosto de cada susto.
+
+Do Gerente só entra a cabeça, sem o cabelo, que virava um bloco preto. Para refazer um só: `prepare.py -- Manager`.
 
 Quem veste as criaturas é o `src/server/AI/CreatureDresser.luau`. Gerente, Funcionário e Repositor trocam só a cabeça e continuam mexendo braços e pernas. Rastejante, Carga, A Fila e o Vigia trocam o corpo todo por uma peça só, que se desloca mas não mexe os membros. Um modelo que faltar não quebra nada: aquela criatura fica como era.
 

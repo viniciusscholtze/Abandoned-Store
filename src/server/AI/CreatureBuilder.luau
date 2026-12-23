@@ -512,6 +512,7 @@ local function publish(template: Model)
 	end
 	local copy = template:Clone()
 	CreatureDresser.dressScare(copy)
+	copy:SetAttribute("PieceCount", #copy:GetDescendants())
 	copy.Parent = copies
 end
 
