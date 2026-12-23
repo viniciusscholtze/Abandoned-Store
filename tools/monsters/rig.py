@@ -289,12 +289,14 @@ def write_clips():
 
 def merge():
     prepare.prepare_scene()
-    for index, name in enumerate(RIGS):
+    for name in RIGS:
         before = set(bpy.data.objects)
         bpy.ops.import_scene.gltf(filepath=str(prepare.READY / f"{name}-rig.glb"))
         for item in set(bpy.data.objects) - before:
             if item.type == "ARMATURE":
-                item.location.x += index * 15
+                # O Studio confunde ossos de mesmo nome entre modelos; o CreatureRig ignora o prefixo.
+                for bone in item.data.bones:
+                    bone.name = f"{name}_{bone.name}"
             elif item.type == "MESH" and item.parent is None:
                 bpy.data.objects.remove(item)
     bpy.ops.object.select_all(action="DESELECT")

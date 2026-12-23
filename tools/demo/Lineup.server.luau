@@ -30,3 +30,17 @@ for index, name in NAMES do
 	print(`[TESTE] {name}: FaceHeight {creature:GetAttribute("FaceHeight")}, esculpido {creature:FindFirstChild("Sculpt", true) ~= nil}`)
 end
 workspace:SetAttribute("LineupReady", true)
+
+-- Uns passos para a frente e para trás, para ver as pernas; entre uma ida e outra, parados.
+while true do
+	for _, direction in { -1, 1 } do
+		task.wait(5)
+		for _ = 1, 50 do
+			local dt = task.wait(0.1)
+			for _, name in NAMES do
+				local root = workspace[name].PrimaryPart
+				root.CFrame = CFrame.lookAlong(root.Position + Vector3.zAxis * direction * 5 * dt, Vector3.zAxis * direction)
+			end
+		end
+	end
+end

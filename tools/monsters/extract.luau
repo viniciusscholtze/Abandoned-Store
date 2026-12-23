@@ -22,10 +22,23 @@ local function clean(instance)
 	end
 end
 
+-- Com vários esqueletos, o Studio põe todos os ossos na mesma peça. Cada um volta para a sua malha;
+-- o nome fica como está ("Queue_Head"), porque é por ele que a malha acha os ossos.
+local function takeBones(mesh)
+	for _, bone in place:GetService("Workspace"):GetDescendants() do
+		local parent = bone.Parent
+		if bone.ClassName == "Bone" and parent.ClassName ~= "Bone" and parent ~= mesh and bone.Name:find(`^{mesh.Name}_`) then
+			bone.CFrame = mesh.CFrame:Inverse() * parent.CFrame * bone.CFrame
+			bone.Parent = mesh
+		end
+	end
+end
+
 local count = 0
 for _, instance in place:GetService("Workspace"):GetDescendants() do
 	if instance:IsA("MeshPart") then
 		clean(instance)
+		takeBones(instance)
 		local bones = 0
 		for _, descendant in instance:GetDescendants() do
 			bones += if descendant:IsA("Bone") then 1 else 0

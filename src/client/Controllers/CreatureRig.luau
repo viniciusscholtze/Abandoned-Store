@@ -76,7 +76,8 @@ function CreatureRig.new(model: Model): Rig?
 		for _, child in parent:GetChildren() do
 			if child:IsA("Bone") then
 				local own = rest * child.CFrame
-				joints[child.Name] = { Bone = child, Axes = own.Rotation, At = own.Position }
+				local name = child.Name:gsub("^%a+_", "") -- "Queue_Head"
+				joints[name] = { Bone = child, Axes = own.Rotation, At = own.Position }
 				visit(child, own)
 			end
 		end
@@ -204,11 +205,9 @@ local POSES = { Watcher = poseWatcher, Queue = poseQueue, Crawler = poseCrawler,
 local ROOTS = { Watcher = "Pelvis", Queue = "Pelvis", Crawler = "Root", Cargo = "Head" } :: { [string]: string }
 
 local function getStride(rig: Rig): number
-	local track: Track? = rig.Tracks.Walk
-	if rig.Speed > RUN_SPEED and rig.Tracks.Run then
-		track = rig.Tracks.Run
-	end
-	return if track then track.Stride else STRIDES[rig.Name] or 5
+	local name = if rig.Speed > RUN_SPEED and rig.Tracks["Run"] ~= nil then "Run" else "Walk"
+	local track: Track? = rig.Tracks[name]
+	return if track ~= nil then track.Stride else STRIDES[rig.Name] or 5
 end
 
 -- speed: studs por segundo que a criatura anda agora.
