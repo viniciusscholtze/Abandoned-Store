@@ -25,8 +25,9 @@ local SPEECH_RANGE = 45
 -- Alcance do olhar e quanto a cabeça vira, em graus.
 local GAZE_RANGE, GAZE_LIMIT, GAZE_RESPONSE = 14, 62, 4
 local BLINK_SECONDS = 0.13
--- De quem não é gente: a cabeça dá quase a volta, de qualquer canto da loja, e o pescoço é torto.
-local ODD_GAZE_RANGE, ODD_GAZE_LIMIT, ODD_NECK = 70, 172, 38
+-- De quem não é gente, e só enquanto está parado: a cabeça vira além do que um pescoço deixa, de
+-- qualquer canto da loja, e pende para o lado. Andando, olha para a frente como todo mundo.
+local ODD_GAZE_RANGE, ODD_GAZE_LIMIT, ODD_NECK = 70, 118, 20
 
 type Presence = {
 	Root: BasePart,
@@ -34,6 +35,8 @@ type Presence = {
 	LastPosition: Vector3,
 	Neck: any, -- Motor6D, ou AnimationConstraint nos corpos novos do Roblox: os dois têm Transform
 	Yaw: number,
+	Roll: number,
+	IsWalking: boolean,
 	Face: FaceControls?,
 	NextBlink: number,
 }
@@ -110,6 +113,8 @@ local function bind(model: Instance)
 		LastPosition = root.Position,
 		Neck = if neck and (neck:IsA("Motor6D") or neck:IsA("AnimationConstraint")) then neck else nil,
 		Yaw = 0,
+		Roll = 0,
+		IsWalking = false,
 		Face = if head then head:FindFirstChildOfClass("FaceControls") else nil,
 		NextBlink = os.clock() + random:NextNumber(1, 5),
 	}
@@ -136,11 +141,12 @@ local function updateFace(model: Instance, presence: Presence, dt: number)
 		local isOdd = hasTell(model, "Gaze")
 		local range = if isOdd then ODD_GAZE_RANGE else GAZE_RANGE
 		local limit = math.rad(if isOdd then ODD_GAZE_LIMIT else GAZE_LIMIT)
-		local isNear = offset.Magnitude < range and (isOdd or math.abs(yaw) < limit + math.rad(40))
+		local isNear = offset.Magnitude < range and not (isOdd and presence.IsWalking) and (isOdd or math.abs(yaw) < limit + math.rad(40))
 		local goal = if isNear then math.clamp(yaw, -limit, limit) else 0
 		presence.Yaw += (goal - presence.Yaw) * math.min(1, dt * GAZE_RESPONSE)
-		local roll = if hasTell(model, "Neck") then math.rad(ODD_NECK) else 0
-		neck.Transform *= CFrame.Angles(0, presence.Yaw, 0) * CFrame.Angles(0, 0, roll)
+		local tilt = if hasTell(model, "Neck") and not presence.IsWalking then math.rad(ODD_NECK) else 0
+		presence.Roll += (tilt - presence.Roll) * math.min(1, dt * GAZE_RESPONSE)
+		neck.Transform *= CFrame.Angles(0, presence.Yaw, 0) * CFrame.Angles(0, 0, presence.Roll)
 	end
 	local face = presence.Face
 	if face then
@@ -178,6 +184,7 @@ function CustomerPresenceController.Start()
 			local isSilent = hasTell(model, "Silent")
 			local moved = (presence.Root.Position - presence.LastPosition).Magnitude / elapsed
 			presence.LastPosition = presence.Root.Position
+			presence.IsWalking = moved > MIN_SPEED
 			if moved > MIN_SPEED then
 				presence.Steps.PlaybackSpeed = math.clamp(moved / STEP_SPEED, 0.6, 1.4)
 			end

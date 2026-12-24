@@ -164,7 +164,7 @@ local function advance(gait: Gait, root: BasePart, dt: number): CFrame
 	return gait.Shown
 end
 
-local function getWalkPose(limb: string, gait: Gait, state: string, time: number): CFrame
+local function getWalkPose(name: string, limb: string, gait: Gait, state: string, time: number): CFrame
 	local effort = math.clamp(gait.Speed / HuntConfig.Speed.Chase, 0, 1)
 	local side = if limb:find("Left") then 1 else -1
 	local swing = math.sin(gait.Stride) * side
@@ -175,6 +175,9 @@ local function getWalkPose(limb: string, gait: Gait, state: string, time: number
 		-- Perseguindo, os braços se estendem para a frente.
 		local reach = if state == "Chase" then 1.25 + math.sin(time * 17) * 0.08 else 0.05
 		return CFrame.Angles(reach - swing * 0.35 * math.min(1, gait.Speed) + lean, 0, 0)
+	elseif limb == "Head" and name == "Impostor" then
+		-- Sempre reta e para a frente: ele imita gente, e só treme.
+		return CFrame.Angles(-lean * 0.8, 0, if state == "Detect" then math.sin(time * 45) * 0.06 else 0)
 	elseif limb == "Head" then
 		if state == "Detect" then
 			-- A cabeça tomba de lado, aos trancos.
@@ -228,7 +231,7 @@ local function update()
 		local sinceNoticed = now - (creature.NoticedAt or now)
 		for _, limb in creature.Limbs do
 			local pose = if gait and not isMoving
-				then getWalkPose(limb.Model.Name, gait, tostring(model:GetAttribute("State")), now)
+				then getWalkPose(model.Name, limb.Model.Name, gait, tostring(model:GetAttribute("State")), now)
 				else getPose(model.Name, limb.Model.Name, now + limb.Phase, sinceNoticed, isMoving)
 			limb.Model:PivotTo(root * limb.Offset * pose)
 		end

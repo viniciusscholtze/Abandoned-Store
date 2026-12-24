@@ -370,7 +370,9 @@ local function addClothes(look: Look, frames: { [string]: CFrame }, parts: { [st
 	end
 	if look.NeckLength then
 		local from = chest * CFrame.new(0, size.Y * 0.38, 0)
-		local to = frames.Head.Position
+		-- Até a base da cabeça: no meio dela, apareceria dentro de uma boca aberta.
+		local headHeight = parts.Head.Size.Y * getScale(look, "Head").Y
+		local to = (frames.Head * CFrame.new(0, -headHeight * 0.42, headHeight * 0.1)).Position
 		local neck = Instance.new("Part")
 		neck.Name = "Neck"
 		neck.Shape = Enum.PartType.Cylinder

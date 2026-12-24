@@ -36,7 +36,7 @@ local Documents: { [string]: Document } = {
 		Order = 4,
 		Title = "Para quem ficar no caixa 1",
 		Source = "Debaixo do balcão",
-		Body = "Nem todo mundo que entra aqui é gente. Olhe bem antes de registrar.\n\nPescoço torto. A cabeça que segue você até de costas. Pernas que não mexem, ou passos sem som. Um deles só repetia o que o cliente de antes tinha dito.\n\nNa dúvida, corra até as câmeras: eles não aparecem na imagem.\n\nSe não for gente, recuse. Eu atendi um. Ele voltou na mesma noite.\n\nR.",
+		Body = "Nem todo mundo que entra aqui é gente. Olhe bem antes de registrar.\n\nPescoço torto. A cabeça que vira demais para seguir você. Pernas que não mexem, ou passos sem som. Um deles só repetia o que o cliente de antes tinha dito.\n\nNa dúvida, corra até as câmeras: eles não aparecem na imagem.\n\nSe não for gente, recuse. Eu atendi um. Ele voltou na mesma noite.\n\nR.",
 	},
 	LockerLetter = {
 		Order = 5,

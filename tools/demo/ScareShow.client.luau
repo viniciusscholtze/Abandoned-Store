@@ -83,8 +83,11 @@ while true do
 	for index, creature in CREATURES do
 		stand(AISLE[1], AISLE[2])
 		announce(`{index} de {#CREATURES}: {creature[2]}`, "")
-		show:InvokeServer("creature", creature[1])
-		task.wait(3)
+		-- Uma vez para cada cena: elas se revezam (ver JumpscareActs).
+		for _ = 1, 3 do
+			show:InvokeServer("creature", creature[1])
+			task.wait(3)
+		end
 	end
 	for index, situation in SITUATIONS do
 		stand(situation[4], situation[5])

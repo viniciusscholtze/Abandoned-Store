@@ -584,3 +584,21 @@ Unidade 58 de 58, arquivo 13 de 13. No Studio, com um jogador: cliente falso 3 d
 - **Câmeras:** o susto só vem para quem fica na mesma câmera do começo ao fim; trocar ou sair o desfaz. Antes vinha mesmo depois da troca.
 - **Gerente** (`ManagerScares`): ataca 0,3 s depois de ser visto; se ninguém atende o telefone em 11 s, ele vai até a pessoa. Olhos acesos no escuro e cena nova no susto.
 - **Rastejante** virou aranha (docs/MONSTROS.md) e **sons** novos em todos os sustos (docs/AUDIO.md).
+
+## Tipos de susto (24/12/2026)
+
+- **24 cenas** de tela inteira, três por criatura, que se revezam sem repetir (`JumpscareActs`). Além da cena própria de cada uma, há cinco tipos comuns: **Charge** (a luz falha três vezes e ele vem chegando), **Peek** (espia pelo canto da tela, com o jogo à vista), **Drop** (cai de cima, de ponta-cabeça), **Twice** (golpeia, recua e golpeia de novo) e **Sweep** (passa na frente e volta).
+- **Cliente falso:** a cabeça dele vinha deitada, de propósito, na volta para caçar; agora fica reta. Disfarçado, só vira e pende a cabeça quando está parado, e bem menos que antes.
+- As 24 cenas rodaram no Studio sem erro. A variante `sustos` mostra as três de cada criatura.
+
+Modelos novos pesquisados no Sketchfab, todos CC Attribution, **à espera da aprovação do usuário**:
+
+| Para quem | Modelo | Autor | Faces | Página |
+|---|---|---|---|---|
+| Cliente falso | creature (rigged) | AZlZ | 43.214, com esqueleto e 3 animações | https://sketchfab.com/3d-models/creature-rigged-7e2e11ee98e340349c9f726dd34f7ffe |
+| Vigia | Terrifying Hooded Horror Woman | Purple.Point | 39.986 | https://sketchfab.com/3d-models/terrifying-hooded-horror-woman-f59d17be392f4494a5b85d927df48ffd |
+| Repositor | Man Hybrid | Robin.Mikalsen | 83.728 | https://sketchfab.com/3d-models/man-hybrid-5941dd1ea0354978a57249fb0606f7a9 |
+| reserva | Creepy Teen Girl | Purple.Point | 93.856 | https://sketchfab.com/3d-models/creepy-teen-girl-638cbdfa3430453898f30b6b90cbe130 |
+| reserva | Creeping Shadow Creature | Purple.Point | 99.197 | https://sketchfab.com/3d-models/creeping-shadow-creature-free-horror-3d-model-53e77576ca0b4c5988ba2991a4bff075 |
+
+Descartados: cópias de personagens de outras obras (Silent Hill, Slender, Art the Clown) e dois modelos cuja descrição só permite uso não comercial, apesar da licença.

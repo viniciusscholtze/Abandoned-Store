@@ -5,8 +5,8 @@
 	mesma noite, para caçar. Tempos em segundos, valores em dólares.
 
 	Os sinais (Tells):
-	  Neck   - o pescoço torto
-	  Gaze   - a cabeça acompanha quem está na loja, mesmo de costas, e ele não pisca
+	  Neck   - parado, o pescoço pende para o lado
+	  Gaze   - parado, a cabeça acompanha quem está na loja, virando demais, e ele não pisca
 	  Glide  - desliza sem mexer as pernas
 	  Silent - os passos não fazem som
 	  Echo   - repete a última frase dita no caixa
