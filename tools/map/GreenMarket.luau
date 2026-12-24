@@ -132,8 +132,9 @@ local function buildLights(root)
 	for _, x in { -22, 0, 22 } do
 		Kit.ceilingLight(lights, "Corridor", x, -39.5, { SizeX = 6, SizeZ = 1, Range = 20, Brightness = 0.45 })
 	end
-	for _, at in { { -23, -50 }, { -7, -50 }, { -19, -63.5 } } do
-		Kit.ceilingLight(lights, "Storage", at[1], at[2], { SizeX = 6, SizeZ = 1, Range = 22, Brightness = 0.45 })
+	-- Ao longo dos dois corredores de pilhas, e na doca.
+	for _, at in { { -25.35, -51 }, { -25.35, -62 }, { -13.05, -55 }, { -3, -55 } } do
+		Kit.ceilingLight(lights, "Storage", at[1], at[2], { SizeX = 1, SizeZ = 6, Range = 22, Brightness = 0.55 })
 	end
 	Kit.ceilingLight(lights, "ColdRoom", 7, -56, { Color = Color3.fromRGB(206, 230, 244), Brightness = 0.5 })
 	Kit.ceilingLight(lights, "StaffRoom", 17, -56, { SizeZ = 5 })
@@ -322,18 +323,30 @@ local function buildBackRooms(root)
 	local random = Kit.random(2209)
 
 	local storage = Kit.folder(root, "Storage")
-	-- Uma pilha por produto, na ordem dos corredores da loja. Entre as pilhas há espaço para passar,
-	-- cada fileira tem o seu corredor na frente, e uma passagem à direita liga todos eles e a doca.
-	for row, products in
+	-- Uma pilha por produto, na ordem dos corredores da loja. São dois corredores largos e retos, com
+	-- pilhas dos dois lados: o da porta tem comida e bebida; o da devolução, o resto. As duas pontas são
+	-- abertas, para dar a volta na ilha do meio.
+	local pitch = 3.8
+	for _, line in
 		{
-			{ "Milk", "Cheese", "Soda", "Water", "Cereal" },
-			{ "Rice", "Cookies", "CannedCorn", "Sardines", "Bread" },
-			{ "Detergent", "LaundrySoap", "ToiletPaper", "Shampoo", "PetFood" },
-			{ "Coffee", "Batteries", "Candles" }, -- a doca fica livre
+			{ X = -30, Side = 1, Z = -49.2, Products = { "Milk", "Cheese", "Soda", "Water", "Cereal" } },
+			{ X = -20.65, Side = -1, Z = -49.2, Products = { "Rice", "Cookies", "CannedCorn", "Sardines", "Bread" } },
+			{ X = -17.75, Side = 1, Z = -49.2, Products = { "Detergent", "LaundrySoap", "ToiletPaper", "Shampoo", "PetFood" } },
+			{ X = -8.4, Side = -1, Z = -53, Products = { "Coffee", "Batteries", "Candles" } },
 		}
 	do
-		for index, productId in products do
-			Props.stockCrate(storage, productId, -29.5 + (index - 1) * 6.2, -49.4 - (row - 1) * 6.2)
+		for index, productId in line.Products do
+			Props.stockCrate(storage, productId, line.X, line.Z - (index - 1) * pitch, line.Side)
+		end
+	end
+	-- Divide a ilha, para não se ver de um corredor as placas do outro.
+	Kit.box(storage, "Divider", -19.25, -19.15, 0, 5.7, -66.2, -47.4, Styles.DarkMetal)
+	for _, lane in { { -25.35, "FRIOS, BEBIDAS\nE MERCEARIA" }, { -13.05, "LIMPEZA, HIGIENE\nE OUTROS" } } do
+		local x = lane[1]
+		local sign = Kit.box(storage, "LaneSign", x - 3, x + 3, 8.2, 10, -47.5, -47.3, Styles.Green)
+		Kit.label(sign, { Enum.NormalId.Front, Enum.NormalId.Back }, lane[2], { TextSize = 26 })
+		for _, offset in { -2.6, 2.5 } do
+			Kit.box(storage, "Rod", x + offset, x + offset + 0.1, 10, Kit.WALL_HEIGHT, -47.45, -47.35, Styles.DarkMetal)
 		end
 	end
 	Props.terminal(storage, -3.6, -42.5)
@@ -533,14 +546,14 @@ local function buildMessSpots(root)
 		add("Stain", at[1], at[2], { Turn = index * 50 })
 	end
 	-- Nada do lado de fora: lá só se vai para abastecer.
-	add("Stain", -20, -47, { Turn = 40 })
+	add("Stain", -20, -45, { Turn = 40 })
 	add("Stain", 27, -50, { Turn = 110 })
 	for index, at in { { -27, -9 }, { -6, -31 }, { 15, -24 }, { 2, -8 }, { 14, -52 }, { 23, -3 } } do
 		add("Trash", at[1], at[2], { Turn = index * 70 })
 	end
 	add("Trash", 8, -47, { Turn = 20 })
 	add("Trash", -10, -38, { Turn = 160 })
-	for index, at in { { -14, -52.8 }, { -9, -47 }, { -14, -58.8 }, { -4, -39 }, { 12, -37 }, { -2, -30.5 }, { 14.8, -9 }, { -26, -32 } } do
+	for index, at in { { -3, -55 }, { -8.4, -49.2 }, { -14.6, -67.8 }, { -4, -39 }, { 12, -37 }, { -2, -30.5 }, { 14.8, -9 }, { -26, -32 } } do
 		add("EmptyBox", at[1], at[2], { Turn = index * 35 })
 	end
 	add("Cart", -19, -38, { Turn = 80 })
@@ -602,7 +615,7 @@ local function buildHunt(root)
 	local towardRight = CFrame.Angles(0, math.rad(-90), 0) -- de frente para +X
 	Props.hideSpot(hunt, "HideSpot_Sales", CFrame.new(-30.1, 0, -31.9) * towardRight)
 	Props.hideSpot(hunt, "HideSpot_Corridor", CFrame.new(-30.1, 0, -38) * towardRight)
-	Props.hideSpot(hunt, "HideSpot_Storage", CFrame.new(-11, 0, -68) * CFrame.Angles(0, math.rad(180), 0)) -- no fundo, ao lado da última fileira
+	Props.hideSpot(hunt, "HideSpot_Storage", CFrame.new(-11, 0, -68) * CFrame.Angles(0, math.rad(180), 0)) -- no fundo, no fim do segundo corredor
 	-- O quarto fica no vestiário (ver buildBackRooms).
 	Props.radio(hunt, "Radio_Sales", CFrame.new(17, 3.9, -17.8) * TOWARD_LEFT)
 	Props.radio(hunt, "Radio_Storage", CFrame.new(1.1, 3.9, -48) * TOWARD_LEFT)
@@ -612,7 +625,7 @@ local function buildHunt(root)
 		{
 			{ -24.25, -9 }, { -13, -9 }, { -1.75, -9 }, { -24.25, -31 }, { -13, -31 }, { -1.75, -31 }, { 14.5, -14 }, { 14.5, -27 },
 			{ -22, -39.5 }, { -13, -39.5 }, { 2, -39.5 }, { 20, -39.5 },
-			{ -21, -47 }, { -7, -47 }, { -0.7, -60 }, { 8, -50 }, { 17, -50 }, { 19, -62 }, { 27, -52 },
+			{ -21, -45 }, { -7, -47 }, { -0.7, -60 }, { 8, -50 }, { 17, -50 }, { 19, -62 }, { 27, -52 },
 			{ 22, -4.5 }, { 22, -13.25 }, { 22, -21.75 },
 			{ -13, 8 }, { 14, 12 }, { -30, 14 }, { -5, 24 }, { 28, 24 },
 		}

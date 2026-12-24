@@ -32,6 +32,8 @@ local EconomyConfig = {
 	BoxesPerOrder = 2,
 	-- O depósito aceita até tantas vezes o estoque inicial de cada produto.
 	MaxStorageFactor = 2,
+	-- Com até esta parte da prateleira cheia, a pilha do produto pede reposição no depósito.
+	LowShelfRatio = 0.4,
 }
 
 return table.freeze(EconomyConfig)

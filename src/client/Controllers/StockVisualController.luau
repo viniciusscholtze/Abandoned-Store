@@ -22,8 +22,9 @@ local ITEM_GAP = 0.22
 -- Distância de cada fileira até o meio da tábua, para o lado do corredor.
 local ROWS = 2
 local ROW_DEPTHS = { 0.42, -0.4 }
-local CRATE_LABEL_SIZE = 54
+local CRATE_LABEL_SIZE = 30
 local TAG_LABEL_SIZE = 30
+local LOW_SIGN_COLOR = Color3.fromRGB(240, 196, 70) -- placa do produto que falta na loja
 local SWATCH = 0.09 -- largura da faixa de cor na etiqueta
 local CORRUPTED_COLOR = Color3.fromRGB(14, 12, 12)
 
@@ -136,20 +137,36 @@ local function bindCrate(crate: Instance, product: Products.Product): () -> ()
 		box.Color = Color3.fromHex(product.BoxColor)
 	end
 	local sign = crate:FindFirstChild("Sign") :: BasePart
-	local label = SurfaceText.create(sign, Enum.NormalId.Back, CRATE_LABEL_SIZE / 2)
+	local signColor = sign.Color
+	-- Nas duas faces, para ler também na volta.
+	local labels = {
+		SurfaceText.create(sign, Enum.NormalId.Front, CRATE_LABEL_SIZE),
+		SurfaceText.create(sign, Enum.NormalId.Back, CRATE_LABEL_SIZE),
+	}
 	local function update()
 		local quantity = (crate:GetAttribute("Quantity") or 0) :: number
 		local initial = (crate:GetAttribute("Initial") or 1) :: number
-		label.Text = Text.get("crate.tag", { product = product.Name, quantity = quantity })
+		-- Sem caixa na pilha não adianta mandar repor.
+		local isWanted = crate:GetAttribute("IsShelfLow") == true and quantity > 0
+		local text = Text.get(if isWanted then "crate.tagLow" else "crate.tag", { product = product.Name, quantity = quantity })
+		for _, label in labels do
+			label.Text = text
+		end
+		sign.Color = if isWanted then LOW_SIGN_COLOR else signColor
 		local visible = math.ceil(#boxes * math.min(quantity / initial, 1))
 		for index, box in boxes do
 			box.LocalTransparencyModifier = if index <= visible then 0 else 1
 		end
 	end
-	local connection = crate:GetAttributeChangedSignal("Quantity"):Connect(update)
+	local connections = {
+		crate:GetAttributeChangedSignal("Quantity"):Connect(update),
+		crate:GetAttributeChangedSignal("IsShelfLow"):Connect(update),
+	}
 	update()
 	return function()
-		connection:Disconnect()
+		for _, connection in connections do
+			connection:Disconnect()
+		end
 	end
 end
 

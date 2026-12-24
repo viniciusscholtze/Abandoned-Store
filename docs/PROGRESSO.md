@@ -525,6 +525,15 @@ A pedido do usuário, os clientes comuns voltaram ao corpo padrão do Roblox, co
 
 Conferido só fora do Studio (unidade 56 de 56, arquivo 13 de 13, incluindo a circulação a pé até cada pilha). O usuário testa no jogo.
 
+## Depósito refeito (24/12/2026)
+
+- As 4 fileiras viraram **dois corredores largos e retos**, com pilhas dos dois lados e volta livre nas duas pontas: o da porta tem frios, bebidas e mercearia; o da devolução, limpeza, higiene e outros. Cada um tem uma placa pendurada na entrada.
+- **Placas na diagonal**, legíveis da entrada do corredor e também na volta (texto nas duas faces).
+- **Ponto de pegar acima das caixas** e com alcance de 8 studs, como o das prateleiras: as pilhas vizinhas não o encobrem mais.
+- A placa fica **amarela, com "REPOR"**, quando a prateleira daquele produto está com 40% ou menos (EconomyConfig.LowShelfRatio) e ainda há caixas.
+
+Sem testes, a pedido do usuário: ele confere no jogo.
+
 ## Monstros esculpidos (23/12/2026)
 
 Os monstros feitos de peças simples deram lugar a oito modelos esculpidos (ver docs/MONSTROS.md). Gerente, Funcionário e Repositor trocaram só a cabeça; Rastejante, Carga, A Fila e o Vigia, o corpo todo. No susto do Vigia aparece um rosto que não se vê fora dele. A Carga agora salta até os olhos. Créditos dos autores na tela de Opções.

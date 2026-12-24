@@ -111,31 +111,36 @@ function Props.coolers(parent, productId, xBack, z0, count, width)
 end
 
 --[[
-	Pilha de um produto no depósito, voltada para +Z. O cliente do jogo mostra mais ou
-	menos caixas conforme o estoque e escreve a placa.
+	Pilha de um produto no depósito, com a frente voltada para side (-1: -X, 1: +X). O cliente do
+	jogo mostra mais ou menos caixas conforme o estoque e escreve a placa.
+
+	A placa fica na diagonal, virada também para +Z, para ser lida da entrada do corredor. O ponto
+	de interação fica acima das caixas: as pilhas vizinhas não o encobrem de nenhum ângulo.
 ]]
-function Props.stockCrate(parent, productId, x, z)
+function Props.stockCrate(parent, productId, x, z, side)
 	local model = Kit.model(parent, `Crate_{productId}`)
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	model:AddTag(Tags.StockCrate)
 	Kit.markInteractable(model, "StockCrate", { ProductId = productId })
-	Kit.box(model, "Pallet", x - 1.8, x + 1.8, 0, 0.4, z - 1.4, z + 1.4, Styles.Wood)
+	Kit.box(model, "Pallet", x - 1.4, x + 1.4, 0, 0.4, z - 1.8, z + 1.8, Styles.Wood)
 	for layer = 0, 1 do
-		for _, offsetZ in { -0.62, 0.62 } do
-			for _, offsetX in { -0.85, 0.85 } do
+		for _, offsetX in { -0.62, 0.62 } do
+			for _, offsetZ in { -0.85, 0.85 } do
 				local y = 0.4 + layer * 1.3
 				local cx, cz = x + offsetX, z + offsetZ
-				Kit.box(model, "Box", cx - 0.8, cx + 0.8, y, y + 1.28, cz - 0.6, cz + 0.6, Styles.Cardboard)
+				Kit.box(model, "Box", cx - 0.6, cx + 0.6, y, y + 1.28, cz - 0.8, cz + 0.8, Styles.Cardboard)
 			end
 		end
 	end
-	-- Placa alta, no meio da pilha para não ocupar o corredor de trás, com a cor da caixa por cima e uma faixa da mesma cor no chão, diante da pilha.
+	-- A cor da caixa aparece por cima da placa e em uma faixa no chão, diante da pilha.
 	local color = Kit.style(Styles.White, { Color = Color3.fromHex(Products[productId].BoxColor), CastShadow = false })
-	Kit.box(model, "SignPost", x - 0.1, x + 0.1, 0.4, 3.4, z - 0.05, z + 0.05, Styles.DarkMetal)
-	Kit.box(model, "Sign", x - 1.8, x + 1.8, 3.3, 5.1, z - 0.05, z + 0.05, Styles.White)
-	Kit.box(model, "SignColor", x - 1.8, x + 1.8, 5.1, 5.5, z - 0.05, z + 0.05, color)
-	Kit.box(model, "FloorMark", x - 1.6, x + 1.6, 0, 0.04, z + 1.5, z + 2.2, Kit.style(color, { CanCollide = false }))
-	Kit.promptAnchor(model, Vector3.new(x, 2.6, z + 1.5), Vector3.new(0, 0, 1))
+	local facing = CFrame.lookAt(Vector3.new(x, 0, z), Vector3.new(x + side, 0, z + 1))
+	Kit.box(model, "SignPost", x - 0.1, x + 0.1, 0.4, 3.5, z - 0.1, z + 0.1, Styles.DarkMetal)
+	Kit.part(model, "Sign", Vector3.new(3.4, 1.8, 0.1), facing * CFrame.new(0, 4.3, 0), Styles.White)
+	Kit.part(model, "SignColor", Vector3.new(3.4, 0.5, 0.1), facing * CFrame.new(0, 5.45, 0), color)
+	local front = x + side * 1.9
+	Kit.box(model, "FloorMark", front - 0.35, front + 0.35, 0, 0.04, z - 1.7, z + 1.7, Kit.style(color, { CanCollide = false }))
+	Kit.promptAnchor(model, Vector3.new(x + side * 1.4, 3.2, z), Vector3.new(side, 0, 0))
 	return model
 end
 

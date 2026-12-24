@@ -3,12 +3,14 @@
 	Estoque compartilhado da equipe. Toda mudança passa pelo StockLedger e é publicada nos
 	objetos do mapa, de onde a interface e as prateleiras de cada cliente leem:
 	  prateleira: Quantity, Capacity
-	  pilha do depósito: Quantity, Initial, Pending (a caminho)
+	  pilha do depósito: Quantity, Initial, Pending (a caminho),
+	    IsShelfLow (falta na loja)
 ]]
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
+local EconomyConfig = require(ReplicatedStorage.Configs.EconomyConfig)
 local Products = require(ReplicatedStorage.Configs.Products)
 local Tags = require(ReplicatedStorage.Configs.Tags)
 local StockLedger = require(ServerScriptService.Data.StockLedger)
@@ -31,6 +33,7 @@ local function publish(productId: string)
 	end
 	if crate then
 		crate:SetAttribute("Quantity", entry.Storage)
+		crate:SetAttribute("IsShelfLow", entry.Shelf <= entry.ShelfCapacity * EconomyConfig.LowShelfRatio)
 		InteractionService.Refresh(crate)
 	end
 end

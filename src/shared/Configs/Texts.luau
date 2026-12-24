@@ -190,6 +190,7 @@ local Texts: { [string]: string } = {
 	["shelf.tag"] = "{product}   {price}",
 	["shelf.corrupted"] = "corredor 7",
 	["crate.tag"] = "{product}\n{quantity}",
+	["crate.tagLow"] = "{product}\n{quantity} · REPOR",
 
 	["pump.idle"] = "LIVRE",
 	["pump.screen"] = "$ {money}\n{liters} L",
