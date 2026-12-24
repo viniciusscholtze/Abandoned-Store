@@ -57,7 +57,7 @@ Nenhum arquivo foi baixado: o jogo usa o número de cada som. Os passos dos clie
 | Jumpscare | 9116302511 | Lion Roar, Short Blast, Attack | ProSoundEffects |
 | NightWind | 9114057104 | Desert Wind, Whistley, Light Gusts | ProSoundEffects |
 | Keypad | 9113400139 | Beeps Simple Multiple Variations 8 (SFX) | ProSoundEffects |
-| ScreamStocker | 9125474518 | Creature Screech Pterodactyl Vocals Screams  (SFX) | ProSoundEffects |
+| ScreamStocker | 9125474863 | Creature Screech Pterodactyl Vocals Screams  (SFX) | ProSoundEffects |
 | ScreamWatcher | 9114038256 | Demon Scream By Pained Screeches Wheezing 2 (SFX) | ProSoundEffects |
 | ScreamManager | 9114038441 | Demon Scream By Pained Screeches Wheezing 4 (SFX) | ProSoundEffects |
 | ScreamCrawler | 9125478014 | Creature Vocal Spider Screech Low To Midrang (SFX) | ProSoundEffects |
@@ -69,3 +69,16 @@ Nenhum arquivo foi baixado: o jogo usa o número de cada som. Os passos dos clie
 | Howl | 9120789596 | Wolf Howl Bay 2 (SFX) | ProSoundEffects |
 | SheetMetal | 9119068481 | Sheet Metal 1 (SFX) | ProSoundEffects |
 | ScreamQueue | 9125905021 | Scream Pass Bys, Individuals Running and Yelling, Light Footsteps, "My Children", Shrieking | ProSoundEffects |
+| ScreamPain | 9113986097 | Creature Scream Piercing Pain Female 7 (SFX) | ProSoundEffects |
+| SpiderBite | 9125471800 | Creature Mix Big Spider Attack Vocal Footste (SFX) | ProSoundEffects |
+| SpiderRush | 9125471873 | Creature Mix Big Spider Attack Vocal Footste (SFX) | ProSoundEffects |
+| SpiderHiss | 9113983657 | Creature Mix Spiders Hiss Snarl Movement 12 (SFX) | ProSoundEffects |
+| WetHiss | 9114854828 | Hydra Wet Throaty Hissing 1 (SFX) | ProSoundEffects |
+| ScareBoom | 9125484700 | Deep Hits Big Reverberant Booms Rumbling Tai (SFX) | ProSoundEffects |
+| ScareClang | 9118269317 | Robot Impact Clangy Ringing Heavy 1 (SFX) | ProSoundEffects |
+
+## O começo de cada grito
+
+Em 24/12/2026 o volume de 48 sons foi medido no Studio (`PlaybackLoudness`), quadro a quadro. Vários gritos têm um começo quase mudo: o do Gerente só ficava alto depois de 2,8 s, o do Vigia, depois de 1,9 s, e o do Repositor, depois de 0,6 s. Como o susto dura cerca de 1 s, quase não se ouviam. O campo `Start`, em `Configs/Sounds`, pula esse trecho.
+
+Cada susto soma três camadas comuns (estrondo grave, cordas, piano) aos gritos da criatura; a lista está em `ACTS`, no `JumpscareController`.

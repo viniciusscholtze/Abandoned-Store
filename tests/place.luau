@@ -78,6 +78,7 @@ test("a estrutura de pastas do projeto existe", function()
 			"ReplicatedStorage/Remotes/CameraRequest",
 			"ReplicatedStorage/Remotes/EquipmentRequest",
 			"ReplicatedStorage/Remotes/PlaySound",
+			"ReplicatedStorage/Remotes/AdminRequest",
 			"ReplicatedStorage/Remotes/HorrorCue",
 			"ServerScriptService/Horror/HorrorDirector",
 		}
@@ -372,7 +373,7 @@ test("todas as áreas são alcançáveis a pé e a sala lacrada não é", functi
 			["fundo da área de vendas"] = { -4, -31 },
 			["corredor técnico"] = { -24, -40 },
 			["depósito"] = { -14, -50 },
-			["fundo do depósito"] = { -20, -68 },
+			["fundo do depósito"] = { -20, -77 },
 			["câmara fria"] = { 9, -65 },
 			["funcionários"] = { 20, -53 },
 			["escritório"] = { 27, -53 },

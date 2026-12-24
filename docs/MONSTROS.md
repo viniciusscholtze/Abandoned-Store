@@ -40,7 +40,18 @@ Os quatro de corpo inteiro passam pelo `tools/monsters/rig.py` (no lugar do `pre
 |---|---|---|
 | Vigia | calculado: respira, balança, a cabeça tomba aos trancos | caminhada do arquivo; rápido, estica os braços |
 | A Fila | animação do arquivo | andar e correr do arquivo |
-| Rastejante | calculado: ajeita as patas, gira a cabeça | calculado: braço e perna opostos |
+| Rastejante | calculado: tateia com as patas, abre e fecha as mãos, gira a cabeça | calculado: oito patas que pisam de verdade |
 | Carga | calculado: tamborila as patas, mexe a língua | calculado: cinco patas em roda |
 
 Quem move os ossos é o `src/client/Controllers/CreatureRig.luau`, no jogo de cada um. A passada acompanha a velocidade, para o pé não escorregar.
+
+## O Rastejante como aranha (24/12/2026)
+
+O modelo esculpido continua, e o `AI/SpiderParts` acrescenta oito patas de joelho alto, abdômen com pelos, presas e seis olhos acesos. As patas são calculadas (`Modules/SpiderShape` e `Controllers/SpiderLegs`): cada pé fica cravado no chão ou no teto e só dá o passo quando o corpo se afasta.
+
+De onde veio cada escolha:
+
+- **Presas e abdômen grandes, e pelos:** o que mais causou medo e nojo em um estudo com 1.015 adultos ([Frontiers, 2021](https://www.frontiersin.org/articles/10.3389/fevo.2021.694569/full)). Patas mais longas também aumentaram o medo.
+- **Corre, congela e corre de novo:** entomólogos com medo de aranha citam o jeito de andar, a rapidez e o inesperado ([Scientific American](https://www.scientificamerican.com/article/arachnophobic-entomologists/)).
+- **Pés que pisam onde você está:** a aranha de Limbo parece inteligente porque uma pata se ajusta ao corpo do menino ([GamesRadar](https://gamesradar.com/why-making-limbos-terrifying-giant-spider-was-nightmare)).
+- **Partes de gente:** os braços humanos continuam, erguidos, tentando pegar.

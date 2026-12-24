@@ -118,6 +118,15 @@ function ProductService.Receive(productId: string, quantity: number)
 	publish(productId)
 end
 
+function ProductService.FillShelves(): number
+	local count = 0
+	for productId in Products do
+		count += ledger:FillShelf(productId)
+		publish(productId)
+	end
+	return count
+end
+
 function ProductService.SetPending(productId: string, quantity: number)
 	if crates[productId] then
 		crates[productId]:SetAttribute("Pending", quantity)

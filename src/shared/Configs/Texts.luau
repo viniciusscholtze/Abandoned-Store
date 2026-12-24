@@ -101,6 +101,9 @@ local Texts: { [string]: string } = {
 	["zone.BathroomA"] = "banheiro A",
 	["zone.BathroomB"] = "banheiro B",
 
+	["notify.admin.restocked"] = "Prateleiras cheias: {count} unidades repostas.",
+	["studio.loggedOut.title"] = "O Studio perdeu o login",
+	["studio.loggedOut"] = "Alguns modelos não carregaram. Pare o jogo, entre de novo na sua conta do Roblox no Studio e abra outra vez.",
 	["notify.doorLocked"] = "Trancada. A fechadura é nova, e o resto da porta não.",
 
 	["notify.scrap"] = "{name} achou um papel: o número {position} da senha é {digit}.",

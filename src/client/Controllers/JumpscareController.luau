@@ -17,6 +17,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
+local Sounds = require(ReplicatedStorage.Configs.Sounds)
+local SpiderShape = require(ReplicatedStorage.Modules.SpiderShape)
 local AudioController = require(script.Parent.AudioController)
 local SettingsController = require(script.Parent.SettingsController)
 
@@ -34,11 +36,13 @@ type Shot = {
 type Act = {
 	Quiet: number, -- silêncio e escuro antes de tudo
 	Seconds: number,
-	Sound: string,
+	Sounds: { string }, -- todos de uma vez, sobre os de IMPACT
 	-- time: segundos desde o começo da cena.
 	Play: (time: number) -> Shot,
 }
 
+-- Em todo susto: estrondo grave, cordas e piano.
+local IMPACT = { "ScareBoom", "Stinger", "ScareHit" }
 local FADE_SECONDS, BLUR_SECONDS, BLUR_SIZE = 0.8, 2.6, 26
 -- No máximo três clarões por segundo.
 local FLASH_SECONDS, FLASH_ON = 0.34, 0.07
@@ -58,7 +62,7 @@ local ACTS: { [string]: Act } = {
 	Stocker = {
 		Quiet = 0,
 		Seconds = 0.75,
-		Sound = "ScreamStocker",
+		Sounds = { "ScreamStocker", "ScreamPain" },
 		Play = function(time)
 			if time < 0.1 then
 				return { At = Vector3.new(0.3, 0, 2.4), Roll = 0.25, Open = 0.9, Shake = 0.6, Arms = 1 }
@@ -72,7 +76,7 @@ local ACTS: { [string]: Act } = {
 	Watcher = {
 		Quiet = 0,
 		Seconds = 0.8,
-		Sound = "ScreamWatcher",
+		Sounds = { "ScreamWatcher" },
 		Play = function(time)
 			if time < 0.12 then
 				return { At = Vector3.new(0, 0.1, 2), Roll = 0.1, Shake = 0.2, IsBlank = true }
@@ -81,32 +85,48 @@ local ACTS: { [string]: Act } = {
 			return { At = Vector3.new(0, 0.25, rush(time, 0.12, 0.2, 2, 1.5)), Roll = 0.22, Open = open, Shake = 1.1, Arms = 1.2 }
 		end,
 	},
-	-- Sobe de baixo da tela de uma vez, com o pescoço torto.
+	-- Um instante parado, com o pescoço quebrado de lado. Some, e volta colado, sacudindo a cabeça.
 	Manager = {
 		Quiet = 0,
-		Seconds = 0.8,
-		Sound = "ScreamManager",
+		Seconds = 1,
+		Sounds = { "ScreamManager", "ScareClang" },
 		Play = function(time)
-			local rise = rush(time, 0, 0.1, -1.6, 0.2)
-			local roll = rush(time, 0.08, 0.16, 0.7, -0.15)
-			return { At = Vector3.new(0, rise, rush(time, 0.06, 0.16, 2.3, 1.5)), Roll = roll, Open = 1.45, Shake = 1.2, Arms = 1.6 }
+			if time < 0.13 then
+				return { At = Vector3.new(0.35, -0.15, 2.7), Roll = 1.35, Open = 0.8, Shake = 0.15 }
+			elseif time < 0.18 then
+				return { At = Vector3.new(0, 0, 9), IsCut = true }
+			end
+			local near = rush(time, 0.18, 0.26, 2.2, 1.45)
+			local rise = rush(time, 0.18, 0.26, -1.4, 0.12)
+			return { At = Vector3.new(0, rise, near), Roll = math.sin(time * 41) * 0.28, Open = 1.75, Shake = 1.7, Arms = 1.6 }
 		end,
 	},
-	-- De ponta-cabeça, e gira diante dos olhos.
+	-- Pendurada, de ponta-cabeça. Desvira de uma vez e as patas se fecham em volta de quem vê.
 	Crawler = {
 		Quiet = 0,
-		Seconds = 0.8,
-		Sound = "ScreamCrawler",
+		Seconds = 1.05,
+		Sounds = { "SpiderBite", "ScreamCrawler", "SpiderRush" },
 		Play = function(time)
-			local roll = rush(time, 0, 0.16, math.pi, 0)
-			return { At = Vector3.new(0, rush(time, 0, 0.06, 1.2, 0.1), rush(time, 0.04, 0.14, 2.2, 1.5)), Roll = roll, Open = 1.2, Shake = 1 }
+			if time < 0.14 then
+				return { At = Vector3.new(0, 0.15, 3), Roll = math.pi, Shake = 0.3, Arms = 0 }
+			end
+			-- Mais longe que os outros: as presas e as patas ficam à frente do rosto.
+			local near = rush(time, 0.14, 0.24, 3, 2.2)
+			-- Morde duas vezes.
+			local bite = if time > 0.45 then math.max(0, math.sin((time - 0.45) * 21)) * 0.35 else 0
+			return {
+				At = Vector3.new(0, 0.05, near - bite),
+				Roll = rush(time, 0.14, 0.24, math.pi, 0) + math.sin(time * 37) * 0.12,
+				Shake = 1.3,
+				Arms = rush(time, 0.16, 0.4, 0, 1),
+			}
 		end,
 	},
 	-- Sorri, e morde.
 	Employee = {
 		Quiet = 0,
 		Seconds = 0.7,
-		Sound = "Jumpscare",
+		Sounds = { "Jumpscare", "ScreamPain" },
 		Play = function(time)
 			local bite = 0.75 + math.abs(math.sin(time * 18)) * 0.95
 			return { At = Vector3.new(0, 0.1, 1.9 - time * 0.5), Open = bite, Shake = 1, Arms = 1.4 }
@@ -116,7 +136,7 @@ local ACTS: { [string]: Act } = {
 	Impostor = {
 		Quiet = 0,
 		Seconds = 0.85,
-		Sound = "HunterScream",
+		Sounds = { "HunterScream", "ScreamPain" },
 		Play = function(time)
 			if time < 0.2 then
 				return { At = Vector3.new(0.25, 0, 2.6), Roll = 0.75, Open = 0.8, Shake = 0.1 }
@@ -128,7 +148,7 @@ local ACTS: { [string]: Act } = {
 	Cargo = {
 		Quiet = 0,
 		Seconds = 0.8,
-		Sound = "ScreamCargo",
+		Sounds = { "ScreamCargo", "WetHiss", "ScareClang" },
 		Play = function(time)
 			local near = rush(time, 0, 0.12, 3, 1.5)
 			return { At = Vector3.new(math.sin(time * 30) * 0.12, 0, near), Open = 1.2, Shake = 1, Arms = 1.6 }
@@ -138,7 +158,7 @@ local ACTS: { [string]: Act } = {
 	Queue = {
 		Quiet = 0,
 		Seconds = 0.85,
-		Sound = "ScreamQueue",
+		Sounds = { "ScreamQueue", "ScreamPain", "Jumpscare" },
 		Play = function(time)
 			return { At = Vector3.new(0, 0, rush(time, 0, 0.12, 3.2, 1.9)), Roll = math.sin(time * 23) * 0.22, Open = 1.4, Shake = 1.2, Arms = 1.5 }
 		end,
@@ -156,6 +176,7 @@ type Puppet = {
 	IsSculpted: boolean,
 	MouthY: number,
 	Arms: { { Limb: Model, Offset: CFrame } },
+	Legs: { { Limb: Model, Offset: CFrame, Side: number } }, -- do Rastejante (ver SpiderShape)
 }
 
 -- Copia a criatura, sem nada que outro controlador queira animar.
@@ -193,6 +214,21 @@ local function createPuppet(body: Model): Puppet?
 			table.insert(arms, { Limb = limb, Offset = root.CFrame:ToObjectSpace(limb:GetPivot()) })
 		end
 	end
+	local legs = {}
+	for index, shape in SpiderShape.Legs do
+		local limb = copy:FindFirstChild(`SpiderLeg{index}`)
+		if limb and limb:IsA("Model") then
+			table.insert(legs, { Limb = limb, Offset = root.CFrame:ToObjectSpace(limb:GetPivot()), Side = shape.Side })
+		end
+	end
+	if sculpt then
+		-- O rosto se estica e os olhos acesos sairiam do lugar; aqui há luz para ver os do modelo.
+		for _, part in (copy:FindFirstChild("Head") :: Instance):GetChildren() do
+			if part.Name == "Eye" then
+				part:Destroy()
+			end
+		end
+	end
 	return {
 		Model = copy,
 		ToRoot = face.CFrame:ToObjectSpace(root.CFrame),
@@ -201,9 +237,11 @@ local function createPuppet(body: Model): Puppet?
 		IsSculpted = copy:FindFirstChild("Sculpt", true) ~= nil,
 		MouthY = if mouthCount > 0 then mouthSum / mouthCount else 0,
 		Arms = arms,
+		Legs = legs,
 	}
 end
 
+local LEG_CLOSE = 0.34 -- radianos
 local function pose(puppet: Puppet, shot: Shot, shakeScale: number)
 	local reach = (shot.Shake or 0) * shakeScale
 	local function jitter(scale: number): number
@@ -215,6 +253,12 @@ local function pose(puppet: Puppet, shot: Shot, shakeScale: number)
 	puppet.Model:PivotTo(root)
 	for _, arm in puppet.Arms do
 		arm.Limb:PivotTo(root * arm.Offset * CFrame.Angles(shot.Arms or 0, 0, 0))
+	end
+	for index, leg in puppet.Legs do
+		-- Fecham-se para dentro, cada uma tremendo no seu tempo.
+		local close = (shot.Arms or 0) * LEG_CLOSE
+		local twitch = math.sin(os.clock() * 31 + index * 1.7) * 0.07 * reach
+		leg.Limb:PivotTo(root * leg.Offset * CFrame.Angles(twitch, leg.Side * close + twitch, 0))
 	end
 	local open = shot.Open or 1
 	local sculpt = puppet.Sculpt
@@ -336,6 +380,22 @@ end
 function JumpscareController.Start()
 	gui.DisplayOrder = HIDDEN_ORDER
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	-- Sem isto, na primeira vez o grito chegaria depois do susto.
+	task.spawn(function()
+		local samples: { Instance } = {}
+		local lists = { IMPACT }
+		for _, act in ACTS do
+			table.insert(lists, act.Sounds)
+		end
+		for _, names in lists do
+			for _, name in names do
+				local sound = Instance.new("Sound")
+				sound.SoundId = `rbxassetid://{Sounds[name].Id}`
+				table.insert(samples, sound)
+			end
+		end
+		ContentProvider:PreloadAsync(samples)
+	end)
 
 	-- A cópia é trocada quando o servidor termina de montar a criatura.
 	local function prepare(creature: Instance)
@@ -397,9 +457,11 @@ function JumpscareController.play(creatureName: string, blackSeconds: number)
 		local isBlank = shot.IsBlank and not puppet.IsSculpted
 		if not hasScreamed and not isBlank then
 			hasScreamed = true
-			AudioController.play(act.Sound)
-			AudioController.play("Stinger")
-			AudioController.play("ScareHit")
+			for _, names in { act.Sounds, IMPACT } do
+				for _, name in names do
+					AudioController.play(name)
+				end
+			end
 		end
 		pose(puppet, shot, shakeScale)
 		black.Visible = shot.IsCut == true and allowsFlashes

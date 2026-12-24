@@ -3,7 +3,7 @@
 	Quem não deveria estar ali.
 
 	Criaturas (modelos em ServerStorage/Creatures), cada uma em seu lugar:
-	  Manager  - o gerente, atrás da mesa do escritório, alto demais para a sala
+	  Manager  - o gerente, atrás da mesa do escritório (ver ManagerScares)
 	  Cargo    - algo dobrado entre as caixas do caminhão, quando a doca abre
 	  Stocker  - um repositor de braços compridos, só atrás de portas (ver Scares.DoorAmbush)
 	O Watcher fica do lado de fora (ver OutsideService).
@@ -17,11 +17,8 @@ local ImpostorConfig = require(ReplicatedStorage.Configs.ImpostorConfig)
 local Tags = require(ReplicatedStorage.Configs.Tags)
 local Apparition = require(ServerScriptService.AI.Apparition)
 local CustomerRigs = require(ServerScriptService.AI.CustomerRigs)
-local AudioService = require(ServerScriptService.Services.AudioService)
 local CustomerService = require(ServerScriptService.Services.CustomerService)
 local DockService = require(ServerScriptService.Services.DockService)
-local LightService = require(ServerScriptService.Services.LightService)
-local Lights = require(script.Parent.Lights)
 local Observers = require(script.Parent.Observers)
 
 local random = Random.new()
@@ -51,44 +48,6 @@ local function findSpot(kind: string): BasePart
 		end
 	end
 	error(`Lugar inexistente no mapa: {kind}`)
-end
-
--- A sala escurece e o telefone toca. Quem for ver encontra o gerente atrás da mesa.
-function Effects.ManagerInOffice(): boolean
-	local spot = pickSpot("Manager", 18, 80)
-	if not spot or not LightService.HasPower() then
-		return false
-	end
-	LightService.SetZone("Office", false)
-	local manager = Apparition.create("Manager", spot.CFrame)
-	local isRinging = true
-	task.spawn(function()
-		for _ = 1, 5 do
-			if not isRinging then
-				return
-			end
-			AudioService.Play("Phone", spot.Position)
-			task.wait(6)
-		end
-	end)
-	local wasSeen = Apparition.watch(manager, {
-		VanishDistance = 11,
-		SeenSeconds = 0.5,
-		MaxSeconds = 30,
-		Sound = "MetalBoom",
-		BlackSeconds = 1.2,
-		OnNoticed = function()
-			isRinging = false
-			AudioService.Play("Growl", spot.Position)
-		end,
-	})
-	isRinging = false
-	manager:Destroy()
-	LightService.SetZone("Office", true)
-	if wasSeen then
-		Lights.flickerAt(spot.Position, 1.5)
-	end
-	return wasSeen
 end
 
 -- Chegou um pedido, a doca abre, e há algo no fundo do caminhão.

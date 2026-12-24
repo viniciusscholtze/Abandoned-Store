@@ -180,6 +180,13 @@ function cues.Jumpscare(creatureName: string, blackSeconds: number)
 	end
 end
 
+-- Quem trocou de câmera enquanto o aviso vinha do servidor também escapou.
+function cues.CameraJumpscare(creatureName: string, blackSeconds: number, index: number)
+	if CameraFeedController.GetCurrent() == index then
+		cues.Jumpscare(creatureName, blackSeconds)
+	end
+end
+
 -- Algo sumiu ali: as luzes em volta falham uma vez.
 function cues.Vanish(position: Vector3)
 	local near = {}

@@ -54,7 +54,7 @@ local HorrorEvents: { Event } = {
 	{ Id = "WindowKnock", Min = 15, MinNight = 1, Cooldown = 110, Weight = 3, Relief = 2, Major = true, MaxPerNight = 2 },
 	{ Id = "CeilingCrawler", Group = "Crawler", Omen = "Crawler", Min = 24, MinNight = 1, Cooldown = 200, Weight = 2, Relief = 8, Major = true, MaxPerNight = 1 },
 	{ Id = "FloorCrawler", Group = "Crawler", Omen = "Crawler", Min = 24, MinNight = 1, Cooldown = 200, Weight = 2, Relief = 8, Major = true, MaxPerNight = 1 },
-	{ Id = "ManagerInOffice", Min = 22, MinNight = 1, Cooldown = 150, Weight = 2, Relief = 5, Major = true, MaxPerNight = 1 },
+	{ Id = "ManagerInOffice", Min = 16, MinNight = 1, Cooldown = 150, Weight = 4, Relief = 5, Major = true, MaxPerNight = 1 },
 	{ Id = "ForbiddenVisitor", Min = 24, MinNight = 1, Phases = AFTER_OPENING, Cooldown = 120, Weight = 2, Relief = 3, Major = true, MaxPerNight = 1 },
 	{ Id = "LightsChase", Omen = "Manager", Min = 26, MinNight = 1, Cooldown = 150, Weight = 3, Relief = 4, Major = true, MaxPerNight = 1 },
 

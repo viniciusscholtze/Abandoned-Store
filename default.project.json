@@ -21,7 +21,8 @@
         "InvestigationRequest": { "$className": "RemoteEvent" },
         "OpenCameras": { "$className": "RemoteEvent" },
         "CameraRequest": { "$className": "RemoteEvent" },
-        "EquipmentRequest": { "$className": "RemoteEvent" }
+        "EquipmentRequest": { "$className": "RemoteEvent" },
+        "AdminRequest": { "$className": "RemoteEvent" }
       },
       "SessionState": { "$className": "Configuration" },
       "BuildVersion": { "$path": { "optional": "build/version.txt" } }

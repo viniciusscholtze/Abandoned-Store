@@ -27,6 +27,7 @@ Lifecycle.run({
 	{ Name = "HideService", Module = require(Services.HideService) },
 	{ Name = "RadioService", Module = require(Services.RadioService) },
 	{ Name = "RestockService", Module = require(Services.RestockService) },
+	{ Name = "AdminService", Module = require(Services.AdminService) },
 	{ Name = "CheckoutService", Module = require(Services.CheckoutService) },
 	{ Name = "CleaningService", Module = require(Services.CleaningService) },
 	{ Name = "EquipmentService", Module = require(Services.EquipmentService) },

@@ -62,6 +62,11 @@ function CameraFeedController.IsOpen(): boolean
 	return current > 0
 end
 
+-- O número da câmera na tela; 0 fora do painel.
+function CameraFeedController.GetCurrent(): number
+	return current
+end
+
 -- Chuvisco rápido por cima da imagem.
 function CameraFeedController.Static(seconds: number)
 	if current == 0 then
@@ -90,6 +95,7 @@ local function leave()
 		return
 	end
 	current = 0
+	ReplicatedStorage.Remotes.CameraRequest:FireServer(0)
 	screen.Enabled = false
 	grading.Enabled = false
 	ContextActionService:UnbindAction(ACTION)

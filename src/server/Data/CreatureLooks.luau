@@ -76,10 +76,10 @@ local Looks: { [string]: Look } = {
 			Hands = Vector3.new(1.2, 1.9, 1.1),
 			Legs = Vector3.new(0.9, 1.45, 0.9),
 		},
-		NeckLength = 1.1,
+		NeckLength = 1.5,
 		Pose = {
-			Waist = Vector3.new(-10, 0, 0),
-			Neck = Vector3.new(4, 0, 22),
+			Waist = Vector3.new(-16, 0, 0),
+			Neck = Vector3.new(4, 0, 36),
 			LeftShoulder = Vector3.new(12, 0, -9),
 			RightShoulder = Vector3.new(12, 0, 9),
 			LeftElbow = Vector3.new(18, 0, 0),

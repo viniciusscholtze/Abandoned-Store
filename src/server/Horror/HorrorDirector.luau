@@ -41,7 +41,7 @@ type Effect = (context: any?) -> boolean?
 
 local HorrorDirector = {}
 
-local EFFECT_MODULES = { script.Parent.Scares, script.Parent.Noises, script.Parent.Lights, script.Parent.Objects, script.Parent.Visitors, script.Parent.Crawls, script.Parent.Omens }
+local EFFECT_MODULES = { script.Parent.Scares, script.Parent.Noises, script.Parent.Lights, script.Parent.Objects, script.Parent.Visitors, script.Parent.ManagerScares, script.Parent.Crawls, script.Parent.Omens }
 local RETRY_SECONDS = 3
 -- Um susto que ninguém viu, mas que durou, também ocupou a atenção: vem uma pausa.
 local UNSEEN_PAUSE = 10

@@ -281,7 +281,7 @@ return function()
 	end)
 
 	testCreature("ManagerInOffice", "Manager", Vector3.new(27, 3.2, -46), Vector3.new(27, 5, -66))
-	testCreature("CargoThing", "Cargo", Vector3.new(-3, 3.2, -56), Vector3.new(-3, 3, -80))
+	testCreature("CargoThing", "Cargo", Vector3.new(-3, 3.2, -62), Vector3.new(-3, 3, -86))
 	testCreature("CeilingCrawler", "Crawler", Vector3.new(0, 3.2, -38), Vector3.new(30, 8, -38))
 	testCreature("CeilingCrawler", "Crawler", Vector3.new(-13, 3.2, -24), Vector3.new(-13, 8, -2))
 	testCreature("FloorCrawler", "Crawler", Vector3.new(-13, 3.2, -24), Vector3.new(-13, 4, -2))

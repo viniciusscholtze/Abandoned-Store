@@ -23,6 +23,8 @@ export type Rig = {
 	Phase: number, -- da passada, em ciclos
 	Speed: number, -- suavizada
 	Seed: number, -- para duas iguais não se moverem juntas
+	Sculpt: BasePart,
+	HeadTurn: CFrame?, -- quanto o osso da cabeça girou, em volta do lugar dele
 }
 
 -- Studs andados por ciclo, dos que não têm animação gravada.
@@ -68,7 +70,7 @@ local TRACKS = { Watcher = loadTracks("WatcherBody"), Queue = loadTracks("Queue"
 -- nil se a criatura não tem ossos.
 function CreatureRig.new(model: Model): Rig?
 	local sculpt = model:FindFirstChild("Sculpt", true)
-	if not sculpt or not sculpt:FindFirstChildWhichIsA("Bone", true) then
+	if not (sculpt and sculpt:IsA("BasePart")) or not sculpt:FindFirstChildWhichIsA("Bone", true) then
 		return nil
 	end
 	local joints: { [string]: Joint } = {}
@@ -90,6 +92,8 @@ function CreatureRig.new(model: Model): Rig?
 		Phase = math.random(),
 		Speed = 0,
 		Seed = math.random() * 100,
+		Sculpt = sculpt,
+		HeadTurn = nil,
 	}
 end
 
@@ -157,19 +161,17 @@ local function poseQueue(rig: Rig, pose: Pose, time: number, moving: number): Ve
 	return move
 end
 
--- De quatro: braço de um lado e perna do outro avançam juntos.
+-- Quem anda são as patas de aranha (ver SpiderLegs). Os braços de gente ficam erguidos, tentando
+-- pegar alguém, e as pernas vão encolhidas sob o abdômen.
 local function poseCrawler(rig: Rig, pose: Pose, time: number, moving: number): Vector3
 	local still = 1 - moving
-	for _, limb in { { "ArmL", 0 }, { "LegR", 0.08 }, { "ArmR", 0.5 }, { "LegL", 0.58 } } :: { { any } } do
-		local name: string, offset: number = limb[1], limb[2]
-		local angle = (rig.Phase + offset) * math.pi * 2
-		local swing, lift = math.sin(angle), math.max(0, math.cos(angle))
-		local size = if name:find("Arm") then 0.55 else 0.4
-		-- Parado, cada pata se ajeita na sua vez.
-		local fidget = math.max(0, math.sin(time * 0.9 + offset * 9)) ^ 6 * still
-		add(pose, name .. "1", pitch(swing * size * moving + 0.16 * fidget))
-		add(pose, name .. "2", pitch(lift * 0.65 * moving + 0.3 * fidget))
-		add(pose, name .. "3", pitch(-lift * 0.4 * moving - 0.2 * fidget))
+	for _, side in { "L", "R" } do
+		local offset = if side == "L" then 0 else 1.9
+		local grab = 0.5 + 0.5 * math.sin(time * (5 + moving * 9) + offset)
+		add(pose, "Arm" .. side .. "1", pitch(0.75 + 0.3 * grab + 0.2 * jerk(time + offset, 2.1)))
+		add(pose, "Arm" .. side .. "2", pitch(0.45 * grab))
+		add(pose, "Arm" .. side .. "3", pitch(0.5 * (1 - grab)))
+		add(pose, "Leg" .. side .. "1", pitch(-1.05 + 0.06 * math.sin(time * 2.2 + offset)))
 	end
 	local wave = rig.Phase * math.pi * 2
 	add(pose, "Back", yaw(0.1 * math.sin(wave) * moving) * pitch(0.04 * math.sin(time * 1.6)))
@@ -177,7 +179,7 @@ local function poseCrawler(rig: Rig, pose: Pose, time: number, moving: number): 
 	-- A cabeça gira demais, para e volta de uma vez.
 	local twist = math.clamp(math.sin(time * 0.7) * 1.8, -1, 1)
 	add(pose, "Head", roll(0.55 * twist * still + 0.35 * jerk(time, 2.3)) * yaw(0.2 * math.sin(time * 1.1)))
-	return Vector3.new(0, 0.12 * math.abs(math.sin(wave)) * moving, 0)
+	return Vector3.zero
 end
 
 -- Cinco patas em roda, cada uma um pouco depois da vizinha.
@@ -220,10 +222,23 @@ function CreatureRig.update(rig: Rig, speed: number, dt: number)
 	rig.Phase = (rig.Phase + rig.Speed * dt / getStride(rig)) % 1
 	local pose: Pose = {}
 	local move = getPose(rig, pose, os.clock() + rig.Seed, math.clamp(rig.Speed / 1.2, 0, 1))
+	local head = rig.Joints["Head"]
+	local headPose: CFrame? = pose["Head"]
+	if head and headPose then
+		rig.HeadTurn = CFrame.new(head.At) * (headPose :: CFrame) * CFrame.new(-head.At)
+	end
 	local root = ROOTS[rig.Name]
 	pose[root] = pose[root] or CFrame.identity
 	for bone, rotation in pose do
 		turn(rig, bone, rotation, if bone == root then move else nil)
+	end
+end
+
+-- Leva o que está preso ao rosto (olhos e presas do Rastejante) junto com o osso da cabeça.
+function CreatureRig.followHead(rig: Rig, limb: Model)
+	if rig.HeadTurn and rig.Name == "Crawler" then
+		local frame = rig.Sculpt.CFrame
+		limb:PivotTo(frame * rig.HeadTurn * frame:ToObjectSpace(limb:GetPivot()))
 	end
 end
 

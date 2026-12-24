@@ -37,7 +37,7 @@ local SITUATIONS = {
 	{ "InYourFace", "Na sua frente", "", AISLE[1], AISLE[2] },
 	{ "BehindYou", "Atrás de você", "Escute, e depois vire-se", Vector3.new(-13, 3.2, -22), AISLE[2] },
 	{ "ManagerInOffice", "A sala do chefe", "", Vector3.new(27, 3.2, -49), Vector3.new(27, 6, -69) },
-	{ "CargoThing", "O caminhão", "", Vector3.new(-3, 3.2, -63), Vector3.new(-3, 5, -83) },
+	{ "CargoThing", "O caminhão", "", Vector3.new(-3, 3.2, -69), Vector3.new(-3, 5, -89) },
 	{ "SealedGuest", "A sala lacrada", "", Vector3.new(27, 3.2, -30), Vector3.new(19, 5, -29) },
 }
 

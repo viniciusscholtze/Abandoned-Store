@@ -5,6 +5,7 @@
 	  Z    0 a  -34   área de vendas (X -32 a 18) | segurança, banheiros e sala lacrada (X 18 a 32)
 	  Z  -34 a  -42   corredor técnico
 	  Z  -42 a  -70   depósito | câmara fria | funcionários | escritório
+	                  o depósito é maior: X de STORAGE_X a 2 e Z até STORAGE_Z
 	  Z    0 a  +85   calçada, posto (X -7 a 42) e vagas (X -58 a -22)
 	  X  -46 a  -32   pátio lateral, com o quadro de energia
 ]]
@@ -27,6 +28,8 @@ local PARKING, PARKING_Z = { -52, -40, -28 }, 46
 local PUMPS, PUMP_Z = { 4, 20, 36 }, 32
 local ISLAND_OFFSET = -8.6 -- a bomba fica do lado do motorista
 local LANE_Z0, LANE_Z1 = 64, 76
+-- Paredes da esquerda e do fundo do depósito, que passa do resto do prédio.
+local STORAGE_X, STORAGE_Z = -38, -76
 
 local function buildStructure(root)
 	local walls = Kit.folder(root, "Walls")
@@ -49,8 +52,11 @@ local function buildStructure(root)
 		doorway(17, 5),
 		doorway(27, 5),
 	})
-	Kit.wall(walls, "Back", "X", -70, -32, 32, Styles.ServiceWall, { { At = -3, Width = 8, Top = 10 } })
-	Kit.wall(walls, "Left", "Z", -32, -70, 0, Styles.Wall)
+	Kit.wall(walls, "Back", "X", -70, 2, 32, Styles.ServiceWall)
+	Kit.wall(walls, "StorageBack", "X", STORAGE_Z, STORAGE_X, 2, Styles.ServiceWall, { { At = -3, Width = 8, Top = 10 } })
+	Kit.wall(walls, "StorageLeft", "Z", STORAGE_X, STORAGE_Z, -42, Styles.ServiceWall)
+	Kit.wall(walls, "StorageFront", "X", -42, STORAGE_X, -32, Styles.ServiceWall)
+	Kit.wall(walls, "Left", "Z", -32, -42, 0, Styles.Wall)
 	Kit.wall(walls, "Right", "Z", 32, -70, 0, Styles.Wall)
 	Kit.wall(walls, "SideRooms", "Z", 18, -34, 0, Styles.Wall, {
 		doorway(-30, 5),
@@ -62,7 +68,7 @@ local function buildStructure(root)
 		Kit.wall(walls, "Partition", "X", z, 18, 32, Styles.Wall)
 	end
 	for _, x in { 2, 12, 22 } do
-		Kit.wall(walls, "Partition", "Z", x, -70, -42, Styles.ServiceWall)
+		Kit.wall(walls, "Partition", "Z", x, if x == 2 then STORAGE_Z else -70, -42, Styles.ServiceWall)
 	end
 
 	-- Faixa da marca ao redor da área de vendas.
@@ -76,10 +82,12 @@ local function buildStructure(root)
 	Kit.box(floors, "Bathrooms", 18, 32, -1, 0, -26, -9, Styles.BathroomFloor)
 	Kit.box(floors, "Sealed", 18, 32, -1, 0, -34, -26, Styles.ServiceFloor)
 	Kit.box(floors, "Corridor", -32, 32, -1, 0, -42, -34, Styles.ServiceFloor)
-	Kit.box(floors, "Storage", -32, 2, -1, 0, -70, -42, Styles.ServiceFloor)
+	Kit.box(floors, "Storage", STORAGE_X, 2, -1, 0, STORAGE_Z, -42, Styles.ServiceFloor)
 	Kit.box(floors, "ColdRoom", 2, 12, -1, 0, -70, -42, Styles.ColdFloor)
 	Kit.box(floors, "StaffAndOffice", 12, 32, -1, 0, -70, -42, Styles.SalesFloor)
 	Kit.box(root, "Roof", -32.5, 32.5, Kit.WALL_HEIGHT, Kit.WALL_HEIGHT + 1, -70.5, 0.5, Styles.Ceiling)
+	Kit.box(root, "Roof", STORAGE_X - 0.5, -32.5, Kit.WALL_HEIGHT, Kit.WALL_HEIGHT + 1, STORAGE_Z - 0.5, -41.5, Styles.Ceiling)
+	Kit.box(root, "Roof", -32.5, 2.5, Kit.WALL_HEIGHT, Kit.WALL_HEIGHT + 1, STORAGE_Z - 0.5, -70.5, Styles.Ceiling)
 end
 
 local function buildDoors(root)
@@ -133,7 +141,7 @@ local function buildLights(root)
 		Kit.ceilingLight(lights, "Corridor", x, -39.5, { SizeX = 6, SizeZ = 1, Range = 20, Brightness = 0.45 })
 	end
 	-- Ao longo dos dois corredores de pilhas, e na doca.
-	for _, at in { { -25.35, -51 }, { -25.35, -62 }, { -13.05, -55 }, { -3, -55 } } do
+	for _, at in { { -29.85, -54 }, { -29.85, -67 }, { -14.55, -54 }, { -14.55, -67 }, { -3, -59 } } do
 		Kit.ceilingLight(lights, "Storage", at[1], at[2], { SizeX = 1, SizeZ = 6, Range = 22, Brightness = 0.55 })
 	end
 	Kit.ceilingLight(lights, "ColdRoom", 7, -56, { Color = Color3.fromRGB(206, 230, 244), Brightness = 0.5 })
@@ -271,7 +279,7 @@ local function buildInvestigation(root)
 	local old = Kit.style(Styles.White, { Color = Color3.fromRGB(206, 198, 172) })
 	paper("CashierNote", "object.paper", 12, 12.05, 1.5, 2.6, -8.6, -7.7, old) -- sob o balcão do caixa 1
 	paper("LockerLetter", "object.letter", 17.3, 18.2, 3.2, 4.4, -67.6, -67.54, old)
-	paper("DeliverySlip", "object.paper", 1.44, 1.5, 4, 5.2, -66.6, -65.7, old)
+	paper("DeliverySlip", "object.paper", 1.44, 1.5, 4, 5.2, -71.6, -70.7, old)
 	paper("MaintenanceReport", "object.paper", -32.58, -32.5, 4, 5.2, -19.4, -18.5, old)
 	paper("ManagerDiary", "object.paper", 29.2, 30.1, 3, 3.05, -61.4, -60.2, old)
 
@@ -307,16 +315,17 @@ end
 -- Baú do caminhão encostado na doca. Só se vê com a porta aberta, e ninguém entra.
 local function buildTruck(parent, random)
 	local truck = Kit.model(parent, "Truck")
+	local back = STORAGE_Z
 	local metal = Kit.style(Styles.DarkMetal, { Color = Color3.fromRGB(44, 46, 46) })
-	Kit.box(truck, "Floor", -7.1, 1.1, -0.4, 0, -85, -70.5, Styles.Wood)
-	Kit.box(truck, "Roof", -7.1, 1.1, 10, 10.4, -85, -70.5, metal)
-	Kit.box(truck, "Side", -7.5, -7.1, -0.4, 10.4, -85, -70.5, metal)
-	Kit.box(truck, "Side", 1.1, 1.5, -0.4, 10.4, -85, -70.5, metal)
-	Kit.box(truck, "End", -7.5, 1.5, -0.4, 10.4, -85.4, -85, metal)
-	Kit.box(truck, "Barrier", -7.1, 1.1, 0, 10, -70.6, -70.4, Styles.Invisible)
-	Props.boxes(truck, random, -6.9, -4.6, 0, -75, -72, nil)
-	Props.boxes(truck, random, -6.9, -4.4, 0, -83, -79.5, nil)
-	Props.boxes(truck, random, -1.4, 1, 0, -76, -73, nil)
+	Kit.box(truck, "Floor", -7.1, 1.1, -0.4, 0, back - 15, back - 0.5, Styles.Wood)
+	Kit.box(truck, "Roof", -7.1, 1.1, 10, 10.4, back - 15, back - 0.5, metal)
+	Kit.box(truck, "Side", -7.5, -7.1, -0.4, 10.4, back - 15, back - 0.5, metal)
+	Kit.box(truck, "Side", 1.1, 1.5, -0.4, 10.4, back - 15, back - 0.5, metal)
+	Kit.box(truck, "End", -7.5, 1.5, -0.4, 10.4, back - 15.4, back - 15, metal)
+	Kit.box(truck, "Barrier", -7.1, 1.1, 0, 10, back - 0.6, back - 0.4, Styles.Invisible)
+	Props.boxes(truck, random, -6.9, -4.6, 0, back - 5, back - 2, nil)
+	Props.boxes(truck, random, -6.9, -4.4, 0, back - 13, back - 9.5, nil)
+	Props.boxes(truck, random, -1.4, 1, 0, back - 6, back - 3, nil)
 end
 
 local function buildBackRooms(root)
@@ -326,13 +335,13 @@ local function buildBackRooms(root)
 	-- Uma pilha por produto, na ordem dos corredores da loja. São dois corredores largos e retos, com
 	-- pilhas dos dois lados: o da porta tem comida e bebida; o da devolução, o resto. As duas pontas são
 	-- abertas, para dar a volta na ilha do meio.
-	local pitch = 3.8
+	local pitch = 4.2
 	for _, line in
 		{
-			{ X = -30, Side = 1, Z = -49.2, Products = { "Milk", "Cheese", "Soda", "Water", "Cereal" } },
-			{ X = -20.65, Side = -1, Z = -49.2, Products = { "Rice", "Cookies", "CannedCorn", "Sardines", "Bread" } },
-			{ X = -17.75, Side = 1, Z = -49.2, Products = { "Detergent", "LaundrySoap", "ToiletPaper", "Shampoo", "PetFood" } },
-			{ X = -8.4, Side = -1, Z = -53, Products = { "Coffee", "Batteries", "Candles" } },
+			{ X = -36, Side = 1, Z = -52, Products = { "Milk", "Cheese", "Soda", "Water", "Cereal" } },
+			{ X = -23.65, Side = -1, Z = -52, Products = { "Rice", "Cookies", "CannedCorn", "Sardines", "Bread" } },
+			{ X = -20.75, Side = 1, Z = -52, Products = { "Detergent", "LaundrySoap", "ToiletPaper", "Shampoo", "PetFood" } },
+			{ X = -8.4, Side = -1, Z = -56.2, Products = { "Coffee", "Batteries", "Candles" } },
 		}
 	do
 		for index, productId in line.Products do
@@ -340,18 +349,18 @@ local function buildBackRooms(root)
 		end
 	end
 	-- Divide a ilha, para não se ver de um corredor as placas do outro.
-	Kit.box(storage, "Divider", -19.25, -19.15, 0, 5.7, -66.2, -47.4, Styles.DarkMetal)
-	for _, lane in { { -25.35, "FRIOS, BEBIDAS\nE MERCEARIA" }, { -13.05, "LIMPEZA, HIGIENE\nE OUTROS" } } do
+	Kit.box(storage, "Divider", -22.25, -22.15, 0, 5.7, -70.6, -50.2, Styles.DarkMetal)
+	for _, lane in { { -29.85, "FRIOS, BEBIDAS\nE MERCEARIA" }, { -14.55, "LIMPEZA, HIGIENE\nE OUTROS" } } do
 		local x = lane[1]
-		local sign = Kit.box(storage, "LaneSign", x - 3, x + 3, 8.2, 10, -47.5, -47.3, Styles.Green)
+		local sign = Kit.box(storage, "LaneSign", x - 3, x + 3, 8.2, 10, -50.3, -50.1, Styles.Green)
 		Kit.label(sign, { Enum.NormalId.Front, Enum.NormalId.Back }, lane[2], { TextSize = 26 })
 		for _, offset in { -2.6, 2.5 } do
-			Kit.box(storage, "Rod", x + offset, x + offset + 0.1, 10, Kit.WALL_HEIGHT, -47.45, -47.35, Styles.DarkMetal)
+			Kit.box(storage, "Rod", x + offset, x + offset + 0.1, 10, Kit.WALL_HEIGHT, -50.25, -50.15, Styles.DarkMetal)
 		end
 	end
 	Props.terminal(storage, -3.6, -42.5)
 	Props.returnPoint(storage, -14, -42.5)
-	local dock = Kit.box(storage, "DockDoor", -7, 1, 0, 10, -69.5, -69.2, Styles.Steel)
+	local dock = Kit.box(storage, "DockDoor", -7, 1, 0, 10, STORAGE_Z + 0.5, STORAGE_Z + 0.8, Styles.Steel)
 	dock:AddTag(Tags.DockDoor)
 	Kit.label(dock, { Enum.NormalId.Back }, "DOCA", { TextSize = 60, Color = Styles.DarkMetal.Color })
 	buildTruck(storage, random)
@@ -553,7 +562,7 @@ local function buildMessSpots(root)
 	end
 	add("Trash", 8, -47, { Turn = 20 })
 	add("Trash", -10, -38, { Turn = 160 })
-	for index, at in { { -3, -55 }, { -8.4, -49.2 }, { -14.6, -67.8 }, { -4, -39 }, { 12, -37 }, { -2, -30.5 }, { 14.8, -9 }, { -26, -32 } } do
+	for index, at in { { -3, -55 }, { -8.4, -51.5 }, { -14.6, -74 }, { -4, -39 }, { 12, -37 }, { -2, -30.5 }, { 14.8, -9 }, { -26, -32 } } do
 		add("EmptyBox", at[1], at[2], { Turn = index * 35 })
 	end
 	add("Cart", -19, -38, { Turn = 80 })
@@ -596,7 +605,7 @@ local function buildHorrorSpots(root)
 	add("Window", -4, 0, 1.6, 0) -- ao lado do letreiro e das revistas
 	add("Window", 12.5, 0, 1.6, 0)
 	add("Manager", 27, 0, -65.8, 180)
-	add("Cargo", -3, 0, -80, 180)
+	add("Cargo", -3, 0, STORAGE_Z - 10, 180)
 	add("CrawlStart", -30, 13.9, -39.5)
 	add("CrawlEnd", 30, 13.9, -39.5)
 	for _, x in { -24.25, -13, -1.75 } do
@@ -615,7 +624,7 @@ local function buildHunt(root)
 	local towardRight = CFrame.Angles(0, math.rad(-90), 0) -- de frente para +X
 	Props.hideSpot(hunt, "HideSpot_Sales", CFrame.new(-30.1, 0, -31.9) * towardRight)
 	Props.hideSpot(hunt, "HideSpot_Corridor", CFrame.new(-30.1, 0, -38) * towardRight)
-	Props.hideSpot(hunt, "HideSpot_Storage", CFrame.new(-11, 0, -68) * CFrame.Angles(0, math.rad(180), 0)) -- no fundo, no fim do segundo corredor
+	Props.hideSpot(hunt, "HideSpot_Storage", CFrame.new(-11, 0, STORAGE_Z + 2) * CFrame.Angles(0, math.rad(180), 0)) -- no fundo, no fim do segundo corredor
 	-- O quarto fica no vestiário (ver buildBackRooms).
 	Props.radio(hunt, "Radio_Sales", CFrame.new(17, 3.9, -17.8) * TOWARD_LEFT)
 	Props.radio(hunt, "Radio_Storage", CFrame.new(1.1, 3.9, -48) * TOWARD_LEFT)
@@ -625,7 +634,7 @@ local function buildHunt(root)
 		{
 			{ -24.25, -9 }, { -13, -9 }, { -1.75, -9 }, { -24.25, -31 }, { -13, -31 }, { -1.75, -31 }, { 14.5, -14 }, { 14.5, -27 },
 			{ -22, -39.5 }, { -13, -39.5 }, { 2, -39.5 }, { 20, -39.5 },
-			{ -21, -45 }, { -7, -47 }, { -0.7, -60 }, { 8, -50 }, { 17, -50 }, { 19, -62 }, { 27, -52 },
+			{ -21, -45 }, { -7, -47 }, { -0.7, -60 }, { -29.85, -61 }, { -14.55, -61 }, { 8, -50 }, { 17, -50 }, { 19, -62 }, { 27, -52 },
 			{ 22, -4.5 }, { 22, -13.25 }, { 22, -21.75 },
 			{ -13, 8 }, { 14, 12 }, { -30, 14 }, { -5, 24 }, { 28, 24 },
 		}
@@ -650,8 +659,8 @@ local function buildWear(root)
 	Wear.wall(wear, random, Vector3.new(17.5, 0, 0), z, -x, { { -34, -33 }, { -27.4, -24.4 }, { -10.6, -9.6 }, { -1.9, -0.6 } }, 1.6)
 	Wear.wall(wear, random, Vector3.new(0, 0, -34.5), x, -z, { { -28, -19.5 }, { -7, 30 } }, 0.9)
 	Wear.wall(wear, random, Vector3.new(0, 0, -41.5), x, z, { { -31, -27 }, { -20, -10 }, { -8, 1 }, { 20, 24 } }, 1.1)
-	Wear.wall(wear, random, Vector3.new(-31.5, 0, 0), z, x, { { -69, -46 } }, 0.9)
-	Wear.wall(wear, random, Vector3.new(0, 0, -69.5), x, z, { { -31, -8 } }, 0.8)
+	Wear.wall(wear, random, Vector3.new(STORAGE_X + 0.5, 0, 0), z, x, { { -75, -44 } }, 0.9)
+	Wear.wall(wear, random, Vector3.new(0, 0, STORAGE_Z + 0.5), x, z, { { -37, -13.5 } }, 0.8)
 	Wear.wall(wear, random, Vector3.new(31.5, 0, 0), z, -x, { { -69, -43 }, { -25.5, -22 }, { -9.5, -9.1 } }, 0.8)
 
 	Wear.ceilingHoles(wear, random, Kit.WALL_HEIGHT, 3.4, { { -7.5, -22 }, { 14, -9 }, { -28, -31 }, { 8, -38 }, { -16, -57 } })
@@ -659,7 +668,7 @@ local function buildWear(root)
 
 	Wear.floor(wear, random, -28, 16, -32, -2, 0, { Cracks = 7, Missing = 9, Puddles = 2, Papers = 8 })
 	Wear.floor(wear, random, -26, 30, -41, -35, 0, { Cracks = 5, Puddles = 2, Papers = 4 })
-	Wear.floor(wear, random, -30, 0, -68, -44, 0, { Cracks = 6, Puddles = 2, Papers = 5 })
+	Wear.floor(wear, random, -36, 0, -74, -44, 0, { Cracks = 6, Puddles = 2, Papers = 5 })
 
 	Wear.rust(wear, random, {
 		{ Vector3.new(-27.35, 0, -29), z, x, 18 }, -- geladeiras
@@ -706,7 +715,7 @@ local function buildDecor(root)
 		Kit.box(decor, "Skirting", 17.36, 17.42, 0, 0.5, span[1], span[2], skirting)
 	end
 	Decor.ceilingGrid(decor, -31.5, 17.5, -33.5, -0.5, Kit.WALL_HEIGHT, 6)
-	Decor.wornTiles(decor, random, -28, 16, -32, -2, 24)
+	Decor.wornTiles(decor, random, -28, 16, -32, -2, 12)
 
 	-- Interior
 	Decor.atm(decor, CFrame.new(-30.4, 0, -7.5) * CFrame.Angles(0, math.rad(-90), 0))
@@ -729,7 +738,7 @@ local function buildDecor(root)
 
 	-- Corredor técnico e depósito
 	Decor.pipes(decor, -31, 31, 12.6, -36.4)
-	Decor.pipes(decor, -31, 1, 12.8, -69)
+	Decor.pipes(decor, -37, 1, 12.8, STORAGE_Z + 1)
 	Decor.trashBin(decor, 30.4, -35.8)
 
 	-- Lado de fora
@@ -746,7 +755,7 @@ local function buildDecor(root)
 		Decor.tree(decor, -100 + index * 22, random(94, 120), random(20, 32))
 	end
 	for index = 0, 5 do
-		Decor.tree(decor, -62 + index * 4 - index % 2 * 10, -44 - index * 8, random(20, 30))
+		Decor.tree(decor, -72 + index * 4 - index % 2 * 10, -44 - index * 8, random(20, 30))
 	end
 	-- Manchas de óleo nas vagas e nas bombas.
 	for _, at in { { -52, PARKING_Z }, { -28, PARKING_Z }, { 5, PUMP_Z }, { 20, PUMP_Z + 2 }, { 36, PUMP_Z } } do
@@ -787,7 +796,7 @@ local function widenCorridor(root)
 		end
 		local center = cframe.Position
 		local halfX, halfZ = extent("X"), extent("Z")
-		if center.X - halfX < -33.5 or center.X + halfX > 33.5 then
+		if center.X - halfX < STORAGE_X - 1.5 or center.X + halfX > 33.5 then
 			continue
 		end
 		if center.Z + halfZ <= line then

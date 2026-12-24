@@ -39,7 +39,8 @@ local function between(range: Range): number
 end
 
 local function isOutside(position: Vector3): boolean
-	return position.Z > 1 or math.abs(position.X) > 33
+	-- O depósito, no fundo (Z menor que -40), é mais largo que a loja.
+	return position.Z > 1 or (math.abs(position.X) > 33 and position.Z > -40)
 end
 
 local function isOutdoors(): boolean

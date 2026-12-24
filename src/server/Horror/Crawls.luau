@@ -3,6 +3,8 @@
 	O Rastejante, de onde menos se espera: pelo teto, pelo chão do corredor ou por cima do caixa.
 	Os três contam como o mesmo susto para o limite por noite (Group, em HorrorEvents).
 
+	Anda como uma aranha: dispara, congela de repente e dispara de novo. É a parada que dá medo.
+
 	O modelo fica pendurado: a raiz está no teto, com mãos e pés nela. No chão, ele vira ao contrário.
 ]]
 local CollectionService = game:GetService("CollectionService")
@@ -14,28 +16,16 @@ local Apparition = require(ServerScriptService.AI.Apparition)
 local AudioService = require(ServerScriptService.Services.AudioService)
 local LightService = require(ServerScriptService.Services.LightService)
 local Observers = require(script.Parent.Observers)
+local Places = require(script.Parent.Places)
 
 local cue = ReplicatedStorage.Remotes.HorrorCue
 local random = Random.new()
 local Effects = {}
+local flat, getObserver = Places.flat, Places.getObserver
 
 local CEILING_Y = 13.9
 local UPRIGHT = CFrame.Angles(0, 0, math.pi)
 local BLACK_SECONDS = 0.9
-
-local function flat(vector: Vector3): Vector3
-	local result = Vector3.new(vector.X, 0, vector.Z)
-	return if result.Magnitude > 0.01 then result.Unit else Vector3.zAxis
-end
-
-local function getObserver(player: Player): Observers.Observer?
-	for _, observer in Observers.get() do
-		if observer.Player == player then
-			return observer
-		end
-	end
-	return nil
-end
 
 -- Leva o corpo até goal em tantos segundos. Cede a execução.
 local function move(body: Model, goal: CFrame, seconds: number)
@@ -112,37 +102,54 @@ end
 
 -- De cabeça para baixo, com o rosto na altura dos olhos e virado para a pessoa.
 local HANG_DISTANCE, EYE = 4.5, Vector3.new(0, 1.6, 0)
-local function getHangingPose(crawler: Model, observer: Observers.Observer): CFrame
+local function getHangingPose(faceToRoot: CFrame, observer: Observers.Observer): CFrame
+	local eye = observer.Position + EYE
+	return CFrame.lookAt(eye + flat(observer.Look) * HANG_DISTANCE, eye) * CFrame.Angles(0, 0, math.pi) * faceToRoot
+end
+
+-- Do rosto para a raiz. Só vale logo depois de criar o corpo: no servidor, move leva só a raiz.
+local function getFaceToRoot(crawler: Model): CFrame
 	local root = crawler.PrimaryPart :: BasePart
 	local head = crawler:FindFirstChild("Head")
 	local face = head and head:FindFirstChild("Head")
-	local eye = observer.Position + EYE
-	local at = CFrame.lookAt(eye + flat(observer.Look) * HANG_DISTANCE, eye) * CFrame.Angles(0, 0, math.pi)
-	if face and face:IsA("BasePart") then
-		return at * face.CFrame:ToObjectSpace(root.CFrame)
-	end
-	return CFrame.lookAt(at.Position, eye)
+	return if face and face:IsA("BasePart") then face.CFrame:ToObjectSpace(root.CFrame) else CFrame.identity
 end
 
--- Passa pelo teto na escuridão, some, e cai pendurado diante do rosto de quem está embaixo.
-local CRAWL_SECONDS, DROP_HEIGHT, DROP_SECONDS, HANG_SECONDS = 2.4, 7, 0.12, 0.1
+-- Vem pelo teto na escuridão, aos arrancos, para bem em cima da pessoa, e despenca diante do rosto.
+local CEILING_SPEED, CEILING_HALT = 26, 0.3
+local ABOVE_HUSH, DROP_SECONDS, HANG_SECONDS = 0.55, 0.13, 0.08
 function Effects.CeilingCrawler(): boolean
 	local target, from, to = findTarget()
 	if not (target and from and to) then
 		return false
 	end
 	local up = Vector3.new(0, CEILING_Y, 0)
-	local direction = CFrame.lookAt(from + up, to + up)
+	-- Começa pela ponta mais longe: há mais tempo para ouvir.
+	local start = if Observers.flatDistance(from, target.Position) > Observers.flatDistance(to, target.Position) then from else to
+	local direction = CFrame.lookAt(start + up, (if start == from then to else from) + up)
 	local crawler = Apparition.create("Crawler", direction)
+	local faceToRoot = getFaceToRoot(crawler)
 	local relight = darken(target.Position)
-	AudioService.Play("Scuttle", target.Position + Vector3.new(0, 9, 0))
-	move(crawler, direction.Rotation + to + up, CRAWL_SECONDS)
-	task.wait(0.3)
+	local at = start
+	for _, part in { 0.45, 0.8, 1 } do
+		local observer = getObserver(target.Player)
+		if not observer then
+			break
+		end
+		-- Sempre na linha do corredor, até ficar acima e um pouco à frente da pessoa.
+		local ahead = observer.Position + flat(observer.Look) * HANG_DISTANCE
+		local over = if math.abs(from.X - to.X) < 1 then Vector3.new(from.X, 0, ahead.Z) else Vector3.new(ahead.X, 0, from.Z)
+		local goal = start:Lerp(over, part)
+		AudioService.Play("Scuttle", at + up)
+		move(crawler, direction.Rotation + goal + up, math.max(0.12, (goal - at).Magnitude / CEILING_SPEED))
+		at = goal
+		task.wait(CEILING_HALT)
+	end
+	task.wait(ABOVE_HUSH)
 	local observer = getObserver(target.Player)
 	if observer then
-		local hanging = getHangingPose(crawler, observer)
-		crawler:SetAttribute("MoveTo", hanging + Vector3.new(0, DROP_HEIGHT, 0))
-		AudioService.Play("Crack", hanging.Position)
+		local hanging = getHangingPose(faceToRoot, observer)
+		AudioService.Play("SpiderHiss", hanging.Position)
 		move(crawler, hanging, DROP_SECONDS)
 		task.wait(HANG_SECONDS)
 		Apparition.jumpscare(crawler, observer.Player, BLACK_SECONDS)
@@ -153,8 +160,9 @@ function Effects.CeilingCrawler(): boolean
 	return observer ~= nil
 end
 
--- Vem pelo chão, do fim do corredor, depressa demais para dar tempo de sair da frente.
-local RUN_SPEED = 34
+-- Vem pelo chão, do fim do corredor: um arranco, congela no meio do caminho, e o resto de uma vez.
+local FIRST_SPEED, LAST_SPEED = 30, 46
+local FAR_SECONDS, FREEZE_SECONDS = 0.6, 0.45
 function Effects.FloorCrawler(): boolean
 	local target, _, to = findTarget()
 	if not (target and to) or Observers.flatDistance(to, target.Position) < 9 then
@@ -163,15 +171,22 @@ function Effects.FloorCrawler(): boolean
 	local crawler = Apparition.create("Crawler", onGround(to, target.Position))
 	local relight = darken(target.Position)
 	AudioService.Play("BoneCrack", to)
-	task.wait(0.45) -- parado no fundo, por um instante
-	AudioService.Play("Scuttle", to)
+	task.wait(FAR_SECONDS) -- no fundo, só os olhos acesos
 	local observer = getObserver(target.Player)
 	if observer then
-		local toward = flat(to - observer.Position)
-		local stop = Vector3.new(observer.Position.X, 0, observer.Position.Z) + toward * 5
-		move(crawler, onGround(stop, observer.Position), Observers.flatDistance(stop, to) / RUN_SPEED)
-		Apparition.jumpscare(crawler, observer.Player, BLACK_SECONDS)
-		task.wait(0.7)
+		local ground = Vector3.new(observer.Position.X, 0, observer.Position.Z)
+		local middle = to:Lerp(ground, 0.5)
+		AudioService.Play("Scuttle", to)
+		move(crawler, onGround(middle, observer.Position), Observers.flatDistance(middle, to) / FIRST_SPEED)
+		AudioService.Play("SpiderHiss", middle)
+		task.wait(FREEZE_SECONDS)
+		observer = getObserver(target.Player)
+		if observer then
+			local stop = Vector3.new(observer.Position.X, 0, observer.Position.Z) + flat(middle - observer.Position) * 5
+			move(crawler, onGround(stop, observer.Position), Observers.flatDistance(stop, middle) / LAST_SPEED)
+			Apparition.jumpscare(crawler, observer.Player, BLACK_SECONDS)
+			task.wait(0.7)
+		end
 	end
 	crawler:Destroy()
 	relight()

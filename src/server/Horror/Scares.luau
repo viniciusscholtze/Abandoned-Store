@@ -13,54 +13,17 @@ local AudioService = require(ServerScriptService.Services.AudioService)
 local LightService = require(ServerScriptService.Services.LightService)
 local Lights = require(script.Parent.Lights)
 local Observers = require(script.Parent.Observers)
+local Places = require(script.Parent.Places)
 
 local random = Random.new()
 local cue = ReplicatedStorage.Remotes.HorrorCue
+local flat, getObserver, standing = Places.flat, Places.getObserver, Places.standing
+local findBehind, findAhead = Places.findBehind, Places.findAhead
 
 local Effects = {}
 
 -- Tela preta depois do susto.
 local BLACK_SECONDS = 1
-
-local function flat(vector: Vector3): Vector3
-	local result = Vector3.new(vector.X, 0, vector.Z)
-	return if result.Magnitude > 0.01 then result.Unit else Vector3.zAxis
-end
-
-local function getObserver(player: Player): Observers.Observer?
-	for _, observer in Observers.get() do
-		if observer.Player == player then
-			return observer
-		end
-	end
-	return nil
-end
-
--- Chão sob um ponto, e se há espaço livre entre ele e o jogador.
-local function isOpen(from: Vector3, direction: Vector3, distance: number): boolean
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	-- Um a um: um nil no meio da lista faria o Roblox ignorar o resto dela.
-	local ignored: { Instance } = {}
-	for _, name in { "Customers", "CarriedBoxes" } do
-		local folder = workspace:FindFirstChild(name)
-		if folder then
-			table.insert(ignored, folder)
-		end
-	end
-	for _, observer in Observers.get() do
-		table.insert(ignored, observer.Player.Character :: Model)
-	end
-	params.FilterDescendantsInstances = ignored
-	return workspace:Raycast(from, direction * distance, params) == nil
-end
-
-local function standing(position: Vector3, lookAt: Vector3): CFrame
-	local ground = workspace:Raycast(position + Vector3.new(0, 2, 0), Vector3.new(0, -12, 0))
-	local y = if ground then ground.Position.Y else 0
-	local feet = Vector3.new(position.X, y, position.Z)
-	return CFrame.lookAt(feet, Vector3.new(lookAt.X, y, lookAt.Z))
-end
 
 -- O repositor: parado atrás da porta que alguém abriu, de costas. Só a cabeça se vira.
 -- Ele não aparece em nenhum outro susto, para não perder a força.
@@ -93,20 +56,6 @@ function Effects.DoorAmbush(context: { Player: Player, Door: Instance }): boolea
 	task.wait(0.6)
 	creature:Destroy()
 	return true
-end
-
--- Um lugar livre às costas de alguém: o mais longe que couber, ou um pouco para o lado.
-local BEHIND_DISTANCES, BEHIND_ANGLES = { 8, 6, 4.5 }, { 0, 25, -25, 45, -45 }
-local function findBehind(observer: Observers.Observer): Vector3?
-	for _, distance in BEHIND_DISTANCES do
-		for _, angle in BEHIND_ANGLES do
-			local direction = CFrame.Angles(0, math.rad(angle), 0) * -flat(observer.Look)
-			if isOpen(observer.Position, direction, distance + 1.2) then
-				return observer.Position + direction * distance
-			end
-		end
-	end
-	return nil
 end
 
 -- Algo chega por trás de quem está sozinho, e espera a pessoa se virar.
@@ -155,16 +104,6 @@ end
 
 -- A luz falha, e quando volta há algo bem na frente de quem está sozinho.
 local FACE_CREATURES = { "Watcher", "Manager" }
--- De longe o bastante para caber na tela dos pés à cabeça, se houver espaço.
-local FACE_DISTANCES = { 14, 11, 8, 5.5 }
-local function findAhead(observer: Observers.Observer): Vector3?
-	for _, distance in FACE_DISTANCES do
-		if isOpen(observer.Position, flat(observer.Look), distance + 1) then
-			return observer.Position + flat(observer.Look) * distance
-		end
-	end
-	return nil
-end
 
 function Effects.InYourFace(): boolean
 	local target = Observers.mostIsolated()
@@ -259,7 +198,7 @@ function Effects.SealedGuest(context: { Player: Player }): boolean
 end
 
 -- As luzes se apagam uma a uma na direção do jogador.
-local CHASE_STEP = 0.2
+local CHASE_STEP = 0.11
 function Effects.LightsChase(): boolean
 	local target = Observers.mostIsolated()
 	if not target or target.Position.Z > 0 or not LightService.HasPower() then

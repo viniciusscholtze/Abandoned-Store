@@ -574,3 +574,13 @@ Unidade 58 de 58, arquivo 13 de 13. No Studio, com um jogador: cliente falso 3 d
 - Do resto da pesquisa: mudanças na loja que ficam até o fim da noite, o Funcionário que aprende o esconderijo preferido, e o colega falso com dois ou mais jogadores.
 - ~~Noites com regra própria~~: feito na Etapa 8, com a noite dos sem rosto.
 - Os outros três supermercados do plano.
+
+## Ajustes de 24/12/2026 (2)
+
+- **Clientes sem cabeça:** o Studio perdeu o login da conta no meio da partida (respostas 401 no registro), e o Roblox deixou de entregar a cabeça dos clientes e as malhas do Gerente, do Repositor e do rosto do Vigia. O `ModelCheckController` agora avisa quando isso acontece e põe a cabeça clássica no lugar da que faltar.
+- **Encher as prateleiras:** tecla **P**, ou `/repor` no chat. Só no Studio e para o dono da experiência (`AdminService`).
+- **Depósito** 6 studs mais largo e 6 mais fundo que o resto do prédio: corredores de 9,5 studs e volta larga na frente e no fundo.
+- **Vigia no posto:** anda a 7 studs/s (eram 4), 3 quando encarado, e some assim que o último jogador entra.
+- **Câmeras:** o susto só vem para quem fica na mesma câmera do começo ao fim; trocar ou sair o desfaz. Antes vinha mesmo depois da troca.
+- **Gerente** (`ManagerScares`): ataca 0,3 s depois de ser visto; se ninguém atende o telefone em 11 s, ele vai até a pessoa. Olhos acesos no escuro e cena nova no susto.
+- **Rastejante** virou aranha (docs/MONSTROS.md) e **sons** novos em todos os sustos (docs/AUDIO.md).

@@ -31,6 +31,8 @@ O andamento por etapa está em [docs/PROGRESSO.md](docs/PROGRESSO.md).
 | Interagir / fechar tela | E (segurar para limpar) | X | Tocar no aviso / botão Fechar |
 | Recusar um cliente no caixa | Segurar R | Segurar Y | Segurar o aviso Recusar |
 
+Para testar: a tecla **P** (ou `/repor` no chat) enche todas as prateleiras. Só funciona no Studio e para o dono da experiência; a tecla e o comando ficam em `src/shared/Configs/AdminConfig.luau`.
+
 Para ver todos os jumpscares, um atrás do outro, monte e abra `build/AbandonedStoreSustos.rbxl`. Estraga a surpresa: jogue uma noite antes.
 
 ```powershell

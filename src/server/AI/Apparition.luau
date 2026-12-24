@@ -68,6 +68,12 @@ function Apparition.jumpscare(body: Model, player: Player, blackSeconds: number)
 	Apparition.jumpscareAs(body.Name, player, blackSeconds)
 end
 
+-- O mesmo, pela tela das câmeras: o cliente só o mostra se ainda estiver na câmera index.
+function Apparition.jumpscareOnCamera(body: Model, player: Player, blackSeconds: number, index: number)
+	lastFeltAt = os.clock()
+	ReplicatedStorage.Remotes.HorrorCue:FireClient(player, "CameraJumpscare", body.Name, blackSeconds, index)
+end
+
 -- Começa a avançar até quase encostar no ponto dado. O CreatureController faz o movimento.
 function Apparition.startLunge(body: Model, target: Vector3, seconds: number)
 	local root = body.PrimaryPart :: BasePart

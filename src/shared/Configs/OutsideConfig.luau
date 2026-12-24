@@ -22,17 +22,18 @@ local OutsideConfig = {
 	RunnerSpeed = 30,
 
 	AppearDistance = { Min = 36, Max = 66 },
-	Speed = 4,
-	WatchedSpeed = 1.5,
+	-- Quem corre anda a 23 e quem está cansado, a 15 (MovementConfig): dá para escapar, por pouco.
+	Speed = 7,
+	WatchedSpeed = 3,
 	-- Quedas de luz com ele por perto, quanto duram e quanto ele avança em cada uma.
 	BeatInterval = { Min = 7, Max = 11 },
 	BeatSeconds = { Min = 0.8, Max = 1.4 },
-	BeatDistance = 10,
+	BeatDistance = 13,
 
 	-- Encostar nele é acordar na porta da loja, depois da tela preta.
 	CatchDistance = 6,
 	BlackSeconds = 1.6,
-	-- Sem ninguém lá fora, tudo volta ao normal depois disto.
+	-- Quando o último entra na loja o Vigia some na hora; as luzes voltam ao normal depois disto.
 	LeaveSeconds = 4,
 	CooldownSeconds = 25,
 

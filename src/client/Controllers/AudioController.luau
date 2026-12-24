@@ -71,6 +71,8 @@ function AudioController.play(name: string, position: Vector3?)
 			sound:Destroy()
 		end
 	end)
+	-- Play começa de onde TimePosition estiver.
+	sound.TimePosition = Sounds[name].Start or 0
 	sound:Play()
 end
 

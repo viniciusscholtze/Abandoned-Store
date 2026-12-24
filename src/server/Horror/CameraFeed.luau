@@ -26,7 +26,9 @@ local CameraFeed = {}
 
 -- A cada troca de câmera. Depois de uma visita, ninguém vê outra por um tempo.
 local GHOST_CHANCE, GHOST_REST = 0.22, 75
-local SCARE_CHANCE = 0.5
+-- Quem troca de câmera ou sai enquanto ele está longe, ou nesta última chance, escapa.
+local FAR_SECONDS, CLOSE_SECONDS = { Min = 2, Max = 3 }, 0.8
+local STATIC_SECONDS = 0.3
 local GHOST_DISTANCE, CLOSE_DISTANCE = 15, 5.5
 local CREATURES = { "Watcher", "Manager", "Stocker" }
 
@@ -36,6 +38,8 @@ local console: Instance? = nil
 local restUntil: { [Player]: number } = {}
 -- Câmeras que cada um já viu nesta noite, para a tarefa PatrolOwn.
 local watched: { [Player]: { [number]: boolean } } = {}
+-- A câmera que cada um está vendo agora; nil para quem não está no painel.
+local viewing: { [Player]: number } = {}
 
 local function isNearConsole(player: Player): boolean
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -56,23 +60,35 @@ local function standBefore(spot: BasePart, distance: number): CFrame
 	return CFrame.lookAt(feet, Vector3.new(spot.Position.X, feet.Y, spot.Position.Z))
 end
 
-local function haunt(player: Player, spot: BasePart)
+-- Espera, e retorna true se a pessoa continuou na mesma câmera o tempo todo.
+local function staysOn(player: Player, index: number, seconds: number): boolean
+	local deadline = os.clock() + seconds
+	while os.clock() < deadline do
+		task.wait(0.05)
+		if viewing[player] ~= index or not isNearConsole(player) then
+			return false
+		end
+	end
+	return true
+end
+
+-- Ele aparece longe; a imagem falha e ele está junto da lente; e só então vem o susto. Trocar de
+-- câmera em qualquer ponto antes disso o desfaz.
+local function haunt(player: Player, spot: BasePart, index: number)
 	restUntil[player] = os.clock() + GHOST_REST
 	local name = CREATURES[random:NextInteger(1, #CREATURES)]
 	local body = Apparition.create(name, standBefore(spot, GHOST_DISTANCE))
 	body:SetAttribute("CameraOnly", true)
 	body:SetAttribute("ViewerId", player.UserId)
-	task.wait(random:NextNumber(2.2, 3.4))
-	-- A imagem falha, e quando volta ele está junto da lente.
-	ReplicatedStorage.Remotes.HorrorCue:FireClient(player, "FeedStatic", 0.35)
-	AudioService.PlayTo(player, "Static")
-	body:PivotTo(standBefore(spot, CLOSE_DISTANCE))
-	task.wait(0.4)
-	if random:NextNumber() < SCARE_CHANCE and isNearConsole(player) then
-		Apparition.jumpscare(body, player, 0.9)
-		task.wait(1)
+	if staysOn(player, index, random:NextNumber(FAR_SECONDS.Min, FAR_SECONDS.Max)) then
+		ReplicatedStorage.Remotes.HorrorCue:FireClient(player, "FeedStatic", STATIC_SECONDS)
+		AudioService.PlayTo(player, "Static")
+		body:PivotTo(standBefore(spot, CLOSE_DISTANCE))
+		if staysOn(player, index, STATIC_SECONDS + CLOSE_SECONDS) then
+			Apparition.jumpscareOnCamera(body, player, 0.9, index)
+			task.wait(1)
+		end
 	end
-	ReplicatedStorage.Remotes.HorrorCue:FireClient(player, "FeedStatic", 0.5)
 	body:Destroy()
 end
 
@@ -93,7 +109,9 @@ local function countPatrol(player: Player, index: number)
 end
 
 local function onWatch(player: Player, index: unknown)
-	if type(index) ~= "number" or not limiter:Allow(player.UserId) or not isNearConsole(player) then
+	-- Antes de qualquer limite: é o que diz se a pessoa ainda está olhando. 0 é ter saído do painel.
+	viewing[player] = if type(index) == "number" and index > 0 then index else nil
+	if type(index) ~= "number" or index <= 0 or not limiter:Allow(player.UserId) or not isNearConsole(player) then
 		return
 	end
 	local spot: BasePart? = nil
@@ -108,7 +126,7 @@ local function onWatch(player: Player, index: unknown)
 	local isRested = os.clock() > (restUntil[player] or 0)
 	if spot and isRested and HorrorConfig.Enabled and not HuntService.IsNear() then
 		if random:NextNumber() < GHOST_CHANCE then
-			haunt(player, spot)
+			haunt(player, spot, index)
 		end
 	end
 end
@@ -145,7 +163,7 @@ function CameraFeed.Start()
 	ReplicatedStorage.Remotes.CameraRequest.OnServerEvent:Connect(onWatch)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		limiter:Clear(player.UserId)
-		restUntil[player], watched[player] = nil, nil
+		restUntil[player], watched[player], viewing[player] = nil, nil, nil
 	end)
 end
 

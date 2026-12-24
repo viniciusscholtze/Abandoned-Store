@@ -16,13 +16,14 @@ local HuntConfig = require(ReplicatedStorage.Configs.HuntConfig)
 local Tags = require(ReplicatedStorage.Configs.Tags)
 local AudioController = require(script.Parent.AudioController)
 local CreatureRig = require(script.Parent.CreatureRig)
+local SpiderLegs = require(script.Parent.SpiderLegs)
 
 local CreatureController = {}
 
 type Limb = { Model: Model, Offset: CFrame, Phase: number }
 -- Só do que anda: onde é mostrado, a que velocidade e em que ponto da passada.
 type Gait = { Shown: CFrame, Speed: number, Stride: number }
-type Creature = { Root: BasePart, Limbs: { Limb }, NoticedAt: number?, IsFaceLit: boolean?, Gait: Gait?, Rig: CreatureRig.Rig? }
+type Creature = { Root: BasePart, Limbs: { Limb }, NoticedAt: number?, IsFaceLit: boolean?, Gait: Gait?, Rig: CreatureRig.Rig?, Spider: SpiderLegs.Legs? }
 
 local creatures: { [Model]: Creature } = {}
 
@@ -43,8 +44,9 @@ local function bind(instance: Instance)
 		return
 	end
 	local limbs = {}
+	local spider = SpiderLegs.new(model)
 	for index, child in model:GetChildren() do
-		if child:IsA("Model") then
+		if child:IsA("Model") and not (spider and child.Name:find("^SpiderLeg")) then
 			table.insert(limbs, {
 				Model = child,
 				Offset = root.CFrame:ToObjectSpace(child:GetPivot()),
@@ -54,7 +56,7 @@ local function bind(instance: Instance)
 	end
 	local rig = CreatureRig.new(model)
 	local gait = if rig or model:GetAttribute("Hunts") then { Shown = root.CFrame, Speed = 0, Stride = 0 } else nil
-	creatures[model] = { Root = root, Limbs = limbs, NoticedAt = nil, Gait = gait, Rig = rig }
+	creatures[model] = { Root = root, Limbs = limbs, NoticedAt = nil, Gait = gait, Rig = rig, Spider = spider }
 end
 
 local function getRoot(model: Model, creature: Creature): CFrame
@@ -214,6 +216,12 @@ local function update()
 			end
 			for _, limb in creature.Limbs do
 				limb.Model:PivotTo(root * limb.Offset)
+				if limb.Model.Name == "Head" then
+					CreatureRig.followHead(rig, limb.Model)
+				end
+			end
+			if creature.Spider then
+				SpiderLegs.update(creature.Spider, root, dt)
 			end
 			continue
 		end

@@ -11,6 +11,7 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local Credits = require(ReplicatedStorage.Configs.Credits)
 local CreatureMeshes = require(ServerScriptService.Data.CreatureMeshes)
+local SpiderParts = require(script.Parent.SpiderParts)
 
 type Fit = CreatureMeshes.Fit
 
@@ -69,6 +70,18 @@ local function addFaceMark(height: number, cframe: CFrame, parent: Instance)
 	hold(part, parent)
 end
 
+-- Olhos que brilham no escuro. Somem no susto de tela inteira, em que há luz para ver os do modelo.
+local EYE_COLOR = Color3.fromRGB(255, 26, 16)
+local function addEyes(eyes: { Vector3 }, middle: CFrame, height: number, parent: Instance)
+	for _, at in eyes do
+		local eye = Instance.new("Part")
+		eye.Name, eye.Shape = "Eye", Enum.PartType.Ball
+		eye.Size, eye.CFrame = Vector3.one * height * 0.034, middle * CFrame.new(at * height)
+		eye.Color, eye.Material, eye.CastShadow = EYE_COLOR, Enum.Material.Neon, false
+		hold(eye, parent)
+	end
+end
+
 local function wear(model: Model, fit: Fit, source: MeshPart)
 	local head, body = model:FindFirstChild("Head"), model:FindFirstChild("Body")
 	assert(head and head:IsA("Model") and head.PrimaryPart and body, "criatura sem Head ou Body")
@@ -107,6 +120,9 @@ local function wear(model: Model, fit: Fit, source: MeshPart)
 		end
 		addFaceMark(height, at, head)
 		addSculpt(source, size, at * CFrame.new(-face) * turn, head):SetAttribute("Stretches", true)
+		if fit.Eyes then
+			addEyes(fit.Eyes, at * CFrame.new(-face), height / fit.FaceSize, head)
+		end
 		return
 	end
 
@@ -128,6 +144,9 @@ local function wear(model: Model, fit: Fit, source: MeshPart)
 	addFaceMark(fit.Height * fit.FaceSize, at, head)
 	pivot.CFrame = CFrame.new(at.Position)
 	model:SetAttribute("FaceHeight", at.Position.Y)
+	if fit.IsSpider then
+		SpiderParts.add(model, head, body, at, fit.Height * fit.FaceSize)
+	end
 end
 
 local function dress(model: Model, isScare: boolean)

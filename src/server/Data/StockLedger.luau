@@ -102,6 +102,15 @@ function StockLedger.Receive(self: StockLedger, productId: string, amount: numbe
 	entry.Received += amount
 end
 
+-- Enche a prateleira com mercadoria nova, sem mexer no depósito. Retorna quanto entrou.
+function StockLedger.FillShelf(self: StockLedger, productId: string): number
+	local entry = self:Get(productId)
+	local amount = entry.ShelfCapacity - entry.Shelf
+	entry.Shelf += amount
+	entry.Received += amount
+	return amount
+end
+
 function StockLedger.SetShelfCapacity(self: StockLedger, productId: string, capacity: number)
 	local entry = self:Get(productId)
 	assert(capacity >= entry.Shelf, "a prateleira já tem mais que isso")

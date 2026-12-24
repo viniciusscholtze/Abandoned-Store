@@ -37,8 +37,9 @@ local OutsideService = {}
 
 local STEP = 0.1
 local SIGHT = 120
--- Dentro da loja: X de -32 a 32 e Z negativo.
-local WALL_X, FRONT_Z = 33, 1
+-- Dentro da loja: X de -32 a 32 e Z negativo. Dos lados só se anda até SIDE_Z; além dele, passar de
+-- WALL_X é estar no depósito, que é mais largo.
+local WALL_X, FRONT_Z, SIDE_Z = 33, 1, -40
 local ENTRANCE = CFrame.new(-13, 3.2, -7)
 local DARK = "Station"
 local LAST_REACH = 4
@@ -61,7 +62,7 @@ function OutsideService.IsActive(): boolean
 end
 
 function OutsideService.IsOutside(position: Vector3): boolean
-	return position.Z > FRONT_Z or math.abs(position.X) > WALL_X
+	return position.Z > FRONT_Z or (math.abs(position.X) > WALL_X and position.Z > SIDE_Z)
 end
 
 -- Quem está lá fora e mais longe da porta.
@@ -177,6 +178,11 @@ local function beat(current: Excursion, prey: Observers.Observer)
 	local deadline = os.clock() + seconds
 	while os.clock() < deadline do
 		local dt = task.wait(STEP)
+		local now = findPrey()
+		if not now then
+			break -- entrou na loja
+		end
+		prey = now
 		if Observers.flatDistance(motion.Root.Position, prey.Position) > OutsideConfig.CatchDistance + 1.5 then
 			HunterMotion.walk(motion, prey.Position, OutsideConfig.BeatDistance / seconds, dt)
 		end
@@ -188,11 +194,17 @@ local function beat(current: Excursion, prey: Observers.Observer)
 	end
 end
 
--- Volta tudo ao normal e esquece a saída.
-local function finish(current: Excursion)
+-- Todos entraram: ele não espera na porta.
+local function vanish(current: Excursion)
 	if current.Stalker then
 		current.Stalker:Destroy()
+		current.Stalker, current.Motion = nil, nil
 	end
+end
+
+-- Volta tudo ao normal e esquece a saída.
+local function finish(current: Excursion)
+	vanish(current)
 	for _, lamp in current.Lamps do
 		LightService.SetBroken(lamp, false)
 	end
@@ -226,11 +238,15 @@ local function stalk(current: Excursion, prey: Observers.Observer, dt: number)
 		local hadLight = LightService.HasPower() and LightService.IsZoneOn(DARK)
 		AudioService.Play("PowerDown")
 		LightService.SetZone(DARK, false)
-		task.wait(0.7)
+		task.wait(0.4)
 		if hadLight then
 			task.delay(3, LightService.SetZone, DARK, true)
 		end
-		catch(current, prey)
+		-- Quem alcançou a porta nesse meio-tempo escapou.
+		local still = findPrey()
+		if still then
+			catch(current, still)
+		end
 	elseif current.Seconds > current.NextBeat then
 		beat(current, prey)
 		current.NextBeat = current.Seconds + between(OutsideConfig.BeatInterval)
@@ -304,6 +320,7 @@ function OutsideService.Start()
 		end
 		local current = excursion
 		if current then
+			vanish(current)
 			current.Empty += dt
 			if isQuiet or current.Empty > OutsideConfig.LeaveSeconds then
 				finish(current)
