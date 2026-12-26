@@ -591,14 +591,6 @@ Unidade 58 de 58, arquivo 13 de 13. No Studio, com um jogador: cliente falso 3 d
 - **Cliente falso:** a cabeça dele vinha deitada, de propósito, na volta para caçar; agora fica reta. Disfarçado, só vira e pende a cabeça quando está parado, e bem menos que antes.
 - As 24 cenas rodaram no Studio sem erro. A variante `sustos` mostra as três de cada criatura.
 
-Modelos novos pesquisados no Sketchfab, todos CC Attribution, **à espera da aprovação do usuário**:
-
-| Para quem | Modelo | Autor | Faces | Página |
-|---|---|---|---|---|
-| Cliente falso | creature (rigged) | AZlZ | 43.214, com esqueleto e 3 animações | https://sketchfab.com/3d-models/creature-rigged-7e2e11ee98e340349c9f726dd34f7ffe |
-| Vigia | Terrifying Hooded Horror Woman | Purple.Point | 39.986 | https://sketchfab.com/3d-models/terrifying-hooded-horror-woman-f59d17be392f4494a5b85d927df48ffd |
-| Repositor | Man Hybrid | Robin.Mikalsen | 83.728 | https://sketchfab.com/3d-models/man-hybrid-5941dd1ea0354978a57249fb0606f7a9 |
-| reserva | Creepy Teen Girl | Purple.Point | 93.856 | https://sketchfab.com/3d-models/creepy-teen-girl-638cbdfa3430453898f30b6b90cbe130 |
-| reserva | Creeping Shadow Creature | Purple.Point | 99.197 | https://sketchfab.com/3d-models/creeping-shadow-creature-free-horror-3d-model-53e77576ca0b4c5988ba2991a4bff075 |
+Modelos novos, aprovados pelo usuário em 24/12/2026: o corpo do Vigia e o do Repositor (docs/MONSTROS.md). O boneco costurado, que seria o cliente falso, foi bloqueado pela moderação do Roblox e retirado.
 
 Descartados: cópias de personagens de outras obras (Silent Hill, Slender, Art the Clown) e dois modelos cuja descrição só permite uso não comercial, apesar da licença.

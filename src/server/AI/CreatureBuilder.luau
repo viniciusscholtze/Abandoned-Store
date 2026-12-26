@@ -538,6 +538,14 @@ function CreatureBuilder.Init()
 		end
 	end
 	copies.Parent = ReplicatedStorage
+	-- As malhas do mapa, para cada cliente baixar antes: sem isto, a criatura surgiria branca, sem a
+	-- textura, na primeira vez (ver JumpscareController).
+	local monsters = ServerStorage:FindFirstChild("Monsters")
+	if monsters then
+		local skins = monsters:Clone()
+		skins.Name = "CreatureSkins"
+		skins.Parent = ReplicatedStorage
+	end
 end
 
 function CreatureBuilder.Start()

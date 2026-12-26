@@ -70,14 +70,15 @@ local function addFaceMark(height: number, cframe: CFrame, parent: Instance)
 	hold(part, parent)
 end
 
--- Olhos que brilham no escuro. Somem no susto de tela inteira, em que há luz para ver os do modelo.
-local EYE_COLOR = Color3.fromRGB(255, 26, 16)
-local function addEyes(eyes: { Vector3 }, middle: CFrame, height: number, parent: Instance)
-	for _, at in eyes do
+-- Olhos que brilham no escuro, no lugar dos do modelo.
+local EYE_COLOR, EYE_SIZE = Color3.fromRGB(255, 26, 16), 0.034
+local function addEyes(fit: Fit, middle: CFrame, height: number, parent: Instance)
+	for _, at in fit.Eyes or {} do
 		local eye = Instance.new("Part")
 		eye.Name, eye.Shape = "Eye", Enum.PartType.Ball
-		eye.Size, eye.CFrame = Vector3.one * height * 0.034, middle * CFrame.new(at * height)
-		eye.Color, eye.Material, eye.CastShadow = EYE_COLOR, Enum.Material.Neon, false
+		eye.Size, eye.CFrame = Vector3.one * height * (fit.EyeSize or EYE_SIZE), middle * CFrame.new(at * height)
+		eye.Color = if fit.EyeColor then Color3.fromHex(fit.EyeColor) else EYE_COLOR
+		eye.Material, eye.CastShadow = Enum.Material.Neon, false
 		hold(eye, parent)
 	end
 end
@@ -120,9 +121,7 @@ local function wear(model: Model, fit: Fit, source: MeshPart)
 		end
 		addFaceMark(height, at, head)
 		addSculpt(source, size, at * CFrame.new(-face) * turn, head):SetAttribute("Stretches", true)
-		if fit.Eyes then
-			addEyes(fit.Eyes, at * CFrame.new(-face), height / fit.FaceSize, head)
-		end
+		addEyes(fit, at * CFrame.new(-face), height / fit.FaceSize, head)
 		return
 	end
 
@@ -144,6 +143,7 @@ local function wear(model: Model, fit: Fit, source: MeshPart)
 	addFaceMark(fit.Height * fit.FaceSize, at, head)
 	pivot.CFrame = CFrame.new(at.Position)
 	model:SetAttribute("FaceHeight", at.Position.Y)
+	addEyes(fit, base, fit.Height, head)
 	if fit.IsSpider then
 		SpiderParts.add(model, head, body, at, fit.Height * fit.FaceSize)
 	end

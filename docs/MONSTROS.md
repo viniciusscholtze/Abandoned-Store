@@ -6,9 +6,11 @@ Pesquisa de 22/12/2026, aprovada pelo usuário em 23/12/2026. **Importados em 23
 |---|---|---|---|---|
 | Gerente | Realistic Zombie Hitman | Jungle Jim | 93.271 | https://sketchfab.com/3d-models/8293bad9869e4a4d8a5f864c58b25a40 |
 | Vigia (rosto) | Blind Creature Head | fercho gunses | 200.006 | https://sketchfab.com/3d-models/ab5ed6138d274c879646104a5442e94f |
-| Vigia (corpo) | ManThing | Shedmon | 27.606 | https://sketchfab.com/3d-models/afad51522f28489aa4ce7f50caf0cf66 |
+| Vigia (corpo) | Terrifying Hooded Horror Woman | PurplePoint | 39.986 | https://sketchfab.com/3d-models/f59d17be392f4494a5b85d927df48ffd |
+| Repositor (corpo) | Man Hybrid | Robin Mikalsen | 83.728 | https://sketchfab.com/3d-models/5941dd1ea0354978a57249fb0606f7a9 |
+| Pernas do Repositor (só a animação de andar) | ManThing | Shedmon | 27.606 | https://sketchfab.com/3d-models/afad51522f28489aa4ce7f50caf0cf66 |
 | Funcionário | Horror mask | Bulat.Shakirov | 63.452 | https://sketchfab.com/3d-models/c548becf104644dd802e158848c8f6b4 |
-| Repositor | Burned Male Face | 3DArtistAndrew | 63.176 | https://sketchfab.com/3d-models/6cc5026df49f435e82530076223c6616 |
+| Cliente falso (rosto) | Burned Male Face | 3DArtistAndrew | 63.176 | https://sketchfab.com/3d-models/6cc5026df49f435e82530076223c6616 |
 | Rastejante | Shadow Stalker | DevPoly3D | 17.301 | https://sketchfab.com/3d-models/298b244a438949f99a6869961186bf99 |
 | Carga | Head spider | silicat | 4.932 | https://sketchfab.com/3d-models/c8b0a9f489c04228b97c47171268ba67 |
 | A Fila | Three-Head Baby Mutant | LxNazarov | 16.346 | https://sketchfab.com/3d-models/a769a92a263d47488b8fb2136c2759fb |
@@ -55,3 +57,13 @@ De onde veio cada escolha:
 - **Corre, congela e corre de novo:** entomólogos com medo de aranha citam o jeito de andar, a rapidez e o inesperado ([Scientific American](https://www.scientificamerican.com/article/arachnophobic-entomologists/)).
 - **Pés que pisam onde você está:** a aranha de Limbo parece inteligente porque uma pata se ajusta ao corpo do menino ([GamesRadar](https://gamesradar.com/why-making-limbos-terrifying-giant-spider-was-nightmare)).
 - **Partes de gente:** os braços humanos continuam, erguidos, tentando pegar.
+
+## Corpos novos do Vigia e do Repositor (25 e 26/12/2026)
+
+- **Vigia:** a mulher de preto. Devagar, desliza sem mexer as pernas e sem som de passos; acima de 8 studs/s, corre com a animação que veio no arquivo. No susto, continua o rosto de boca rasgada.
+- **Repositor:** o arquivo não traz esqueleto. O `rig.py` cria os ossos a partir de juntas medidas no modelo (`Joints`), pinta a calça e o colete verde da loja (`Clothes`), e os olhos brancos são peças acesas (`Eyes`, em CreatureMeshes).
+- **Cliente falso:** usa o rosto queimado que era do Repositor, reto, em corpo de cliente.
+- Importados com `rig.py -- juntar WatcherBody StockerBody`, que junta só os nomeados em `MonstersRigged.glb`.
+- O `prepare.py` tira a cor dos pontos da malha: o Roblox a multiplica pela textura, e o Repositor saía preto.
+
+**Não usar:** "creature (rigged)", de AZlZ, o boneco de pele costurada. O Roblox bloqueou a textura dele por violar os termos de serviço. Antes de importar um modelo novo, descartar os que mostram sangue, feridas ou costuras na pele.

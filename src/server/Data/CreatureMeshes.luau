@@ -23,6 +23,8 @@ export type Fit = {
 	Forward: number?, -- quanto o rosto fica à frente da cabeça de antes, em vezes a altura dele
 	KeepsHead: boolean?,
 	Eyes: { Vector3 }?,
+	EyeColor: string?, -- hexadecimal; sem ela, vermelho
+	EyeSize: number?, -- em fração da altura do modelo
 	IsSpider: boolean?, -- ganha patas, abdômen e presas (ver AI/SpiderParts)
 }
 
@@ -41,13 +43,23 @@ local Meshes: { [string]: { Fit } } = {
 	Employee = {
 		{ Mesh = "Employee", Covers = "Head", Height = 1.3, Face = Vector3.zero, FaceSize = 1, Forward = 0.36, KeepsHead = true },
 	},
-	Stocker = { { Mesh = "Stocker", Covers = "Head", Height = 1.05, Face = Vector3.zero, FaceSize = 0.9 } },
+	Stocker = {
+		{
+			Mesh = "StockerBody",
+			Covers = "Body",
+			Height = 8.4,
+			Face = Vector3.new(0, 0.438, -0.03),
+			FaceSize = 0.12,
+			Eyes = { Vector3.new(-0.0143, 0.449, -0.0466), Vector3.new(0.0143, 0.449, -0.0466) },
+			EyeColor = "FFFFF0",
+			EyeSize = 0.0132,
+		},
+	},
 	Watcher = {
-		{ Mesh = "WatcherBody", Covers = "Body", Height = 9.2, Face = Vector3.new(0, 0.44, -0.14), FaceSize = 0.11 },
+		{ Mesh = "WatcherBody", Covers = "Body", Height = 8.8, Face = Vector3.new(0.06, 0.403, -0.16), FaceSize = 0.12 },
 		{ Mesh = "WatcherFace", Covers = "Head", Height = 1, Face = Vector3.new(0, 0.11, -0.05), FaceSize = 0.8, ScareOnly = true },
 	},
-	-- O rosto que o Vigia só mostra no susto, em um corpo de cliente.
-	Impostor = { { Mesh = "WatcherFace", Covers = "Head", Height = 1.1, Face = Vector3.new(0, 0.11, -0.05), FaceSize = 0.8 } },
+	Impostor = { { Mesh = "ImpostorHead", Covers = "Head", Height = 1.05, Face = Vector3.zero, FaceSize = 0.9 } },
 	Crawler = {
 		{ Mesh = "Crawler", Covers = "Body", Height = 3.2, Face = Vector3.new(-0.05, 0.3, -0.8), FaceSize = 0.36, OnCeiling = true, IsSpider = true },
 	},

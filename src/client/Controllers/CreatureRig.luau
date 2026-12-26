@@ -1,8 +1,8 @@
 --!strict
 --[[
-	Move os ossos dos monstros esculpidos de corpo inteiro (peça Sculpt com Bones). O Vigia e A Fila
-	usam as animações que vieram com o modelo (Modules/CreatureClips); o Rastejante e a Carga, e as
-	poses paradas, são calculados aqui. Quem chama é o CreatureController, a cada quadro.
+	Move os ossos dos monstros esculpidos de corpo inteiro (peça Sculpt com Bones). A Fila e a
+	corrida do Vigia usam as animações que vieram com o modelo (Modules/CreatureClips), e as pernas do
+	Repositor, a caminhada de outro modelo (Person). O resto é calculado aqui. Quem chama é o CreatureController, a cada quadro.
 
 	Todo giro é em relação ao osso de cima e nos eixos da criatura: X para a direita, Y para cima e
 	-Z para a frente. O nome de cada osso vem de tools/monsters/rig.py.
@@ -13,7 +13,7 @@ local CreatureClips = require(ReplicatedStorage.Modules.CreatureClips)
 
 local CreatureRig = {}
 
-type Joint = { Bone: Bone, Axes: CFrame, At: Vector3 }
+type Joint = { Bone: Bone, Axes: CFrame, At: Vector3, Above: string? }
 type Track = { Seconds: number, Stride: number, Root: string, Turns: { [string]: { CFrame } }, Moves: { Vector3 } }
 type Pose = { [string]: CFrame }
 export type Rig = {
@@ -24,7 +24,8 @@ export type Rig = {
 	Speed: number, -- suavizada
 	Seed: number, -- para duas iguais não se moverem juntas
 	Sculpt: BasePart,
-	HeadTurn: CFrame?, -- quanto o osso da cabeça girou, em volta do lugar dele
+	Noticed: number, -- segundos desde que notou alguém
+	HeadTurn: CFrame?, -- quanto a cabeça saiu do repouso, somando os ossos que a seguram
 }
 
 -- Studs andados por ciclo, dos que não têm animação gravada.
@@ -65,7 +66,28 @@ local function loadTracks(sculptOf: string): { [string]: Track }
 	end
 	return tracks
 end
-local TRACKS = { Watcher = loadTracks("WatcherBody"), Queue = loadTracks("Queue") } :: { [string]: { [string]: Track } }
+
+-- A caminhada emprestada: só da cintura para baixo, no tamanho de quem a usa.
+local PERSON_HEIGHT = 9.2
+local function loadWalk(height: number): Track
+	local walk, scale = loadTracks("Person").Walk, height / PERSON_HEIGHT
+	local turns, moves = {}, {}
+	for bone, frames in walk.Turns do
+		if bone == "Pelvis" or bone:find("^Leg") or bone:find("^Foot") then
+			turns[bone] = frames
+		end
+	end
+	for index, move in walk.Moves do
+		moves[index] = move * scale
+	end
+	return { Seconds = walk.Seconds, Stride = walk.Stride * scale, Root = walk.Root, Turns = turns, Moves = moves }
+end
+
+local TRACKS = {
+	Watcher = loadTracks("WatcherBody"),
+	Queue = loadTracks("Queue"),
+	Stocker = { Walk = loadWalk(8.4) },
+} :: { [string]: { [string]: Track } }
 
 -- nil se a criatura não tem ossos.
 function CreatureRig.new(model: Model): Rig?
@@ -74,17 +96,17 @@ function CreatureRig.new(model: Model): Rig?
 		return nil
 	end
 	local joints: { [string]: Joint } = {}
-	local function visit(parent: Instance, rest: CFrame)
+	local function visit(parent: Instance, rest: CFrame, above: string?)
 		for _, child in parent:GetChildren() do
 			if child:IsA("Bone") then
 				local own = rest * child.CFrame
 				local name = child.Name:gsub("^%a+_", "") -- "Queue_Head"
-				joints[name] = { Bone = child, Axes = own.Rotation, At = own.Position }
-				visit(child, own)
+				joints[name] = { Bone = child, Axes = own.Rotation, At = own.Position, Above = above }
+				visit(child, own, name)
 			end
 		end
 	end
-	visit(sculpt, CFrame.identity)
+	visit(sculpt, CFrame.identity, nil)
 	return {
 		Name = model.Name,
 		Joints = joints,
@@ -93,6 +115,7 @@ function CreatureRig.new(model: Model): Rig?
 		Speed = 0,
 		Seed = math.random() * 100,
 		Sculpt = sculpt,
+		Noticed = 0,
 		HeadTurn = nil,
 	}
 end
@@ -128,26 +151,44 @@ local function jerk(time: number, rate: number): number
 	return if wave > 0.82 then (wave - 0.82) / 0.18 * math.sin(time * 47) else 0
 end
 
+-- Do lado L, positivo; do R, negativo.
+local SIDES = { L = 1, R = -1 } :: { [string]: number }
+
+-- Devagar, desliza sem mexer as pernas, com o vestido parado. Depressa, corre curvada, de braços abertos.
 local function poseWatcher(rig: Rig, pose: Pose, time: number, moving: number): Vector3
-	local still = 1 - moving
-	local move = sampleTrack(rig.Tracks.Walk, rig.Phase, pose, moving)
-	-- Parado, respira fundo, balança e a cabeça tomba de um lado para o outro, aos trancos.
+	local running = math.clamp((rig.Speed - 8) / 5, 0, 1)
+	local calm = 1 - running
+	local move = sampleTrack(rig.Tracks.Run, rig.Phase, pose, running)
 	local breath = math.sin(time * 1.7)
-	add(pose, "Spine1", pitch(0.05 * breath * still) * roll(0.05 * math.sin(time * 0.8)))
-	add(pose, "Chest", pitch(0.05 * breath) * yaw(0.1 * math.sin(time * 0.6) * still))
-	local tilt = math.sin(time * 0.55) + 0.5 * math.sin(time * 1.31)
-	for index = 1, 4 do
-		add(pose, `Neck{index}`, roll(0.13 * tilt) * pitch(0.05 * math.sin(time * 0.9 + index)) * yaw(0.12 * jerk(time, 1.9)))
+	add(pose, "Spine1", pitch((0.03 * breath - 0.1 * moving) * calm) * roll(0.03 * math.sin(time * 0.8) * calm))
+	add(pose, "Chest", pitch(0.04 * breath * calm))
+	-- O rosto fica em quem ela olha; só um estalo do pescoço de vez em quando.
+	add(pose, "Neck1", pitch(0.06 * moving * calm) * yaw(0.2 * jerk(time, 1.9)))
+	add(pose, "Head", roll(0.05 * math.sin(time * 0.55) + 0.22 * jerk(time + 4, 1.4)))
+	for side, sign in SIDES do
+		local offset = if sign > 0 then 0 else 2.1
+		-- Vindo, os braços se erguem um pouco e os dedos tateiam.
+		add(pose, "Arm1" .. side, pitch((0.12 + 0.5 * moving + 0.05 * math.sin(time * 1.1 + offset)) * calm))
+		add(pose, "Arm2" .. side, pitch((0.25 + 0.35 * moving) * calm))
+		add(pose, "Hand" .. side, pitch(0.2 * math.sin(time * 2.3 + offset) * calm))
 	end
-	add(pose, "Head", roll(0.2 * tilt + 0.4 * jerk(time + 4, 1.4)))
-	-- Quanto mais rápido vem, mais os braços se esticam para a pessoa.
-	local reach = math.clamp((rig.Speed - 7) / 6, 0, 1)
-	for _, side in { "L", "R" } do
-		local offset = if side == "L" then 0 else 2.1
-		local sway = 0.09 * math.sin(time * 1.1 + offset) * still + 0.12 * jerk(time + offset, 1.1)
-		add(pose, "Arm1" .. side, pitch(reach * 1.25 + sway))
-		add(pose, "Arm2" .. side, pitch(reach * 0.2 + 0.16 * still * (1 + math.sin(time * 0.9 + offset))))
-		add(pose, "Hand" .. side, pitch(0.25 * math.sin(time * 2.3 + offset)))
+	return move + Vector3.new(0, 0.1 * math.sin(time * 1.3) * moving * calm, 0)
+end
+
+-- O Repositor: curvado, de braços caídos. Quando nota alguém, a cabeça gira para trás, e só ela.
+local function poseStocker(rig: Rig, pose: Pose, time: number, moving: number): Vector3
+	local move = sampleTrack(rig.Tracks.Walk, rig.Phase, pose, moving)
+	local breath = math.sin(time * 1.4)
+	add(pose, "Spine1", pitch(-0.24 + 0.03 * breath))
+	add(pose, "Chest", pitch(-0.2 + 0.03 * breath))
+	local turned = math.clamp(rig.Noticed / 0.4, 0, 1)
+	local turn = math.rad(165) * turned * turned
+	add(pose, "Neck1", pitch(0.22 * (1 - turned)) * yaw(turn * 0.45))
+	add(pose, "Head", pitch(0.2 * (1 - turned)) * yaw(turn * 0.55) * roll(0.05 * jerk(time, 2)))
+	for side, sign in SIDES do
+		-- O modelo vem de braços abertos.
+		add(pose, "Arm1" .. side, pitch(0.4 + 0.04 * breath + 0.7 * moving) * roll(0.72 * sign))
+		add(pose, "Arm2" .. side, pitch(0.25 + 0.06 * jerk(time + sign, 1.7)) * roll(0.12 * sign))
 	end
 	return move
 end
@@ -203,18 +244,20 @@ local function poseCargo(rig: Rig, pose: Pose, time: number, moving: number): Ve
 	return Vector3.new(0, 0.1 * math.sin(time * 1.5) * still + 0.16 * math.abs(math.sin(rig.Phase * math.pi * 4)) * moving, 0)
 end
 
-local POSES = { Watcher = poseWatcher, Queue = poseQueue, Crawler = poseCrawler, Cargo = poseCargo }
-local ROOTS = { Watcher = "Pelvis", Queue = "Pelvis", Crawler = "Root", Cargo = "Head" } :: { [string]: string }
+local POSES = { Watcher = poseWatcher, Queue = poseQueue, Crawler = poseCrawler, Cargo = poseCargo, Stocker = poseStocker }
+local ROOTS = { Watcher = "Pelvis", Queue = "Pelvis", Stocker = "Pelvis", Crawler = "Root", Cargo = "Head" } :: { [string]: string }
 
 local function getStride(rig: Rig): number
-	local name = if rig.Speed > RUN_SPEED and rig.Tracks["Run"] ~= nil then "Run" else "Walk"
+	local hasRun = rig.Tracks["Run"] ~= nil
+	local name = if hasRun and (rig.Speed > RUN_SPEED or rig.Tracks["Walk"] == nil) then "Run" else "Walk"
 	local track: Track? = rig.Tracks[name]
 	return if track ~= nil then track.Stride else STRIDES[rig.Name] or 5
 end
 
--- speed: studs por segundo que a criatura anda agora.
-function CreatureRig.update(rig: Rig, speed: number, dt: number)
+-- speed: studs por segundo que a criatura anda agora. sinceNoticed: segundos desde que notou alguém.
+function CreatureRig.update(rig: Rig, speed: number, dt: number, sinceNoticed: number)
 	local getPose = POSES[rig.Name]
+	rig.Noticed = sinceNoticed
 	if not getPose then
 		return
 	end
@@ -222,21 +265,36 @@ function CreatureRig.update(rig: Rig, speed: number, dt: number)
 	rig.Phase = (rig.Phase + rig.Speed * dt / getStride(rig)) % 1
 	local pose: Pose = {}
 	local move = getPose(rig, pose, os.clock() + rig.Seed, math.clamp(rig.Speed / 1.2, 0, 1))
-	local head = rig.Joints["Head"]
-	local headPose: CFrame? = pose["Head"]
-	if head and headPose then
-		rig.HeadTurn = CFrame.new(head.At) * (headPose :: CFrame) * CFrame.new(-head.At)
-	end
 	local root = ROOTS[rig.Name]
 	pose[root] = pose[root] or CFrame.identity
 	for bone, rotation in pose do
 		turn(rig, bone, rotation, if bone == root then move else nil)
 	end
+	local total, name = CFrame.identity, "Head" :: string?
+	while name do
+		local joint: Joint? = rig.Joints[name]
+		if not joint then
+			break
+		end
+		local own = (pose[name] or CFrame.identity) + (if name == root then move else Vector3.zero)
+		total = CFrame.new(joint.At) * own * CFrame.new(-joint.At) * total
+		name = joint.Above
+	end
+	rig.HeadTurn = total
 end
 
--- Leva o que está preso ao rosto (olhos e presas do Rastejante) junto com o osso da cabeça.
+-- No susto de tela inteira: só os braços, para o rosto não sair do lugar. raise: quanto se erguem.
+function CreatureRig.raiseArms(rig: Rig, raise: number)
+	for side, sign in SIDES do
+		-- O modelo vem de braços abertos.
+		turn(rig, "Arm1" .. side, pitch(raise) * roll(0.55 * sign))
+		turn(rig, "Arm2" .. side, pitch(raise * 0.25 + 0.05 * math.sin(os.clock() * 33 + sign)))
+	end
+end
+
+-- Leva o que está preso ao rosto (olhos, presas, a luz do avanço) junto com a cabeça.
 function CreatureRig.followHead(rig: Rig, limb: Model)
-	if rig.HeadTurn and rig.Name == "Crawler" then
+	if rig.HeadTurn then
 		local frame = rig.Sculpt.CFrame
 		limb:PivotTo(frame * rig.HeadTurn * frame:ToObjectSpace(limb:GetPivot()))
 	end

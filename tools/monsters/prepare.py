@@ -31,10 +31,11 @@ OUTPUT = FOLDER / "Monsters.glb"
 NAMES = {
     "Manager": ("zombie", "hitman"),
     "WatcherFace": ("blind", "creature"),
-    "WatcherBody": ("manthing",),
+    "WatcherBody": ("hooded", "woman"),
+    "StockerBody": ("man", "hybrid"),
+    "ImpostorHead": ("burned", "face"),
     "Employee": ("horror", "mask"),
-    "Stocker": ("burned", "face"),
-    "Crawler": ("shadow", "stalker"),
+        "Crawler": ("shadow", "stalker"),
     "Cargo": ("head", "spider"),
     "Queue": ("baby", "mutant"),
 }
@@ -107,6 +108,9 @@ def join(name, keep=False):
             for other in [layer.name for layer in mesh.uv_layers if layer.name != active]:
                 mesh.uv_layers.remove(mesh.uv_layers[other])
             mesh.uv_layers[0].name = "Source"
+        # O Roblox multiplica a textura pela cor dos pontos; e, ao juntar, quem não a tem fica preto.
+        for color in list(mesh.color_attributes):
+            mesh.color_attributes.remove(color)
         copy = bpy.data.objects.new(name, mesh)
         bpy.context.collection.objects.link(copy)
         # Quais ossos movem cada ponto; só importa para quem tem esqueleto (ver rig.py).
@@ -187,6 +191,38 @@ def bake(item, kind, image, **options):
     return pixels.reshape(-1, 4)
 
 
+# Quanto o rosto ganha de textura, em relação ao corpo: é ele que enche a tela no susto.
+HEAD_SHARE = 0.6
+
+
+def unwrap(item):
+    """Abre a malha no mapa ativo. Com esqueleto, a cabeça ganha mais espaço que o resto."""
+    mesh = item.data
+    group = item.vertex_groups.get("Head")
+    in_head = np.zeros(len(mesh.vertices), dtype=bool)
+    if group:
+        for vertex in mesh.vertices:
+            in_head[vertex.index] = any(element.group == group.index and element.weight > 0.6 for element in vertex.groups)
+    head = [all(in_head[index] for index in face.vertices) for face in mesh.polygons]
+    bpy.context.tool_settings.mesh_select_mode = (False, False, True)
+    for wanted in (True, False) if any(head) else (False,):
+        for face, is_head in zip(mesh.polygons, head):
+            face.select = is_head == wanted
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.004)
+        bpy.ops.object.mode_set(mode="OBJECT")
+    if any(head):
+        layer = mesh.uv_layers.active.data
+        for face, is_head in zip(mesh.polygons, head):
+            for loop in face.loop_indices if is_head else ():
+                layer[loop].uv = layer[loop].uv * HEAD_SHARE
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.select_all(action="SELECT")
+        bpy.ops.uv.pack_islands(rotate=False, margin=0.004)
+        bpy.ops.object.mode_set(mode="OBJECT")
+
+
 def paint(item, name):
     """Junta as texturas e a sombra das dobras em uma imagem, sobre um mapa novo."""
     mesh = item.data
@@ -207,10 +243,7 @@ def paint(item, name):
     source.active_render = True
     target = mesh.uv_layers.new(name="Target")
     mesh.uv_layers.active = target
-    bpy.ops.object.mode_set(mode="EDIT")
-    bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.004)
-    bpy.ops.object.mode_set(mode="OBJECT")
+    unwrap(item)
     mesh.uv_layers["Source"].active_render = True
 
     image = bpy.data.images.new(name, TEXTURE, TEXTURE)
@@ -297,7 +330,7 @@ def merge():
         bpy.context.selected_objects[0].location = (index * 3, 0, 0)
     bpy.ops.object.select_all(action="SELECT")
     export(OUTPUT)
-    missing = [name for name in NAMES if name not in ready]
+    missing = [name for name in NAMES if name not in ready and not name.endswith("Body")]
     print(f"[monstros] {OUTPUT}: {len(ready)} modelos, {OUTPUT.stat().st_size // 1024} KB")
     print(f"[monstros] faltam: {', '.join(missing) or 'nenhum'}")
 

@@ -19,6 +19,7 @@ local TweenService = game:GetService("TweenService")
 local Sounds = require(ReplicatedStorage.Configs.Sounds)
 local SpiderShape = require(ReplicatedStorage.Modules.SpiderShape)
 local AudioController = require(script.Parent.AudioController)
+local CreatureRig = require(script.Parent.CreatureRig)
 local JumpscareActs = require(script.Parent.JumpscareActs)
 local SettingsController = require(script.Parent.SettingsController)
 
@@ -47,7 +48,10 @@ type Puppet = {
 	MouthY: number,
 	Arms: { { Limb: Model, Offset: CFrame } },
 	Legs: { { Limb: Model, Offset: CFrame, Side: number } }, -- do Rastejante (ver SpiderShape)
+	Rig: CreatureRig.Rig?, -- dos que têm ossos nos braços (ver RIGGED)
 }
+
+local RIGGED = { "Stocker" }
 
 -- Copia a criatura, sem nada que outro controlador queira animar.
 local function createPuppet(body: Model): Puppet?
@@ -108,6 +112,7 @@ local function createPuppet(body: Model): Puppet?
 		MouthY = if mouthCount > 0 then mouthSum / mouthCount else 0,
 		Arms = arms,
 		Legs = legs,
+		Rig = if table.find(RIGGED, body.Name) then CreatureRig.new(copy) else nil,
 	}
 end
 
@@ -123,6 +128,9 @@ local function pose(puppet: Puppet, shot: Shot, shakeScale: number)
 	puppet.Model:PivotTo(root)
 	for _, arm in puppet.Arms do
 		arm.Limb:PivotTo(root * arm.Offset * CFrame.Angles(shot.Arms or 0, 0, 0))
+	end
+	if puppet.Rig then
+		CreatureRig.raiseArms(puppet.Rig, shot.Arms or 0)
 	end
 	for index, leg in puppet.Legs do
 		-- Fecham-se para dentro, cada uma tremendo no seu tempo.
@@ -207,6 +215,10 @@ local function createStage(body: Model): Stage?
 	view.Ambient = Color3.fromRGB(92, 84, 80)
 	view.LightColor = Color3.fromRGB(240, 230, 212)
 	view.LightDirection = Vector3.new(0.35, 0.85, -0.6)
+	if body.Name == "Stocker" then
+		-- Quase no escuro: são os olhos brancos que se veem.
+		view.Ambient, view.LightColor = Color3.fromRGB(26, 23, 23), Color3.fromRGB(112, 98, 88)
+	end
 	local camera = Instance.new("Camera")
 	camera.FieldOfView = 62
 	camera.CFrame = CFrame.identity
@@ -294,6 +306,13 @@ function JumpscareController.Start()
 			end
 		end
 	end
+	-- E as malhas de quem anda pela loja.
+	task.spawn(function()
+		local skins = ReplicatedStorage:WaitForChild("CreatureSkins", 30)
+		if skins then
+			ContentProvider:PreloadAsync(skins:GetChildren())
+		end
+	end)
 	local copies = ReplicatedStorage:WaitForChild("CreatureCopies")
 	copies.ChildAdded:Connect(prepare)
 	for _, creature in copies:GetChildren() do

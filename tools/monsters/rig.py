@@ -5,10 +5,11 @@ Usa os mesmos passos do prepare.py (malha, textura e tamanho) e ainda:
 - grava as animações que vieram no arquivo em src/shared/Modules/CreatureClips.luau;
 - junta tudo em build/monstros/MonstersRigged.glb, para importar no Studio de uma vez.
 
-Os que não trazem animação (Rastejante e Carga) são animados por conta no CreatureRig.
+Os que não trazem animação (Rastejante, Carga e Repositor) são animados por conta no CreatureRig. O
+Repositor nem esqueleto traz: os ossos saem de Joints, medidos no modelo.
 
 Uso: blender --background --factory-startup --python-exit-code 1 --python tools/monsters/rig.py
-     [-- Queue Cargo | juntar]
+     [-- Queue Cargo | juntar | juntar WatcherBody StockerBody]
 """
 import json
 import re
@@ -16,6 +17,7 @@ import sys
 from pathlib import Path
 
 import bpy
+import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 
 sys.dont_write_bytecode = True
@@ -29,11 +31,18 @@ FRAMES = 16
 SIDES = ("L", "R")
 
 
-def human():
-    keep = {"HumanPelvis": "Pelvis", "HumanSpine1": "Spine1", "HumanSpine2": "Spine2", "HumanSpine3": "Spine3"}
-    keep |= {"HumanRibcage": "Chest", "HumanHead": "Head"} | {f"HumanNeck{index}": f"Neck{index}" for index in range(1, 5)}
-    parts = {"Thigh": "Leg1", "Calf": "Leg2", "Foot": "Foot", "Collarbone": "Shoulder", "Upperarm1": "Arm1", "Forearm1": "Arm2", "Palm": "Hand"}
-    return keep | {f"Human{side}{old}": f"{new}{side}" for side in SIDES for old, new in parts.items()}
+def person(spine, neck, prefix=""):
+    """Esqueletos no padrão Mixamo. spine: os três ossos do tronco, de baixo para cima."""
+    keep = {"Hips": "Pelvis", neck: "Neck1", "Head": "Head"} | dict(zip(spine, ("Spine1", "Spine2", "Chest")))
+    parts = {"Shoulder": "Shoulder", "Arm": "Arm1", "ForeArm": "Arm2", "Hand": "Hand", "UpLeg": "Leg1", "Leg": "Leg2", "Foot": "Foot"}
+    keep |= {f"{word}{old}": f"{new}{side}" for word, side in (("Left", "L"), ("Right", "R")) for old, new in parts.items()}
+    return {prefix + old: new for old, new in keep.items()}
+
+
+def both(joints):
+    """Repete do lado direito as juntas do esquerdo (as que terminam em L)."""
+    mirrored = {name[:-1] + "R": ((-at[0], *at[1:]), parent[:-1] + "R" if parent.endswith("L") else parent) for name, (at, parent) in joints.items() if name.endswith("L")}
+    return joints | mirrored
 
 
 def mutant():
@@ -47,9 +56,32 @@ def chains(root, groups):
     return root | {f"Bone.{number:03}": f"{name}{index}" for name, numbers in groups.items() for index, number in enumerate(numbers, 1)}
 
 
+LEGS = ("Pelvis", "Leg1L", "Leg1R", "Leg2L", "Leg2R")
+
 # De cada monstro: a altura no jogo (a mesma de CreatureMeshes), os ossos que ficam e as animações.
+# FromRest: a pele sai da pose de repouso, e não do primeiro quadro. Clothes: a cor e os ossos de cada
+# peça de roupa, pintada por cima da pele.
 RIGS = {
-    "WatcherBody": {"Height": 9.2, "Bones": human(), "Clips": {"Walk": "Walk"}},
+    "WatcherBody": {"Height": 8.8, "Bones": person(("Spine02", "Spine01", "Spine"), "neck"), "Clips": {"Run": "RunFast"}, "FromRest": True},
+    "StockerBody": {
+        "Height": 8.4,
+        # Onde fica cada junta no arquivo, e de qual osso ela sai.
+        "Joints": both({
+            "Pelvis": ((0, 0.05, 0.93), ""),
+            "Spine1": ((0, 0.07, 1.06), "Pelvis"),
+            "Chest": ((0, 0.06, 1.25), "Spine1"),
+            "Neck1": ((0, 0.06, 1.52), "Chest"),
+            "Head": ((0, 0.03, 1.61), "Neck1"),
+            "Arm1L": ((0.2, 0.11, 1.44), "Chest"),
+            "Arm2L": ((0.42, 0.1, 1.22), "Arm1L"),
+            "HandL": ((0.6, -0.02, 1.04), "Arm2L"),
+            "Leg1L": ((0.11, 0.03, 0.86), "Pelvis"),
+            "Leg2L": ((0.17, 0.1, 0.57), "Leg1L"),
+            "FootL": ((0.17, 0.12, -0.2), "Leg2L"),
+        }),
+        "Ends": both({"HandL": ((0.68, -0.06, 0.9), ""), "FootL": ((0.18, 0.08, -0.33), "")}) | {"Head": ((0, 0.03, 1.78), "")},
+        "Clothes": {"Calça": ((0.02, 0.02, 0.024), LEGS), "Colete": ((0.006, 0.034, 0.015), ("Spine1", "Chest"))},
+    },
     "Queue": {"Height": 9.5, "Bones": mutant(), "Clips": {"Idle": "IdleComplete", "Walk": "Walk_InPlace", "Run": "Run_InPlace"}},
     "Crawler": {
         "Height": 3.2,
@@ -120,7 +152,7 @@ def sample(armature, kept, wanted):
     return clips
 
 
-def convert(clip, base, fit, parents):
+def convert(clip, base, fit, parents, from_rest):
     """Giro de cada osso em relação ao de cima, a partir da pose parada, já nos eixos do Roblox."""
     frames, drift = [], []
     back = {bone: (fit @ matrix).inverted() for bone, matrix in base.items()}
@@ -132,6 +164,12 @@ def convert(clip, base, fit, parents):
     # Um passo inteiro no lugar: tira o avanço constante, que no jogo é a raiz que faz.
     step = (moves[-1] - moves[0]) / (FRAMES - 1)
     moves = [move - Vector((step.x, step.y, 0)) * index for index, move in enumerate(moves)]
+    if from_rest:
+        # O repouso pode estar em outra altura: o pé mais baixo volta para o chão, e o corpo, para o meio.
+        ground = [fit @ base[bone].to_translation() for bone in parents if bone.startswith("Foot")]
+        low = min((frame[bone] @ at).z - at.z for frame in frames for bone, at in zip([bone for bone in parents if bone.startswith("Foot")], ground))
+        middle = sum(moves, Vector()) / len(moves)
+        moves = [move - Vector((middle.x, middle.y, low)) for move in moves]
     axes = AXES.to_quaternion()
     result = {"Seconds": round(clip["Seconds"], 3), "Root": root, "Bones": {}}
     result["Move"] = [[round(value, 3) for value in AXES @ move] for move in moves]
@@ -207,28 +245,113 @@ def build_armature(item, name, base, fit, parents):
     return armature
 
 
+def rest(armature):
+    if armature.animation_data:
+        armature.animation_data.action = None
+        for track in armature.animation_data.nla_tracks:
+            track.mute = True
+    for bone in armature.pose.bones:
+        bone.matrix_basis = Matrix()
+    bpy.context.view_layer.update()
+
+
+def weigh(item, joints, ends):
+    """Peso de cada ponto pela distância aos ossos; joints e ends já no tamanho da malha."""
+    points = np.empty(len(item.data.vertices) * 3)
+    item.data.vertices.foreach_get("co", points)
+    points = points.reshape(-1, 3)
+    names, distances = [], []
+    for name, (at, _) in joints.items():
+        targets = [other for other, parent in joints.values() if parent == name] + ([ends[name][0]] if name in ends else [])
+        near = np.full(len(points), np.inf)
+        for target in targets:
+            start, along = np.array(at), np.array(target) - np.array(at)
+            amount = np.clip((points - start) @ along / max(along @ along, 1e-9), 0, 1)
+            near = np.minimum(near, np.linalg.norm(points - start - amount[:, None] * along, axis=1))
+        names.append(name)
+        distances.append(near)
+    power = 1 / np.maximum(np.array(distances), 0.02) ** 7
+    item.vertex_groups.clear()
+    groups = [item.vertex_groups.new(name=name) for name in names]
+    for index, column in enumerate(power.T):
+        best = np.argsort(-column)[:4]
+        total = column[best].sum()
+        for which in best:
+            if column[which] / total > 0.02:
+                groups[which].add([index], float(column[which] / total), "REPLACE")
+
+
+def dress(item, clothes):
+    """Pinta a roupa nas faces dos ossos dados e a afasta um pouco da pele."""
+    mesh = item.data
+    names = {group.index: group.name for group in item.vertex_groups}
+    owner = [names[max(vertex.groups, key=lambda element: element.weight).group] if vertex.groups else "" for vertex in mesh.vertices]
+    if not mesh.materials:
+        mesh.materials.append(bpy.data.materials.new("Pele"))
+    for label, (color, bones) in clothes.items():
+        material = bpy.data.materials.new(label)
+        material.use_nodes = True
+        nodes, links = material.node_tree.nodes, material.node_tree.links
+        noise, ramp = nodes.new("ShaderNodeTexNoise"), nodes.new("ShaderNodeValToRGB")
+        noise.inputs["Scale"].default_value = 3
+        noise.inputs["Detail"].default_value = 8
+        # Pano gasto e manchado.
+        ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[1].position = 0.35, 0.65
+        ramp.color_ramp.elements[0].color = (*(part * 0.35 for part in color), 1)
+        ramp.color_ramp.elements[1].color = (*(part * 1.5 for part in color), 1)
+        links.new(noise.outputs[0], ramp.inputs[0])
+        links.new(ramp.outputs[0], next(node for node in nodes if node.type == "BSDF_PRINCIPLED").inputs["Base Color"])
+        mesh.materials.append(material)
+        slot = len(mesh.materials) - 1
+        inside, outside = set(), set()
+        for face in mesh.polygons:
+            if all(owner[index] in bones for index in face.vertices):
+                face.material_index = slot
+                inside.update(face.vertices)
+            else:
+                outside.update(face.vertices)
+        for index in inside - outside:
+            vertex = mesh.vertices[index]
+            vertex.co += vertex.normal * 0.06
+
+
 def prepare_rig(name, rig):
     prepare.prepare_scene()
     prepare.load(prepare.find_file(prepare.NAMES[name]))
     bpy.context.view_layer.update()
-    armature = next(item for item in bpy.data.objects if item.type == "ARMATURE")
-    kept, owner, parents = pick_bones(armature, rig["Bones"])
-    base = read_pose(armature, kept)
-    # A malha é copiada na pose parada antes de percorrer as animações.
+    joints = rig.get("Joints")
+    from_rest = rig.get("FromRest", False)
     source = list(bpy.data.objects)
-    item = prepare.join(name, keep=True)
-    clips = sample(armature, kept, rig.get("Clips", {}))
+    if joints:
+        base = {bone: Matrix.Translation(at) for bone, (at, _) in joints.items()}
+        parents = {bone: parent or None for bone, (_, parent) in joints.items()}
+        item = prepare.join(name, keep=True)
+        clips = {}
+    else:
+        armature = next(item for item in bpy.data.objects if item.type == "ARMATURE")
+        kept, owner, parents = pick_bones(armature, rig["Bones"])
+        if from_rest:
+            rest(armature)
+        base = read_pose(armature, kept)
+        # A malha é copiada na pose parada antes de percorrer as animações.
+        item = prepare.join(name, keep=True)
+        clips = sample(armature, kept, rig.get("Clips", {}))
     for old in source:
         bpy.data.objects.remove(old)
     turn = prepare.crop(item, name)
     fit = Matrix.Scale(rig["Height"], 4) @ prepare.normalize(item) @ turn
     item.data.transform(Matrix.Scale(rig["Height"], 4))
     total = prepare.reduce(item)
-    merge_weights(item, owner)
+    if joints:
+        place = lambda table: {bone: (tuple(fit @ Vector(at)), parent) for bone, (at, parent) in table.items()}
+        weigh(item, place(joints), place(rig["Ends"]))
+    else:
+        merge_weights(item, owner)
+    dress(item, rig.get("Clothes", {}))
     prepare.paint(item, name)
     item.name = item.data.name = name
     print(f"[monstros] {name}: {total} -> {prepare.count(item)} triângulos, {len(parents)} ossos", flush=True)
-    result = {clip: convert(data, base, fit, parents) for clip, data in clips.items()}
+    result = {clip: convert(data, base, fit, parents, from_rest) for clip, data in clips.items()}
     (prepare.READY / f"{name}-clips.json").write_text(json.dumps(result), encoding="utf-8")
     armature = build_armature(item, name, base, fit, parents)
     bpy.ops.object.select_all(action="DESELECT")
@@ -267,7 +390,8 @@ def write_clips():
     def table(rows):
         return "{ " + ", ".join("{ " + ", ".join(f"{value:g}" for value in row) + " }" for row in rows) + " }"
 
-    for name in RIGS:
+    # Person é a caminhada do ManThing, que foi o corpo do Vigia: serve às pernas de quem não trouxe uma.
+    for name in ["Person", *RIGS]:
         path = prepare.READY / f"{name}-clips.json"
         clips = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
         if not clips:
@@ -287,9 +411,9 @@ def write_clips():
     CLIPS.write_text("\n".join(lines), encoding="utf-8", newline="\n")
 
 
-def merge():
+def merge(names):
     prepare.prepare_scene()
-    for name in RIGS:
+    for name in names:
         before = set(bpy.data.objects)
         bpy.ops.import_scene.gltf(filepath=str(prepare.READY / f"{name}-rig.glb"))
         for item in set(bpy.data.objects) - before:
@@ -309,9 +433,9 @@ def merge():
 
 
 if __name__ == "__main__":
-    only = prepare.ONLY
-    if only != ["juntar"]:
+    only = [name for name in prepare.ONLY if name != "juntar"]
+    if "juntar" not in prepare.ONLY:
         for name in only or RIGS:
             prepare_rig(name, RIGS[name])
-    if not only or only == ["juntar"]:
-        merge()
+    if not only or "juntar" in prepare.ONLY:
+        merge(only or RIGS)

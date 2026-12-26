@@ -146,7 +146,7 @@ local STRIDE_PER_STUD = 0.75 -- radianos da passada por stud andado
 local LEAN = { Chase = 0.3, Return = 0.12, Search = 0.1 } :: { [string]: number }
 
 -- Aproxima o que se vê da raiz do servidor e mede a velocidade para as pernas.
-local function advance(gait: Gait, root: BasePart, dt: number): CFrame
+local function advance(gait: Gait, root: BasePart, dt: number, isQuiet: boolean): CFrame
 	local before = gait.Shown.Position
 	gait.Shown = gait.Shown:Lerp(root.CFrame, 1 - math.exp(-SMOOTHING * dt))
 	local moved = (gait.Shown.Position - before).Magnitude
@@ -156,8 +156,8 @@ local function advance(gait: Gait, root: BasePart, dt: number): CFrame
 	end
 	gait.Speed += (moved / math.max(dt, 0.001) - gait.Speed) * math.min(1, dt * 10)
 	local stride = gait.Stride + moved * STRIDE_PER_STUD
-	-- Cada meia volta é um pé no chão.
-	if math.floor(stride / math.pi) > math.floor(gait.Stride / math.pi) then
+	-- Cada meia volta é um pé no chão. O Vigia desliza, sem som.
+	if not isQuiet and math.floor(stride / math.pi) > math.floor(gait.Stride / math.pi) then
 		AudioController.play("HunterStep", gait.Shown.Position)
 	end
 	gait.Stride = stride
@@ -207,7 +207,7 @@ local function update()
 			lightFace(creature)
 		end
 		local gait = creature.Gait
-		local root = if gait and not isMoving then advance(gait, creature.Root, dt) else getRoot(model, creature)
+		local root = if gait and not isMoving then advance(gait, creature.Root, dt, model.Name == "Watcher") else getRoot(model, creature)
 		if gait and isMoving then
 			gait.Shown = creature.Root.CFrame
 		end
@@ -215,7 +215,7 @@ local function update()
 		if rig and gait then
 			local isNear = (root.Position - workspace.CurrentCamera.CFrame.Position).Magnitude < RIG_RANGE
 			if isNear then
-				CreatureRig.update(rig, if isMoving then getMoveSpeed(model, creature) else gait.Speed, dt)
+				CreatureRig.update(rig, if isMoving then getMoveSpeed(model, creature) else gait.Speed, dt, now - (creature.NoticedAt or now))
 			end
 			for _, limb in creature.Limbs do
 				limb.Model:PivotTo(root * limb.Offset)
