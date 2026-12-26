@@ -4,11 +4,11 @@
 export type Credit = { Mesh: string, Title: string, Author: string }
 
 local Credits: { Credit } = {
-	{ Mesh = "Manager", Title = "Realistic Zombie Hitman", Author = "Jungle Jim" },
+	{ Mesh = "ManagerBody", Title = "Realistic Zombie Hitman", Author = "Jungle Jim" },
 	{ Mesh = "WatcherFace", Title = "Blind Creature Head", Author = "fercho gunses" },
 	{ Mesh = "WatcherBody", Title = "Terrifying Hooded Horror Woman", Author = "PurplePoint" },
 	{ Mesh = "ImpostorHead", Title = "Burned Male Face", Author = "3DArtistAndrew" },
-	-- Só a animação de andar, nas pernas do Repositor.
+	-- Só a animação de andar, nas pernas do Repositor e do Gerente.
 	{ Mesh = "StockerBody", Title = "ManThing", Author = "Shedmon" },
 	{ Mesh = "Employee", Title = "Horror mask", Author = "Bulat.Shakirov" },
 	{ Mesh = "StockerBody", Title = "Man Hybrid", Author = "Robin Mikalsen" },

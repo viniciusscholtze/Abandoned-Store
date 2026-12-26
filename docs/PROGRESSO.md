@@ -597,5 +597,5 @@ Descartados: cópias de personagens de outras obras (Silent Hill, Slender, Art t
 
 ## Ajustes de 26/12/2026
 
-- **Gerente:** o pescoço esticado e torto soltava o rosto do corpo; agora a cabeça é reta e entra no colarinho. O corpo inteiro dele (o mesmo modelo de onde vinha só a cabeça), de terno e sem sangue, está pronto em `rig.py -- ManagerBody`, à espera da importação.
+- **Gerente:** o pescoço esticado e torto soltava o rosto do corpo; agora a cabeça é reta e entra no colarinho. Em seguida ele ganhou o corpo inteiro do modelo, de terno e sem sangue (docs/MONSTROS.md).
 - **Câmeras:** o painel da noite e a lista de tarefas somem enquanto se assiste, porque cobriam o relógio da imagem. A aparição respeita o intervalo mínimo entre sustos.

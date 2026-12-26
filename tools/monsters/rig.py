@@ -75,6 +75,9 @@ RIGS = {
         "Height": 9,
         "Bones": character(),
         "FromRest": True,
+        # Estes ossos vêm com a junta no chão; quem está no lugar certo é o primeiro osso de torção de cada um.
+        "Pivots": {"Pelvis": "CC_Base_Pelvis"}
+        | {f"{new}{side}": f"CC_Base_{side}_{old}Twist01" for side in SIDES for new, old in (("Arm1", "Upperarm"), ("Arm2", "Forearm"), ("Leg1", "Thigh"), ("Leg2", "Calf"))},
         # Começo do nome do material e o que fazer com ele (ver repaint).
         "Materials": {"Std_Skin": "Pale", "Open_collar": "Suit", "Scrub_Pants": (0.012, 0.012, 0.015), "Sole": (0.006, 0.006, 0.006), "Shoe": (0.01, 0.01, 0.01), "Laces": (0.006, 0.006, 0.006)},
     },
@@ -401,6 +404,8 @@ def prepare_rig(name, rig):
         if from_rest:
             rest(armature)
         base = read_pose(armature, kept)
+        places = {plain_name(bone.name): armature.matrix_world @ bone.matrix for bone in armature.pose.bones}
+        base |= {bone: places[source] for bone, source in rig.get("Pivots", {}).items()}
         # A malha é copiada na pose parada antes de percorrer as animações.
         item = prepare.join(name, keep=True)
         clips = sample(armature, kept, rig.get("Clips", {}))

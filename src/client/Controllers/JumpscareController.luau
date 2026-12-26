@@ -51,7 +51,7 @@ type Puppet = {
 	Rig: CreatureRig.Rig?, -- dos que têm ossos nos braços (ver RIGGED)
 }
 
-local RIGGED = { "Stocker" }
+local RIGGED = { "Stocker", "Manager" }
 
 -- Copia a criatura, sem nada que outro controlador queira animar.
 local function createPuppet(body: Model): Puppet?

@@ -7,7 +7,7 @@ build/monstros/Monsters.glb, para uma única importação no Studio.
 Com nomes depois de "--", refaz só esses e junta com os outros já prontos;
 "juntar" só junta.
 
-Uso: blender --background --factory-startup --python-exit-code 1 --python tools/monsters/prepare.py [-- Manager Queue]
+Uso: blender --background --factory-startup --python-exit-code 1 --python tools/monsters/prepare.py [-- Employee]
 """
 import math
 import sys
@@ -29,7 +29,6 @@ OUTPUT = FOLDER / "Monsters.glb"
 
 # Nome no jogo (ver src/server/Data/CreatureMeshes.luau) e palavras do nome do arquivo baixado.
 NAMES = {
-    "Manager": ("zombie", "hitman"),
     "WatcherFace": ("blind", "creature"),
     "WatcherBody": ("hooded", "woman"),
     "StockerBody": ("man", "hybrid"),
@@ -40,14 +39,13 @@ NAMES = {
     "Cargo": ("head", "spider"),
     "Queue": ("baby", "mutant"),
 }
-# Só as partes com estes materiais ficam: do Gerente, interessa a cabeça.
+# Só as partes com estes materiais ficam.
 KEEP = {
-    "Manager": ("Std_Tongue", "Std_Skin_Head", "Eye_", "Teeth", "Mouth"),
     # Sem o cabelo, os cílios e o brilho dos olhos: dependem de transparência, que a textura única não tem.
     "ManagerBody": ("Std_Tongue", "Std_Skin_Head", "Std_Skin_Body", "Eye_", "Teeth", "Mouth", "Open_collar", "Scrub_Pants", "Shoe", "Sole", "Laces", "White_gloves"),
 }
 # Corta o que fica abaixo desta fração da altura.
-CUT = {"Manager": 0.2}
+CUT = {}
 # Graus em volta do eixo vertical, para os que não vieram de frente.
 TURN = {"WatcherFace": -90, "Crawler": -90}
 # O Roblox aceita até 20 mil triângulos por malha; menos que isso pesa menos no celular.

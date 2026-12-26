@@ -2,7 +2,7 @@
 --[[
 	Move os ossos dos monstros esculpidos de corpo inteiro (peça Sculpt com Bones). A Fila e a
 	corrida do Vigia usam as animações que vieram com o modelo (Modules/CreatureClips), e as pernas do
-	Repositor, a caminhada de outro modelo (Person). O resto é calculado aqui. Quem chama é o CreatureController, a cada quadro.
+	Repositor e do Gerente, a caminhada de outro modelo (Person). O resto é calculado aqui. Quem chama é o CreatureController, a cada quadro.
 
 	Todo giro é em relação ao osso de cima e nos eixos da criatura: X para a direita, Y para cima e
 	-Z para a frente. O nome de cada osso vem de tools/monsters/rig.py.
@@ -13,7 +13,7 @@ local CreatureClips = require(ReplicatedStorage.Modules.CreatureClips)
 
 local CreatureRig = {}
 
-type Joint = { Bone: Bone, Axes: CFrame, At: Vector3, Above: string? }
+type Joint = { Bone: Bone, Axes: CFrame, At: Vector3, Above: string?, Lever: Vector3? }
 type Track = { Seconds: number, Stride: number, Root: string, Turns: { [string]: { CFrame } }, Moves: { Vector3 } }
 type Pose = { [string]: CFrame }
 export type Rig = {
@@ -87,7 +87,44 @@ local TRACKS = {
 	Watcher = loadTracks("WatcherBody"),
 	Queue = loadTracks("Queue"),
 	Stocker = { Walk = loadWalk(8.4) },
+	Manager = { Walk = loadWalk(9) },
 } :: { [string]: { [string]: Track } }
+
+-- Juntas que vieram fora do lugar no arquivo (no chão, em vez de no ombro ou no quadril): onde deviam
+-- estar, com o modelo na altura Height. Só o lado L; o R é o espelho.
+local PIVOTS = {
+	Manager = {
+		Height = 9,
+		At = {
+			Pelvis = Vector3.new(0, 0.38, 0.34),
+			Leg1L = Vector3.new(-0.49, 0.26, 0.31),
+			Leg2L = Vector3.new(-0.45, -1.92, 0.12),
+			Arm1L = Vector3.new(-0.92, 2.74, 0.73),
+			Arm2L = Vector3.new(-2.01, 2.12, 0.75),
+		} :: { [string]: Vector3 },
+	},
+} :: { [string]: { Height: number, At: { [string]: Vector3 } } }
+
+local function setLevers(name: string, joints: { [string]: Joint }, height: number)
+	local pivots = PIVOTS[name]
+	if not pivots then
+		return
+	end
+	for bone, joint in joints do
+		local at = pivots.At[bone]
+		local mirrored = pivots.At[bone:gsub("R$", "L")]
+		if at or mirrored then
+			local place = at or mirrored * Vector3.new(-1, 1, 1)
+			joint.Lever = place * height / pivots.Height - joint.At
+		end
+	end
+end
+
+-- O deslocamento que faz o giro acontecer em volta do lugar certo.
+local function getLift(joint: Joint, rotation: CFrame): Vector3
+	local lever = joint.Lever
+	return if lever then lever - rotation * lever else Vector3.zero
+end
 
 -- nil se a criatura não tem ossos.
 function CreatureRig.new(model: Model): Rig?
@@ -101,12 +138,13 @@ function CreatureRig.new(model: Model): Rig?
 			if child:IsA("Bone") then
 				local own = rest * child.CFrame
 				local name = child.Name:gsub("^%a+_", "") -- "Queue_Head"
-				joints[name] = { Bone = child, Axes = own.Rotation, At = own.Position, Above = above }
+				joints[name] = { Bone = child, Axes = own.Rotation, At = own.Position, Above = above, Lever = nil }
 				visit(child, own, name)
 			end
 		end
 	end
 	visit(sculpt, CFrame.identity, nil)
+	setLevers(model.Name, joints, sculpt.Size.Y)
 	return {
 		Name = model.Name,
 		Joints = joints,
@@ -124,7 +162,7 @@ local function turn(rig: Rig, name: string, rotation: CFrame, move: Vector3?)
 	local joint = rig.Joints[name]
 	if joint then
 		local back = joint.Axes:Inverse()
-		joint.Bone.Transform = back * (rotation + (move or Vector3.zero)) * joint.Axes
+		joint.Bone.Transform = back * (rotation + (move or Vector3.zero) + getLift(joint, rotation)) * joint.Axes
 	end
 end
 
@@ -153,6 +191,8 @@ end
 
 -- Do lado L, positivo; do R, negativo.
 local SIDES = { L = 1, R = -1 } :: { [string]: number }
+-- Quanto baixar os braços dos modelos que vêm com eles abertos, em radianos.
+local ARM_DROP = { Stocker = 0.72, Manager = 0.92 } :: { [string]: number }
 
 -- Devagar, desliza sem mexer as pernas, com o vestido parado. Depressa, corre curvada, de braços abertos.
 local function poseWatcher(rig: Rig, pose: Pose, time: number, moving: number): Vector3
@@ -175,6 +215,23 @@ local function poseWatcher(rig: Rig, pose: Pose, time: number, moving: number): 
 	return move + Vector3.new(0, 0.1 * math.sin(time * 1.3) * moving * calm, 0)
 end
 
+-- O Gerente: ereto demais, quase sem se mexer. Quando avança, os braços se erguem de uma vez.
+local function poseManager(rig: Rig, pose: Pose, time: number, moving: number): Vector3
+	local move = sampleTrack(rig.Tracks.Walk, rig.Phase, pose, moving)
+	local breath = math.sin(time * 1.1)
+	local reach = math.clamp((rig.Speed - 9) / 6, 0, 1)
+	add(pose, "Spine1", pitch(-0.06 - 0.14 * reach))
+	add(pose, "Chest", pitch(0.025 * breath))
+	add(pose, "Head", pitch(0.05 * reach) * yaw(0.25 * jerk(time, 1.3)))
+	for side, sign in SIDES do
+		-- O modelo vem de braços abertos; as mãos nunca param quietas.
+		add(pose, "Arm1" .. side, pitch(0.08 + 1.3 * reach + 0.02 * breath) * roll(ARM_DROP.Manager * sign * (1 - 0.35 * reach)))
+		add(pose, "Arm2" .. side, pitch(0.2 + 0.25 * reach))
+		add(pose, "Hand" .. side, pitch(0.12 * math.sin(time * 6 + sign * 2) + 0.2 * jerk(time + sign, 2.2)))
+	end
+	return move
+end
+
 -- O Repositor: curvado, de braços caídos. Quando nota alguém, a cabeça gira para trás, e só ela.
 local function poseStocker(rig: Rig, pose: Pose, time: number, moving: number): Vector3
 	local move = sampleTrack(rig.Tracks.Walk, rig.Phase, pose, moving)
@@ -187,7 +244,7 @@ local function poseStocker(rig: Rig, pose: Pose, time: number, moving: number): 
 	add(pose, "Head", pitch(0.2 * (1 - turned)) * yaw(turn * 0.55) * roll(0.05 * jerk(time, 2)))
 	for side, sign in SIDES do
 		-- O modelo vem de braços abertos.
-		add(pose, "Arm1" .. side, pitch(0.4 + 0.04 * breath + 0.7 * moving) * roll(0.72 * sign))
+		add(pose, "Arm1" .. side, pitch(0.4 + 0.04 * breath + 0.7 * moving) * roll(ARM_DROP.Stocker * sign))
 		add(pose, "Arm2" .. side, pitch(0.25 + 0.06 * jerk(time + sign, 1.7)) * roll(0.12 * sign))
 	end
 	return move
@@ -244,8 +301,8 @@ local function poseCargo(rig: Rig, pose: Pose, time: number, moving: number): Ve
 	return Vector3.new(0, 0.1 * math.sin(time * 1.5) * still + 0.16 * math.abs(math.sin(rig.Phase * math.pi * 4)) * moving, 0)
 end
 
-local POSES = { Watcher = poseWatcher, Queue = poseQueue, Crawler = poseCrawler, Cargo = poseCargo, Stocker = poseStocker }
-local ROOTS = { Watcher = "Pelvis", Queue = "Pelvis", Stocker = "Pelvis", Crawler = "Root", Cargo = "Head" } :: { [string]: string }
+local POSES = { Watcher = poseWatcher, Queue = poseQueue, Crawler = poseCrawler, Cargo = poseCargo, Stocker = poseStocker, Manager = poseManager }
+local ROOTS = { Watcher = "Pelvis", Queue = "Pelvis", Stocker = "Pelvis", Manager = "Pelvis", Crawler = "Root", Cargo = "Head" } :: { [string]: string }
 
 local function getStride(rig: Rig): number
 	local hasRun = rig.Tracks["Run"] ~= nil
@@ -276,7 +333,8 @@ function CreatureRig.update(rig: Rig, speed: number, dt: number, sinceNoticed: n
 		if not joint then
 			break
 		end
-		local own = (pose[name] or CFrame.identity) + (if name == root then move else Vector3.zero)
+		local rotation = pose[name] or CFrame.identity
+		local own = rotation + (if name == root then move else Vector3.zero) + getLift(joint, rotation)
 		total = CFrame.new(joint.At) * own * CFrame.new(-joint.At) * total
 		name = joint.Above
 	end
@@ -286,8 +344,7 @@ end
 -- No susto de tela inteira: só os braços, para o rosto não sair do lugar. raise: quanto se erguem.
 function CreatureRig.raiseArms(rig: Rig, raise: number)
 	for side, sign in SIDES do
-		-- O modelo vem de braços abertos.
-		turn(rig, "Arm1" .. side, pitch(raise) * roll(0.55 * sign))
+		turn(rig, "Arm1" .. side, pitch(raise) * roll((ARM_DROP[rig.Name] or 0) * 0.75 * sign))
 		turn(rig, "Arm2" .. side, pitch(raise * 0.25 + 0.05 * math.sin(os.clock() * 33 + sign)))
 	end
 end

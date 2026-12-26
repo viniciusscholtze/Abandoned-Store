@@ -32,12 +32,13 @@ export type Fit = {
 local Meshes: { [string]: { Fit } } = {
 	Manager = {
 		{
-			Mesh = "Manager",
-			Covers = "Head",
-			Height = 1.05,
-			Face = Vector3.new(0, 0.05, 0),
-			FaceSize = 0.85,
-			Eyes = { Vector3.new(-0.112, 0.112, -0.27), Vector3.new(0.102, 0.114, -0.27) },
+			Mesh = "ManagerBody",
+			Covers = "Body",
+			Height = 9,
+			Face = Vector3.new(0, 0.4165, 0.02),
+			FaceSize = 0.13,
+			Eyes = { Vector3.new(-0.0168, 0.4387, 0.0215), Vector3.new(0.0175, 0.4397, 0.0215) },
+			EyeSize = 0.006,
 		},
 	},
 	Employee = {
@@ -50,7 +51,7 @@ local Meshes: { [string]: { Fit } } = {
 			Height = 8.4,
 			Face = Vector3.new(0, 0.438, -0.03),
 			FaceSize = 0.12,
-			Eyes = { Vector3.new(-0.0143, 0.449, -0.0466), Vector3.new(0.0143, 0.449, -0.0466) },
+			Eyes = { Vector3.new(-0.0143, 0.449, -0.0499), Vector3.new(0.0143, 0.449, -0.0499) },
 			EyeColor = "FFFFF0",
 			EyeSize = 0.0132,
 		},
