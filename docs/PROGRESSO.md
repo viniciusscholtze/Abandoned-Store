@@ -594,3 +594,8 @@ Unidade 58 de 58, arquivo 13 de 13. No Studio, com um jogador: cliente falso 3 d
 Modelos novos, aprovados pelo usuário em 24/12/2026: o corpo do Vigia e o do Repositor (docs/MONSTROS.md). O boneco costurado, que seria o cliente falso, foi bloqueado pela moderação do Roblox e retirado.
 
 Descartados: cópias de personagens de outras obras (Silent Hill, Slender, Art the Clown) e dois modelos cuja descrição só permite uso não comercial, apesar da licença.
+
+## Ajustes de 26/12/2026
+
+- **Gerente:** o pescoço esticado e torto soltava o rosto do corpo; agora a cabeça é reta e entra no colarinho. O corpo inteiro dele (o mesmo modelo de onde vinha só a cabeça), de terno e sem sangue, está pronto em `rig.py -- ManagerBody`, à espera da importação.
+- **Câmeras:** o painel da noite e a lista de tarefas somem enquanto se assiste, porque cobriam o relógio da imagem. A aparição respeita o intervalo mínimo entre sustos.

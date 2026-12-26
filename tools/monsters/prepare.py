@@ -34,6 +34,7 @@ NAMES = {
     "WatcherBody": ("hooded", "woman"),
     "StockerBody": ("man", "hybrid"),
     "ImpostorHead": ("burned", "face"),
+    "ManagerBody": ("zombie", "hitman"),
     "Employee": ("horror", "mask"),
         "Crawler": ("shadow", "stalker"),
     "Cargo": ("head", "spider"),
@@ -42,6 +43,8 @@ NAMES = {
 # Só as partes com estes materiais ficam: do Gerente, interessa a cabeça.
 KEEP = {
     "Manager": ("Std_Tongue", "Std_Skin_Head", "Eye_", "Teeth", "Mouth"),
+    # Sem o cabelo, os cílios e o brilho dos olhos: dependem de transparência, que a textura única não tem.
+    "ManagerBody": ("Std_Tongue", "Std_Skin_Head", "Std_Skin_Body", "Eye_", "Teeth", "Mouth", "Open_collar", "Scrub_Pants", "Shoe", "Sole", "Laces", "White_gloves"),
 }
 # Corta o que fica abaixo desta fração da altura.
 CUT = {"Manager": 0.2}

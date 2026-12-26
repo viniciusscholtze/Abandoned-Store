@@ -42,6 +42,8 @@ local clockLabel: TextLabel
 local noise: Frame
 local grading: ColorCorrectionEffect
 local current = 0 -- 0: fora das câmeras
+-- O painel da noite e as tarefas cobririam a imagem, e o relógio dela.
+local HIDDEN_SCREENS = { "MainHUD", "TaskUI" }
 -- Clientes escondidos enquanto alguém assiste.
 local hidden: { [Instance]: boolean } = {}
 
@@ -90,6 +92,15 @@ local function show(index: number)
 	ReplicatedStorage.Remotes.CameraRequest:FireServer(current)
 end
 
+local function setHud(isVisible: boolean)
+	for _, name in HIDDEN_SCREENS do
+		local hud = playerGui:FindFirstChild(name)
+		if hud and hud:IsA("ScreenGui") then
+			hud.Enabled = isVisible
+		end
+	end
+end
+
 local function leave()
 	if current == 0 then
 		return
@@ -98,6 +109,7 @@ local function leave()
 	ReplicatedStorage.Remotes.CameraRequest:FireServer(0)
 	screen.Enabled = false
 	grading.Enabled = false
+	setHud(true)
 	ContextActionService:UnbindAction(ACTION)
 	ProximityPromptService.Enabled = true
 	UserInputService.MouseIconEnabled = false
@@ -112,6 +124,7 @@ end
 local function open()
 	screen.Enabled = true
 	grading.Enabled = true
+	setHud(false)
 	ProximityPromptService.Enabled = false
 	UserInputService.MouseIconEnabled = true
 	local keys = {}

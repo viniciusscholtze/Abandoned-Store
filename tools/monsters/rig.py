@@ -56,6 +56,14 @@ def chains(root, groups):
     return root | {f"Bone.{number:03}": f"{name}{index}" for name, numbers in groups.items() for index, number in enumerate(numbers, 1)}
 
 
+def character(prefix="CC_Base_"):
+    """Esqueletos do Character Creator."""
+    keep = {"Hip": "Pelvis", "Waist": "Spine1", "Spine01": "Spine2", "Spine02": "Chest", "NeckTwist01": "Neck1", "Head": "Head"}
+    parts = {"Clavicle": "Shoulder", "Upperarm": "Arm1", "Forearm": "Arm2", "Hand": "Hand", "Thigh": "Leg1", "Calf": "Leg2", "Foot": "Foot"}
+    keep |= {f"{side}_{old}": f"{new}{side}" for side in SIDES for old, new in parts.items()}
+    return {prefix + old: new for old, new in keep.items()}
+
+
 LEGS = ("Pelvis", "Leg1L", "Leg1R", "Leg2L", "Leg2R")
 
 # De cada monstro: a altura no jogo (a mesma de CreatureMeshes), os ossos que ficam e as animações.
@@ -63,6 +71,13 @@ LEGS = ("Pelvis", "Leg1L", "Leg1R", "Leg2L", "Leg2R")
 # peça de roupa, pintada por cima da pele.
 RIGS = {
     "WatcherBody": {"Height": 8.8, "Bones": person(("Spine02", "Spine01", "Spine"), "neck"), "Clips": {"Run": "RunFast"}, "FromRest": True},
+    "ManagerBody": {
+        "Height": 9,
+        "Bones": character(),
+        "FromRest": True,
+        # Começo do nome do material e o que fazer com ele (ver repaint).
+        "Materials": {"Std_Skin": "Pale", "Open_collar": "Suit", "Scrub_Pants": (0.012, 0.012, 0.015), "Sole": (0.006, 0.006, 0.006), "Shoe": (0.01, 0.01, 0.01), "Laces": (0.006, 0.006, 0.006)},
+    },
     "StockerBody": {
         "Height": 8.4,
         # Onde fica cada junta no arquivo, e de qual osso ela sai.
@@ -281,6 +296,59 @@ def weigh(item, joints, ends):
                 groups[which].add([index], float(column[which] / total), "REPLACE")
 
 
+def repaint(item, changes):
+    """Troca a cor de materiais inteiros. Pale tira o vermelho da pele; Suit é um terno com camisa e gravata."""
+    for material in item.data.materials:
+        change = next((change for start, change in changes.items() if material and material.name.startswith(start)), None)
+        if change is None:
+            continue
+        nodes, links = material.node_tree.nodes, material.node_tree.links
+        shader = next(node for node in nodes if node.type == "BSDF_PRINCIPLED")
+        color = shader.inputs["Base Color"]
+
+        def math_node(kind, first, second):
+            node = nodes.new("ShaderNodeMath")
+            node.operation = kind
+            for slot, value in enumerate((first, second)):
+                if isinstance(value, (int, float)):
+                    node.inputs[slot].default_value = value
+                elif value is not None:
+                    links.new(value, node.inputs[slot])
+            return node.outputs[0]
+
+        def mix(amount, below, above):
+            node = nodes.new("ShaderNodeMix")
+            node.data_type = "RGBA"
+            links.new(amount, node.inputs[0])
+            for slot, value in ((6, below), (7, above)):
+                if isinstance(value, tuple):
+                    node.inputs[slot].default_value = (*value, 1)
+                else:
+                    links.new(value, node.inputs[slot])
+            return node.outputs[2]
+
+        if change == "Pale":
+            # Sangue e feridas viram manchas escuras em pele de cera: o Roblox não aceita o resto.
+            grey = nodes.new("ShaderNodeHueSaturation")
+            grey.inputs["Saturation"].default_value = 0.22
+            grey.inputs["Value"].default_value = 1.5
+            links.new(color.links[0].from_socket, grey.inputs["Color"])
+            links.new(grey.outputs[0], color)
+        elif change == "Suit":
+            place = nodes.new("ShaderNodeSeparateXYZ")
+            links.new(nodes.new("ShaderNodeNewGeometry").outputs["Position"], place.inputs[0])
+            side, front, up = math_node("ABSOLUTE", place.outputs[0], None), math_node("LESS_THAN", place.outputs[1], 0.6), place.outputs[2]
+            # O decote abre para cima, em V, do botão ao colarinho.
+            opening = math_node("MINIMUM", math_node("MULTIPLY", math_node("SUBTRACT", up, 1.3), 0.3), 0.55)
+            shirt = math_node("MULTIPLY", math_node("LESS_THAN", side, opening), front)
+            tie = math_node("MULTIPLY", math_node("LESS_THAN", side, 0.12), shirt)
+            links.new(mix(tie, mix(shirt, (0.014, 0.014, 0.018), (0.5, 0.48, 0.42)), (0.16, 0.008, 0.012)), color)
+        else:
+            for link in list(color.links):
+                links.remove(link)
+            color.default_value = (*change, 1)
+
+
 def dress(item, clothes):
     """Pinta a roupa nas faces dos ossos dados e a afasta um pouco da pele."""
     mesh = item.data
@@ -348,6 +416,7 @@ def prepare_rig(name, rig):
     else:
         merge_weights(item, owner)
     dress(item, rig.get("Clothes", {}))
+    repaint(item, rig.get("Materials", {}))
     prepare.paint(item, name)
     item.name = item.data.name = name
     print(f"[monstros] {name}: {total} -> {prepare.count(item)} triângulos, {len(parents)} ossos", flush=True)

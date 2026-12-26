@@ -123,7 +123,9 @@ local function onWatch(player: Player, index: unknown)
 	if spot then
 		countPatrol(player, index)
 	end
-	local isRested = os.clock() > (restUntil[player] or 0)
+	-- Também respeita o respiro entre sustos do resto da loja.
+	local isCalm = os.clock() - Apparition.getLastFeltAt() > HorrorConfig.MinSecondsBetweenScares
+	local isRested = isCalm and os.clock() > (restUntil[player] or 0)
 	if spot and isRested and HorrorConfig.Enabled and not HuntService.IsNear() then
 		if random:NextNumber() < GHOST_CHANCE then
 			haunt(player, spot, index)
