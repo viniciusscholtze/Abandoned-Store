@@ -30,17 +30,18 @@ Descartados: o que havia na loja do Roblox (a maioria copia The Rake, Smiler, Le
 
 Do Gerente só entra a cabeça, sem o cabelo, que virava um bloco preto. Para refazer um só: `prepare.py -- Manager`.
 
-Quem veste as criaturas é o `src/server/AI/CreatureDresser.luau`. Gerente, Funcionário e Repositor trocam só a cabeça e continuam mexendo braços e pernas. Rastejante, Carga, A Fila e o Vigia trocam o corpo todo por uma peça só, com ossos. O cliente falso, quando volta, usa o rosto do Vigia em um corpo de cliente. Um modelo que faltar não quebra nada: aquela criatura fica como era.
+Quem veste as criaturas é o `src/server/AI/CreatureDresser.luau`. Gerente, Funcionário e o cliente falso trocam só a cabeça e continuam mexendo braços e pernas. Rastejante, Carga, A Fila, o Vigia e o Repositor trocam o corpo todo por uma peça só, com ossos. Um modelo que faltar não quebra nada: aquela criatura fica como era.
 
 Os créditos ficam em `src/shared/Configs/Credits.luau` e aparecem na tela de Opções, só dos modelos em uso.
 
 ## Esqueletos e animações
 
-Os quatro de corpo inteiro passam pelo `tools/monsters/rig.py` (no lugar do `prepare.py`), que mantém o esqueleto do arquivo, junta os ossos miúdos aos vizinhos (de até 106 para uns 20) e grava `build/monstros/MonstersRigged.glb` e `src/shared/Modules/CreatureClips.luau`. Importe em um lugar vazio, salve como `build/ImportarEsqueletos.rbxl` e rode o `extract` com ele: só esses quatro são trocados. Os nomes dos ossos ("Queue_Head") não podem mudar depois de importar: a malha os procura pelo nome.
+Os cinco de corpo inteiro passam pelo `tools/monsters/rig.py` (no lugar do `prepare.py`), que mantém o esqueleto do arquivo, junta os ossos miúdos aos vizinhos (de até 106 para uns 20) e grava `build/monstros/MonstersRigged.glb` e `src/shared/Modules/CreatureClips.luau`. Importe em um lugar vazio, salve como `build/ImportarEsqueletos.rbxl` e rode o `extract` com ele: só esses quatro são trocados. Os nomes dos ossos ("Queue_Head") não podem mudar depois de importar: a malha os procura pelo nome.
 
 | Monstro | Parado | Andando |
 |---|---|---|
-| Vigia | calculado: respira, balança, a cabeça tomba aos trancos | caminhada do arquivo; rápido, estica os braços |
+| Vigia | calculado: respira, o pescoço estala de vez em quando | calculado: desliza; rápido, corrida do arquivo |
+| Repositor | calculado: curvado, de braços caídos; ao notar alguém, a cabeça gira para trás | caminhada do ManThing nas pernas |
 | A Fila | animação do arquivo | andar e correr do arquivo |
 | Rastejante | calculado: tateia com as patas, abre e fecha as mãos, gira a cabeça | calculado: oito patas que pisam de verdade |
 | Carga | calculado: tamborila as patas, mexe a língua | calculado: cinco patas em roda |
