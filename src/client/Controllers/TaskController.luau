@@ -1,5 +1,12 @@
 --!strict
--- Lista de tarefas. Acompanha Player/Tasks e SessionState/TeamTasks (ver TaskService).
+--[[
+	Tarefas da noite. Acompanha Player/Tasks e SessionState/TeamTasks (ver TaskService).
+
+	Para não cobrir a loja, a tela mostra uma tarefa só: a que acabou de avançar ou a próxima por fazer.
+	A lista inteira abre com Tab, com o analógico direito ou com um toque nela, e sozinha por alguns
+	segundos no começo de cada noite.
+]]
+local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -16,6 +23,9 @@ local TaskController = {}
 
 -- Altura do relógio e do dinheiro, que ocupam o topo da mesma coluna.
 local TOP_SPACE = 166
+local LIST_ACTION = "AbandonedStoreTasks"
+-- Quanto a tarefa que avançou fica à vista, e a lista inteira no começo da noite.
+local RECENT_SECONDS, OPENING_SECONDS = 4, 9
 
 local localPlayer = Players.LocalPlayer
 local playerGui = localPlayer:WaitForChild("PlayerGui")
@@ -76,49 +86,192 @@ local function createRow(state: Instance): Frame?
 	return row
 end
 
-local function createList(column: Frame, order: number, titleKey: string, folder: Instance)
-	local title = Create("TextLabel", {
+type List = { Panel: Frame, Folder: Instance, Rows: { [Instance]: Frame } }
+local lists: { List } = {}
+local isExpanded = false
+local recent: Instance? = nil
+local recentUntil = 0
+local openedAt = 0 -- quando a lista se abriu sozinha; 0 depois que alguém mexeu nela
+local compact: { Panel: TextButton, Summary: TextLabel, Hint: TextLabel, Name: TextLabel, Progress: TextLabel, Detail: TextLabel }
+
+local function isDone(state: Instance): boolean
+	return (state:GetAttribute("Progress") or 0) :: number >= (state:GetAttribute("Goal") or 1) :: number
+end
+
+-- As tarefas na ordem de Configs/Tasks: primeiro as próprias, depois as da equipe.
+local function getStates(): { Instance }
+	local states: { Instance } = {}
+	for _, list in lists do
+		for state in list.Rows do
+			table.insert(states, state)
+		end
+	end
+	table.sort(states, function(a, b)
+		return (findDefinition(a.Name) or 0) < (findDefinition(b.Name) or 0)
+	end)
+	return states
+end
+
+local function getShown(states: { Instance }): Instance?
+	if recent and recent.Parent and os.clock() < recentUntil then
+		return recent
+	end
+	for _, state in states do
+		if not isDone(state) then
+			return state
+		end
+	end
+	return nil
+end
+
+local function refresh()
+	local states = getStates()
+	for _, list in lists do
+		list.Panel.Visible = isExpanded and next(list.Rows) ~= nil
+	end
+	compact.Panel.Visible = not isExpanded and #states > 0
+	local finished = 0
+	for _, state in states do
+		finished += if isDone(state) then 1 else 0
+	end
+	compact.Summary.Text = Text.get("hud.taskSummary", { done = finished, total = #states })
+	local input = UserInputService.PreferredInput
+	local device = if input == Enum.PreferredInput.Touch
+		then "Touch"
+		elseif input == Enum.PreferredInput.Gamepad then "Gamepad"
+		else "Keyboard"
+	compact.Hint.Text = Text.get("hud.taskHint." .. device)
+	local shown = getShown(states)
+	local _, definition = findDefinition(if shown then shown.Name else "")
+	if shown and definition then
+		local hasEnded = isDone(shown)
+		compact.Name.Text, compact.Detail.Text = definition.Name, definition.Description
+		compact.Progress.Text = if hasEnded
+			then Text.get("hud.taskDone")
+			else Text.get("hud.taskProgress", { progress = shown:GetAttribute("Progress"), goal = shown:GetAttribute("Goal") })
+		compact.Name.TextColor3 = if hasEnded then Theme.Done else Theme.Light
+	else
+		compact.Name.Text, compact.Detail.Text, compact.Progress.Text = Text.get("hud.taskAllDone"), "", ""
+		compact.Name.TextColor3 = Theme.Done
+	end
+	compact.Progress.TextColor3 = compact.Name.TextColor3
+end
+
+local function setExpanded(value: boolean)
+	isExpanded = value
+	refresh()
+end
+
+-- A própria tem preferência: a mesma ação costuma avançar também a da equipe.
+local function onProgress(state: Instance, isOwn: boolean)
+	if isOwn or os.clock() > recentUntil then
+		recent, recentUntil = state, os.clock() + RECENT_SECONDS
+		task.delay(RECENT_SECONDS + 0.05, refresh)
+	end
+	refresh()
+end
+
+local function createCompact(column: Frame)
+	local head, summary, hint = Panel.splitLine(1, 18, DETAIL, DETAIL)
+	local top, name, progress = Panel.splitLine(2, 20, NAME, NAME)
+	local bottom, detail = Panel.splitLine(3, 16, DETAIL, DETAIL)
+	local panel = Panel.dark("Current", 0, { head, top, bottom })
+	-- Um botão invisível por cima, para o toque.
+	local button = Create("TextButton", {
+		Name = "Current",
+		LayoutOrder = 0,
+		Size = UDim2.fromScale(1, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+		AutoButtonColor = false,
+		Text = "",
+		Parent = column,
+	}, { panel })
+	button.Activated:Connect(function()
+		openedAt = 0
+		setExpanded(true)
+	end)
+	compact = { Panel = button, Summary = summary, Hint = hint, Name = name, Progress = progress, Detail = detail }
+end
+
+local function createList(column: Frame, order: number, titleKey: string, folder: Instance, isOwn: boolean)
+	local title = Create("TextButton", {
 		LayoutOrder = 0,
 		Size = UDim2.new(1, 0, 0, 22),
 		BackgroundTransparency = 1,
+		AutoButtonColor = false,
 		FontFace = Theme.Bold,
 		TextSize = 14,
 		TextColor3 = Theme.LightMuted,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Text = Text.get(titleKey),
 	})
-	local panel = Panel.dark(folder.Name, order, { title })
-	local rows: { [Instance]: Frame } = {}
-	local function refresh()
-		panel.Visible = next(rows) ~= nil
-	end
+	title.Activated:Connect(function()
+		openedAt = 0
+		setExpanded(false)
+	end)
+	local list: List = { Panel = Panel.dark(folder.Name, order, { title }), Folder = folder, Rows = {} }
+	table.insert(lists, list)
 	local function onAdded(state: Instance)
 		local row = createRow(state)
 		if row then
-			rows[state] = row
-			row.Parent = panel
+			list.Rows[state] = row
+			row.Parent = list.Panel
+			state:GetAttributeChangedSignal("Progress"):Connect(function()
+				onProgress(state, isOwn)
+			end)
+			state:GetAttributeChangedSignal("Goal"):Connect(refresh)
 			refresh()
 		end
 	end
 	folder.ChildAdded:Connect(onAdded)
 	folder.ChildRemoved:Connect(function(state: Instance)
-		if rows[state] then
-			rows[state]:Destroy()
-			rows[state] = nil
+		local row = list.Rows[state]
+		if row then
+			row:Destroy()
+			list.Rows[state] = nil
 			refresh()
 		end
 	end)
 	for _, state in folder:GetChildren() do
 		onAdded(state)
 	end
-	refresh()
-	panel.Parent = column
+	list.Panel.Parent = column
+end
+
+-- No começo da noite a lista é nova: fica aberta por um instante e se recolhe, se ninguém mexer nela.
+local function showOpening()
+	local startedAt = os.clock()
+	openedAt = startedAt
+	setExpanded(true)
+	task.delay(OPENING_SECONDS, function()
+		if openedAt == startedAt then
+			setExpanded(false)
+		end
+	end)
 end
 
 function TaskController.Start()
+	local sessionState = ReplicatedStorage:WaitForChild("SessionState")
 	local column = Panel.column(playerGui:WaitForChild("TaskUI"), TOP_SPACE)
-	createList(column, 1, "hud.tasks", localPlayer:WaitForChild("Tasks"))
-	createList(column, 2, "hud.teamTasks", ReplicatedStorage:WaitForChild("SessionState"):WaitForChild("TeamTasks"))
+	createCompact(column)
+	createList(column, 1, "hud.tasks", localPlayer:WaitForChild("Tasks"), true)
+	createList(column, 2, "hud.teamTasks", sessionState:WaitForChild("TeamTasks"), false)
+	refresh()
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(refresh)
+	ContextActionService:BindAction(LIST_ACTION, function(_, inputState: Enum.UserInputState)
+		if inputState == Enum.UserInputState.Begin then
+			openedAt = 0
+			setExpanded(not isExpanded)
+		end
+		return Enum.ContextActionResult.Pass
+	end, false, Enum.KeyCode.Tab, Enum.KeyCode.ButtonR3)
+	sessionState:GetAttributeChangedSignal("Phase"):Connect(function()
+		if sessionState:GetAttribute("Phase") == "Preparation" then
+			showOpening()
+		end
+	end)
+	showOpening()
 end
 
 return TaskController
