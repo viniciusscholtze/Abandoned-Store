@@ -1,11 +1,12 @@
 --!strict
 --[[
-	Opções do jogador: volume por categoria e redução de luzes piscando. Tecla M, seta para
+	Opções do jogador: volume por categoria, sombras e redução de luzes piscando. Tecla M, seta para
 	cima no controle ou o botão da tela. Valem nesta sessão; o salvamento é da Etapa 7.
 ]]
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Signal = require(ReplicatedStorage.Modules.Signal)
 local Text = require(ReplicatedStorage.Modules.Text)
@@ -33,6 +34,8 @@ local values: { [string]: any } = {
 	Horror = 1,
 	Music = 0.7,
 	ReduceFlashes = false,
+	-- No celular, começam desligadas: pesam na placa de vídeo.
+	Shadows = UserInputService.PreferredInput ~= Enum.PreferredInput.Touch,
 }
 
 function SettingsController.Get(name: string): any
@@ -100,15 +103,15 @@ local function createVolumeRow(order: number, name: string): Frame
 	return row
 end
 
-local function createFlashRow(order: number): Frame
-	local row = createRow(order, "ReduceFlashes")
+local function createToggleRow(order: number, name: string): Frame
+	local row = createRow(order, name)
 	local button: TextButton
 	local function update()
-		button.Text = Text.get(if values.ReduceFlashes then "menu.on" else "menu.off")
-		button.BackgroundColor3 = if values.ReduceFlashes then Theme.Green else Theme.PaperMuted
+		button.Text = Text.get(if values[name] then "menu.on" else "menu.off")
+		button.BackgroundColor3 = if values[name] then Theme.Green else Theme.PaperMuted
 	end
 	button = createButton("", 158, UDim2.fromScale(1, 0.5), function()
-		set("ReduceFlashes", not values.ReduceFlashes)
+		set(name, not values[name])
 		update()
 	end)
 	button.Parent = row
@@ -147,9 +150,10 @@ function SettingsController.Start()
 	for index, name in VOLUMES do
 		table.insert(rows, createVolumeRow(index + 1, name))
 	end
-	table.insert(rows, createFlashRow(#VOLUMES + 2))
+	table.insert(rows, createToggleRow(#VOLUMES + 2, "Shadows"))
+	table.insert(rows, createToggleRow(#VOLUMES + 3, "ReduceFlashes"))
 	local screen = playerGui:WaitForChild("MenuUI") :: ScreenGui
-	local modal = ModalScreen.new(screen, Vector2.new(480, 530), rows)
+	local modal = ModalScreen.new(screen, Vector2.new(480, 574), rows)
 	showCredits(screen)
 	local function toggle()
 		if modal:IsOpen() then
