@@ -1,5 +1,6 @@
 -- Objetos de cena: dão vida à loja, mas não têm função no jogo.
 local Kit = require("./Kit")
+local Tags = require("../../src/shared/Configs/Tags")
 
 local roblox = Kit.roblox
 local Instance, Vector3, CFrame, Color3 = roblox.Instance, roblox.Vector3, roblox.CFrame, roblox.Color3
@@ -120,6 +121,7 @@ end
 
 function Decor.poster(parent, cframe, text, color)
 	local paper = Kit.part(parent, "Poster", Vector3.new(2.8, 3.8, 0.05), cframe, Kit.style(PAPER, { Color = color or PAPER.Color, CastShadow = false }))
+	paper:AddTag(Tags.Poster)
 	Kit.label(paper, { Enum.NormalId.Front }, text, { TextSize = 24, Color = if color then nil else Color3.fromRGB(120, 28, 26) })
 	return paper
 end

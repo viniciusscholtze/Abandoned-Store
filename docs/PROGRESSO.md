@@ -571,7 +571,7 @@ Unidade 58 de 58, arquivo 13 de 13. No Studio, com um jogador: cliente falso 3 d
 
 ## Ideias para o futuro
 
-- Do resto da pesquisa: mudanças na loja que ficam até o fim da noite, o Funcionário que aprende o esconderijo preferido, e o colega falso com dois ou mais jogadores.
+- Do resto da pesquisa: o Funcionário que aprende o esconderijo preferido, e o colega falso com dois ou mais jogadores.
 - ~~Noites com regra própria~~: feito na Etapa 8, com a noite dos sem rosto.
 - Os outros três supermercados do plano.
 
@@ -599,3 +599,11 @@ Descartados: cópias de personagens de outras obras (Silent Hill, Slender, Art t
 
 - **Gerente:** o pescoço esticado e torto soltava o rosto do corpo; agora a cabeça é reta e entra no colarinho. Em seguida ele ganhou o corpo inteiro do modelo, de terno e sem sangue (docs/MONSTROS.md).
 - **Câmeras:** o painel da noite e a lista de tarefas somem enquanto se assiste, porque cobriam o relógio da imagem. A aparição respeita o intervalo mínimo entre sustos.
+
+## Sombras, tela limpa e a loja que muda (27/12/2026)
+
+- **Sombras:** as 3 luminárias acesas mais próximas de quem olha fazem sombra (`ShadowController`, `ShadowConfig`). Opção "Sombras das luzes" no menu; no celular começa desligada.
+- **Tela:** a lista de tarefas virou um painel com uma tarefa só, a que acabou de avançar ou a próxima por fazer. A lista inteira abre com Tab, R3 ou um toque, e sozinha por 9 s no começo da noite.
+- **A loja muda e fica mudada** até a próxima preparação (`StoreChanges`), só quando ninguém está olhando, até três vezes por noite, uma de cada tipo: uma placa passa a dizer 7; duas prateleiras próximas trocam de produto; um cartaz vira "DESAPARECIDO" com o nome de alguém da equipe; aparece uma porta 7 no corredor dos funcionários, que bate uma vez quando alguém chega perto. Substitui a placa que mudava e voltava em 20 s.
+
+Unidade 59 de 59, arquivo 13 de 13. **Não aberto no Studio:** nada disto rodou dentro do jogo ainda, nem o teste novo da Etapa 5. Falta ver o peso das sombras no PC e no celular.

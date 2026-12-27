@@ -23,7 +23,8 @@ O andamento por etapa está em [docs/PROGRESSO.md](docs/PROGRESSO.md).
 | Andar | WASD ou setas | Analógico | Analógico virtual |
 | Olhar | Mouse | Analógico direito | Arrastar na tela |
 | Correr | Shift | L3 | Botão CORRER |
-| Opções (volumes e luzes piscando) | M | Direcional para cima | Botão Opções |
+| Lista completa de tarefas | Tab | R3 | Tocar na tarefa |
+| Opções (volumes, sombras e luzes piscando) | M | Direcional para cima | Botão Opções |
 | Diário (documentos e senha) | J | Direcional para baixo | Botão Diário |
 | Lanterna, depois de comprada | F | Direcional para a esquerda | Botão Lanterna |
 | Rádio de pilha, depois de comprado | G | Direcional para a direita | Botão Rádio de pilha |
@@ -105,6 +106,7 @@ Preço, estoque, capacidade, aparência e cor da caixa ficam em `src/shared/Conf
 | Bagunças e ritmo em que surgem | `Messes.luau` |
 | Tensão por noite, intervalo entre sustos e luz de cada fase | `HorrorConfig.luau` |
 | Quais acontecimentos existem e quando podem ocorrer | `HorrorEvents.luau` |
+| Quantas luzes fazem sombra e até onde | `ShadowConfig.luau` |
 | Volume e alcance de cada som | `Sounds.luau` |
 | Forma de cada produto | `ProductShapes.luau` |
 | Chance de o cliente vir de carro | `CustomerConfig.luau` |

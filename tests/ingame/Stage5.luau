@@ -228,29 +228,44 @@ return function()
 		assert(countLit(false) == before and countLit(true) == 0, `voltaram {countLit(false)} de {before}`)
 	end)
 
-	test("placa e prateleira mudam quando ninguém olha, e voltam", function()
+	test("a loja muda sem ninguém ver, fica mudada, e volta ao amanhecer", function()
 		standAt(Vector3.new(27, 3.2, -46), Vector3.new(27, 4, -66))
-		local finishSign, finishShelf = start("SignChanges"), start("ShelfCorrupts")
-		local sign, shelf = nil, nil
-		expect(function()
-			sign = find(Tags.AisleSign, function(candidate)
-				return string.sub(candidate:FindFirstChildWhichIsA("TextLabel", true).Text, 1, 1) == "7"
-			end)
-			return sign ~= nil
-		end, "nenhuma placa mudou")
-		standAt(Vector3.new(-13, 3.2, -31), Vector3.new(-13, 4, -10))
-		finishShelf = if finishShelf(40) then nil else start("ShelfCorrupts")
-		assert(finishSign(70) == true, "a placa não voltou")
-		assert(string.sub(sign:FindFirstChildWhichIsA("TextLabel", true).Text, 1, 1) ~= "7", "texto da placa")
-		shelf = find(Tags.ProductShelf, function(candidate)
-			return candidate:GetAttribute("Corrupted")
-		end)
-		if finishShelf then
-			finishShelf(40)
+		local function snapshot()
+			local texts, products = {}, {}
+			for _, tag in { Tags.AisleSign, Tags.Poster } do
+				for _, part in CollectionService:GetTagged(tag) do
+					texts[part] = part:FindFirstChildWhichIsA("TextLabel", true).Text
+				end
+			end
+			for _, shelf in CollectionService:GetTagged(Tags.ProductShelf) do
+				products[shelf] = shelf:GetAttribute("ProductId")
+			end
+			return texts, products
 		end
-		assert(not find(Tags.ProductShelf, function(candidate)
-			return candidate:GetAttribute("Corrupted")
-		end), "a prateleira continuou alterada")
+		local function count(before, after)
+			local changed = 0
+			for key, value in before do
+				changed += if after[key] ~= value then 1 else 0
+			end
+			return changed
+		end
+		local texts, products = snapshot()
+		for index = 1, 4 do
+			assert(ReplicatedStorage.TestTrigger:InvokeServer("StoreChanges") == true, `mudança {index}`)
+		end
+		assert(ReplicatedStorage.TestTrigger:InvokeServer("StoreChanges") == false, "um tipo se repetiu")
+		task.wait(0.5)
+		local newTexts, newProducts = snapshot()
+		assert(count(texts, newTexts) == 2, `{count(texts, newTexts)} textos`)
+		assert(count(products, newProducts) == 2, `{count(products, newProducts)} prateleiras`)
+		assert(workspace:FindFirstChild("DoorThatWasNot"), "sem a porta")
+		local phase = session:GetAttribute("Phase")
+		ReplicatedStorage.TestNight:InvokeServer(session:GetAttribute("Night"), "Preparation")
+		task.wait(0.5)
+		newTexts, newProducts = snapshot()
+		assert(count(texts, newTexts) == 0 and count(products, newProducts) == 0, "algo continuou mudado")
+		assert(not workspace:FindFirstChild("DoorThatWasNot"), "a porta ficou")
+		ReplicatedStorage.TestNight:InvokeServer(session:GetAttribute("Night"), phase)
 	end)
 
 	test("um cliente chega de carro, e o sem rosto entra na loja", function()

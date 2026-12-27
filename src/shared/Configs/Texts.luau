@@ -11,6 +11,7 @@ local Texts: { [string]: string } = {
 	["hud.taskHint.Keyboard"] = "Tab",
 	["hud.taskHint.Gamepad"] = "R3",
 	["hud.taskHint.Touch"] = "Ver todas",
+	["poster.missing"] = "DESAPARECIDO\n\n{name}\n\nVISTO PELA\nÚLTIMA VEZ\nNESTA LOJA",
 	["hud.taskDone"] = "Feito",
 	["hud.taskProgress"] = "{progress}/{goal}",
 	["hud.phase.Preparation"] = "PREPARAÇÃO",

@@ -81,6 +81,18 @@ function ProductService.GetShelf(productId: string): Instance?
 	return shelves[productId]
 end
 
+-- Troca dois produtos de prateleira. O estoque de cada um vai junto.
+function ProductService.SwapShelves(first: string, second: string)
+	local one, other = shelves[first], shelves[second]
+	if one and other then
+		shelves[first], shelves[second] = other, one
+		other:SetAttribute("ProductId", first)
+		one:SetAttribute("ProductId", second)
+		publish(first)
+		publish(second)
+	end
+end
+
 -- Cada função devolve quantas unidades foram movidas de fato.
 
 function ProductService.TakeBox(productId: string): number

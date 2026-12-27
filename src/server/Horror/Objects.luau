@@ -73,37 +73,6 @@ function Effects.CartRolls(): boolean
 	return true
 end
 
--- Uma placa passa a indicar o corredor 7 enquanto ninguém olha, e volta do mesmo jeito.
-local FALSE_SIGNS = { "7  Saída", "7", "7  Funcionários" }
-function Effects.SignChanges(): boolean
-	local sign = pick(CollectionService:GetTagged(Tags.AisleSign), function(candidate)
-		return not Observers.isSeen((candidate :: BasePart).Position, SIGHT)
-	end) :: BasePart?
-	if not sign then
-		return false
-	end
-	local labels, original = {}, ""
-	for _, descendant in sign:GetDescendants() do
-		if descendant:IsA("TextLabel") then
-			original = descendant.Text
-			table.insert(labels, descendant)
-		end
-	end
-	local text = FALSE_SIGNS[random:NextInteger(1, #FALSE_SIGNS)]
-	for _, label in labels do
-		label.Text = text
-	end
-	local deadline = os.clock() + 60
-	task.wait(20)
-	while Observers.isSeen(sign.Position, SIGHT) and os.clock() < deadline do
-		task.wait(0.5)
-	end
-	for _, label in labels do
-		label.Text = original
-	end
-	return true
-end
-
 -- Os produtos de uma prateleira mudam de aparência (ver StockVisualController).
 function Effects.ShelfCorrupts(): boolean
 	local shelf = pick(CollectionService:GetTagged(Tags.ProductShelf), function(candidate)

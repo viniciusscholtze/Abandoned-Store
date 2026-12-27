@@ -30,6 +30,7 @@ local CORRUPTED_COLOR = Color3.fromRGB(14, 12, 12)
 
 local itemFolder = Instance.new("Folder")
 local cleanups: { [Instance]: () -> () } = {}
+local watchers: { [Instance]: RBXScriptConnection } = {}
 
 local function getParts(model: Instance, name: string): { BasePart }
 	local parts = {}
@@ -75,12 +76,14 @@ end
 local function bindShelf(shelf: Instance, product: Products.Product): () -> ()
 	local tagText = Text.get("shelf.tag", { product = product.Name, price = Format.money(product.Price) })
 	local labels: { TextLabel } = {}
+	local guis: { Instance } = {}
 	for _, tag in getParts(shelf, "ProductTag") do
 		local label = SurfaceText.create(tag, Enum.NormalId.Front, TAG_LABEL_SIZE)
 		label.Text = tagText
 		label.TextScaled = true
 		label.Position, label.Size = UDim2.fromScale(SWATCH * 1.4, 0.08), UDim2.fromScale(1 - SWATCH * 1.8, 0.84)
 		table.insert(labels, label)
+		table.insert(guis, label.Parent :: Instance)
 		-- A mesma cor da caixa, para achar a prateleira sem ler.
 		local swatch = Instance.new("Frame")
 		swatch.Size = UDim2.fromScale(SWATCH, 1)
@@ -124,6 +127,9 @@ local function bindShelf(shelf: Instance, product: Products.Product): () -> ()
 		end
 		for _, item in items do
 			item:Destroy()
+		end
+		for _, gui in guis do
+			gui:Destroy()
 		end
 	end
 end
@@ -171,15 +177,34 @@ local function bindCrate(crate: Instance, product: Products.Product): () -> ()
 end
 
 local function observe(tag: string, bind: (Instance, Products.Product) -> () -> ())
-	local function onAdded(instance: Instance)
+	local function rebind(instance: Instance)
+		local cleanup = cleanups[instance]
+		if cleanup then
+			cleanups[instance] = nil
+			cleanup()
+		end
 		local product = Products[tostring(instance:GetAttribute("ProductId"))]
-		if product and not cleanups[instance] then
+		if product then
 			cleanups[instance] = bind(instance, product)
 		end
 	end
+	local function onAdded(instance: Instance)
+		if watchers[instance] then
+			return
+		end
+		-- O produto de uma prateleira pode mudar no meio da noite (ver Horror/StoreChanges).
+		watchers[instance] = instance:GetAttributeChangedSignal("ProductId"):Connect(function()
+			rebind(instance)
+		end)
+		rebind(instance)
+	end
 	CollectionService:GetInstanceAddedSignal(tag):Connect(onAdded)
 	CollectionService:GetInstanceRemovedSignal(tag):Connect(function(instance)
-		local cleanup = cleanups[instance]
+		local cleanup, watcher = cleanups[instance], watchers[instance]
+		if watcher then
+			watchers[instance] = nil
+			watcher:Disconnect()
+		end
 		if cleanup then
 			cleanups[instance] = nil
 			cleanup()

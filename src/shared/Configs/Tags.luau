@@ -14,6 +14,7 @@ local Tags = {
 	Car = "Car",
 	Cart = "Cart",
 	AisleSign = "AisleSign",
+	Poster = "Poster",
 	SecurityScreen = "SecurityScreen",
 	DockDoor = "DockDoor",
 	Creature = "Creature",

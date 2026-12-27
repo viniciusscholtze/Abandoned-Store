@@ -68,7 +68,8 @@ local HorrorEvents: { Event } = {
 	{ Id = "SealedKnock", Min = 14, MinNight = 1, Cooldown = 90, Weight = 2, Relief = 0 },
 	{ Id = "MonitorStatic", Min = 16, MinNight = 1, Cooldown = 100, Weight = 1, Relief = 0 },
 	{ Id = "Whisper", Min = 18, MinNight = 1, Cooldown = 50, Weight = 2, Relief = 0 },
-	{ Id = "SignChanges", Min = 20, MinNight = 1, Cooldown = 120, Weight = 1, Relief = 0 },
+	-- O que muda fica mudado até amanhecer (ver Horror/StoreChanges).
+	{ Id = "StoreChanges", Min = 12, MinNight = 1, Cooldown = 60, Weight = 4, Relief = 0, MaxPerNight = 3 },
 	{ Id = "ShelfCorrupts", Min = 22, MinNight = 1, Cooldown = 80, Weight = 2, Relief = 0 },
 	{ Id = "Silence", Min = 24, MinNight = 1, Cooldown = 120, Weight = 1, Relief = 0 },
 	{ Id = "ImpossibleRequest", Min = 20, MinNight = 1, Phases = WITH_CUSTOMERS, Cooldown = 70, Weight = 1, Relief = 0 },
